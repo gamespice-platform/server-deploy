@@ -2,7 +2,7 @@
 # Shipped default; an operator replaces it with cfg/content/addons.yml (see docs/content-lists.md).
 entries:
   - repo: fc-weapons
-    pin: v1.4.82
+    pin: v1.4.84
   - repo: gs-2d
     pin: v0.1.10
   - repo: gs-achievements
@@ -72,7 +72,7 @@ entries:
   - repo: gs-moderation
     pin: v0.1.9
   - repo: gs-net
-    pin: v0.1.42
+    pin: v0.1.45
   - repo: gs-npc
     pin: v0.1.28
   - repo: gs-npc-ai
@@ -156,6 +156,6 @@ entries:
   - repo: natural-disasters
     pin: v0.1.5
   - repo: zee-gs-weapons
-    pin: v0.1.69
+    pin: v0.1.72
   - repo: zz-modern-weapons
     pin: v0.1.8
