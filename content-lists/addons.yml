@@ -24,7 +24,7 @@ entries:
   - repo: gs-chat
     pin: v0.1.10
   - repo: gs-cloud
-    pin: v0.1.69
+    pin: v0.1.70
   - repo: gs-combat
     pin: v0.1.27
   - repo: gs-console
