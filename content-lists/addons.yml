@@ -114,7 +114,7 @@ entries:
   - repo: gs-replay
     pin: v0.1.25
   - repo: gs-server
-    pin: v0.1.38
+    pin: v0.1.39
   - repo: gs-server-query
     pin: v0.1.12
   - repo: gs-server-security
