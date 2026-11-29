@@ -17,8 +17,8 @@
 # CI is red, or tools/release_smoke.sh has not recorded a PASS for exactly that SHA (git note on
 # refs/notes/release-smoke). There is no flag that skips a check.
 # Env: GS_STAMP (stamp file, default client/build_stamp.gd), GS_GH (gh command, default "gh"),
-#      GS_REPO (owner/name of this repo for the CI lookup, default $GITHUB_REPOSITORY or gamespice-platform/gs-server-deploy),
-#      GS_CLOUD_REPO (default gamespice-platform/gs-cloud).
+#      GS_REPO (owner/name of this repo for the CI lookup, default $GITHUB_REPOSITORY or the origin remote),
+#      GS_CLOUD_REPO (default gamespice-platform/cloud).
 set -uo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO=$(cd "$HERE/.." && pwd)
@@ -64,7 +64,9 @@ fi
 
 if [ "$prod" = 1 ]; then
     read -ra gh <<<"${GS_GH:-gh}"
-    slug=${GS_REPO:-${GITHUB_REPOSITORY:-gamespice-platform/gs-server-deploy}}
+    # The slug comes from origin (GitHub names drop the gs- prefix: gamespice-platform/server-deploy).
+    origin_slug=$(git -C "$REPO" remote get-url origin 2>/dev/null | sed -E 's#^(git@github\.com:|https://github\.com/)##; s#\.git$##')
+    slug=${GS_REPO:-${GITHUB_REPOSITORY:-${origin_slug:-gamespice-platform/server-deploy}}}
     sha=$(git -C "$REPO" rev-parse "${cand:-HEAD}^{commit}" 2>/dev/null) || { refuse "candidate ${cand:-HEAD} is not a commit here"; sha=; }
     # A pin commit only moves web/shell-build*: the candidate is the newest commit below it that does more.
     while [ -n "$sha" ] && [ -n "$(git -C "$REPO" diff-tree --no-commit-id --name-only -r "$sha" 2>/dev/null)" ] \
@@ -93,7 +95,7 @@ if [ "$prod" = 1 ]; then
         esac
     fi
     # 3. gs-cloud: its newest main CI must be green (it signs and serves every manifest the shell verifies).
-    cloud=${GS_CLOUD_REPO:-gamespice-platform/gs-cloud}
+    cloud=${GS_CLOUD_REPO:-gamespice-platform/cloud}
     cout=$("${gh[@]}" api "repos/$cloud/actions/runs?branch=main&per_page=20" \
         --jq '[.workflow_runs[] | select(.path | endswith("ci.yml"))][0] | (.status + ":" + (.conclusion // "none"))' 2>&1) \
         || { refuse "could not read $cloud's CI: $(printf '%s' "$cout" | head -c 200)"; cout=error; }
