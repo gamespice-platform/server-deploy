@@ -25,10 +25,17 @@ GPU=${GPU_SH:-$HERE/../../gs-bootstrap/tools/gpu.sh}
 [ -x "$GPU" ] || { echo "release_smoke: gpu.sh not found (set GPU_SH)" >&2; exit 2; }
 port=${RELEASE_SMOKE_PORT:-8099}
 log="$(mktemp /tmp/release_smoke.XXXXXX.log)"
-export GPU_CDP_WAIT=${GPU_CDP_WAIT:-1800}
-echo "release_smoke: ${sha:0:12}: waiting for a GPU box with no suite running (staging02, then staging; up to ${GPU_CDP_WAIT} s; log $log)"
-timeout "${RELEASE_SMOKE_TIMEOUT:-7200}" "$GPU" cdp-run --serve "$port" -- node "$HERE/release_smoke.mjs" --host-port "$port" "${pass[@]}" 2>&1 | tee "$log" | grep -E "^(PASS|FAIL|   |release_smoke|gpu\.sh)"
-rc=${PIPESTATUS[0]}
+wait_s=${GPU_CDP_WAIT:-1800} deadline=$(( $(date +%s) + ${GPU_CDP_WAIT:-1800} ))
+echo "release_smoke: ${sha:0:12}: waiting for a GPU box with no suite running (staging02, then staging; up to ${wait_s} s; log $log)"
+# cdp-run waits for a box with no suite, then takes the box lock with flock -n; a shot or import holding the lock (not a suite) makes
+# it give up at once with 75 (2026-11-28: three runs lost the laptop that way within a minute). Retry those until the wait runs out.
+while :; do
+  export GPU_CDP_WAIT=$(( deadline - $(date +%s) )); [ "$GPU_CDP_WAIT" -gt 0 ] || GPU_CDP_WAIT=1
+  timeout "${RELEASE_SMOKE_TIMEOUT:-7200}" "$GPU" cdp-run --serve "$port" -- node "$HERE/release_smoke.mjs" --host-port "$port" "${pass[@]}" 2>&1 | tee -a "$log" | grep -E "^(PASS|FAIL|   |release_smoke|gpu\.sh)"
+  rc=${PIPESTATUS[0]}
+  [ "$rc" -eq 75 ] && [ $(( $(date +%s) + 30 )) -lt "$deadline" ] || break
+  sleep 30
+done
 summary="$(grep -E '^release_smoke: [0-9]+/[0-9]+ games pass' "$log" | tail -1)"
 if [ "$rc" -eq 0 ] && [ -n "$summary" ]; then verdict="PASS ${summary#release_smoke: }"; rc=0
 elif [ "$rc" -eq 75 ]; then echo "release_smoke: no GPU box free; nothing recorded" >&2; exit 75
