@@ -1,6 +1,6 @@
 // The candidate smoke: loads every platform game's solo frame in a cross-origin-isolated parent page (as the site frames it)
 // against the REAL published prod manifests (/content proxied to prod, the legacy `dot_cloud_signed` envelope included), with the
-// candidate shell. One browser context at a time (never parallel). Run through release_smoke.sh, which runs it on staging02
+// candidate shell, in the browser's default (on-disk) profile, one game at a time (never parallel). Run through release_smoke.sh, which runs it on staging02
 // (`gpu.sh cdp-run`, GPU_CDP_URL) and records the verdict against the commit.
 //
 // Per game it asserts: the canvas appears and the game reports started (polled, up to --secs, not a fixed wait); no console error
@@ -56,6 +56,7 @@ async function launch(ctx, game) {
   const s = await serveShell({ dir, port, buildId, upstream: content, givenUrl: `http://x/${q}`, coi: true,
     parentHtml: parentPage(gameUrl), shellUpstream: shellOrigin });
   const page = await ctx.newPage();
+  await page.setViewportSize({ width: 1280, height: 720 });
   const lines = [], http = [];
   const t0 = Date.now();
   const log = x => lines.push(`${((Date.now() - t0) / 1000).toFixed(1)} ${x}`);
@@ -86,7 +87,11 @@ async function launch(ctx, game) {
     while (open() > 0 && Date.now() < end) await page.waitForTimeout(1500);
     if (open() > 0) log('[warn] smoke: a content sync was still running after 180 s');
   }
-  const out = { text: text(), ready, size, http };
+  // What the game's (partitioned) storage holds now, so a cap shows in the output rather than as failed saves only.
+  const fr = page.frames().find(f => f !== page.mainFrame());
+  const usage = fr ? await Promise.race([fr.evaluate(async () => { const e = await navigator.storage.estimate(); return `${Math.round(e.usage / 1048576)}/${Math.round(e.quota / 1048576)} MiB`; }).catch(() => null),
+    new Promise(r => setTimeout(() => r(null), 5000))]) : null;
+  const out = { text: text(), ready, size, http, usage };
   // A hung close must not hang the run: bounded, then every kept-alive connection (the browser's) is dropped.
   await Promise.race([page.close().catch(() => {}), new Promise(r => setTimeout(r, 15000))]);
   s.srv.closeAllConnections?.();
@@ -136,24 +141,29 @@ function judge(game, first, second) {
   return { bad, warn };
 }
 
+// The browser's DEFAULT context: the on-disk profile gpu.sh cdp starts Chrome with (wiped at each start), as a player's own browser.
+// Never cdp.newContext(): over CDP that is an off-the-record context, whose in-memory storage refused every IndexedDB write once about
+// 980 MiB was stored even though navigator.storage.estimate() reported an 11 GiB quota, so every game after the first few failed its
+// saves and re-downloaded everything (2026-11-28). All games share the profile, as they share a player's browser.
 const results = [];
-const ctx = await cdp.newContext({ viewport: { width: 1280, height: 720 } }); // one profile: its IndexedDB is the cache the second launch reuses
+const ctx = cdp.contexts()[0];
+if (!ctx) { console.error('release_smoke: the browser has no default context'); process.exit(2); }
 try {
   for (const g of games) {
-    let bad, warn = [];
+    let bad, warn = [], usage = null;
     try {
       const first = await launch(ctx, g);
       const second = await launch(ctx, g);
       fs.writeFileSync(path.join(outDir, `${g.replace('/', '_')}.log`), `--- first\n${first.text}\n--- second\n${second.text}\n`);
       ({ bad, warn } = judge(g, first, second));
+      usage = second.usage;
     } catch (e) { bad = [`harness error: ${e.message}`]; }
     results.push({ g, bad, warn });
-    console.log(`${bad.length ? 'FAIL' : 'PASS'} ${g}`);
+    console.log(`${bad.length ? 'FAIL' : 'PASS'} ${g}${usage ? ` (storage ${usage})` : ''}`);
     for (const b of bad) console.log(`   ${b}`);
     for (const w of warn) console.log(`   WARN ${w}`);
   }
 } finally {
-  await ctx.close().catch(() => {});
   await cdp.close().catch(() => {});
 }
 const fails = results.filter(r => r.bad.length);
