@@ -18,7 +18,7 @@ entries:
   - repo: gs-bot-record
     pin: v0.1.7
   - repo: gs-browser
-    pin: v0.1.12
+    pin: v0.1.13
   - repo: gs-camera
     pin: v0.2.2
   - repo: gs-chat
