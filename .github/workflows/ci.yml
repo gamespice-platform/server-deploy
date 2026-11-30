@@ -43,11 +43,11 @@ jobs:
     # Hand-edited addons.lock bumps left the yml pins stale once; setup.sh prefers the pin.
     addon-pins:
         runs-on: ubuntu-latest
-        timeout-minutes: 2
+        timeout-minutes: 6
         steps:
             - uses: actions/checkout@v4
             - name: content-lists/addons.yml pins equal addons.lock
-              run: bash tools/addons-lock.sh check-pins
+              run: bash tools/addons-lock.sh check-pins --fetch   # fetches each locked tag (~25 s) so floors and classes are checked
 
     # A shell carries the addons tools/shell-addons.list names (gs-* only) and no game addon:
     # fc-weapons and the other game packs reach players as overlays. Text only, no Godot.

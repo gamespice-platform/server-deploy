@@ -980,7 +980,8 @@ repo_url() {
 #
 # `addons.lock` names a ref per repository (a release tag, normally), and it is only
 # ever applied to what THIS script owns: a fresh clone anywhere, and an existing clone
-# under addons/.repos/ on --update. A developer's own sibling checkout or a shared
+# under addons/.repos/ (on every run: a clean one is moved to its locked tag, one with
+# edits stops setup; --update stashes the edits first). A developer's own sibling checkout or a shared
 # --addons-dir is never detached onto a tag, because that is somebody's working tree.
 # `tools/addons-lock.sh write` regenerates it from the newest release of each repository
 # and `check` compares a tree against it before a shell is exported. TMC_ADDONS_LOCK=off
@@ -1078,6 +1079,52 @@ update_repos() {
         warn "could not fast-forward: ${failed[*]}"
         warn "a diverged branch or no upstream; pull those by hand"
     fi
+}
+
+## [b]A clone under addons/.repos/ that is not at its locked ref is moved there, without --update.[/b]
+## A clone stays where it was made, so a box set up before a lock bump went on building
+## the old tag of that addon against new games: gs-game v0.1.69 needed gs-core's
+## GSLoadBudget and the box still had gs-core v0.1.66 (2026-11-30). A clean clone is
+## checked out at the locked tag (fetched by name if this shallow clone lacks it); one
+## with edits to tracked files stops setup and names it, because the build would not be
+## the locked one and moving it would lose the edits. --update sets them aside instead.
+## Only addons/.repos/: a shared --addons-dir or a sibling checkout is somebody's tree.
+align_locked_clones() {
+    command -v git >/dev/null 2>&1 || return 0
+    local dir repo ref want head moved=()
+    for dir in "$@"; do
+        [ -d "$dir/.git" ] || continue
+        [ -n "${ADDONS_REPOS:-}" ] && [ "${dir#"$ADDONS_REPOS"/}" != "$dir" ] || continue
+        repo="$(basename "$dir")"
+        ref="$(lock_ref "$repo")" || continue
+        head="$(git -C "$dir" rev-parse -q --verify 'HEAD^{commit}' 2>/dev/null)"
+        want="$(git -C "$dir" rev-parse -q --verify "refs/tags/$ref^{commit}" 2>/dev/null)"
+        [ -n "$want" ] && [ "$want" = "$head" ] && continue
+        # A pin that is a commit id is already the commit.
+        if [ -z "$want" ] && [ "${#ref}" -ge 7 ] && [ "${head#"$ref"}" != "$head" ]; then continue; fi
+        if [ -z "$want" ]; then
+            if git -C "$dir" fetch --quiet --depth 1 --no-tags origin "refs/tags/$ref:refs/tags/$ref" 2>/dev/null; then
+                want="$(git -C "$dir" rev-parse -q --verify "refs/tags/$ref^{commit}" 2>/dev/null)"
+            elif git -C "$dir" fetch --quiet --depth 1 origin "$ref" 2>/dev/null; then
+                want="$(git -C "$dir" rev-parse -q --verify 'FETCH_HEAD^{commit}' 2>/dev/null)"
+            fi
+            [ -n "$want" ] || die "addons/.repos/$repo is at ${head:0:12}, the lock wants $ref, and $ref could not be fetched.
+    Building it would not be the locked $repo. Get online and run setup again, or
+    set TMC_ADDONS_LOCK=off to build whatever the clones hold." 5
+            [ "$want" = "$head" ] && continue
+        fi
+        git -C "$dir" config core.fileMode false 2>/dev/null
+        if [ -n "$(git -C "$dir" status --porcelain --untracked-files=no 2>/dev/null)" ]; then
+            die "addons/.repos/$repo has local changes and is at ${head:0:12}, not the locked $ref.
+    Setup will not build an unlocked $repo, and will not move it over your edits.
+    Run ./setup.sh --update (it sets them aside with git stash), or commit or
+    discard them in $dir." 5
+        fi
+        git -C "$dir" checkout --quiet --force --detach "$want" 2>/dev/null \
+            || die "addons/.repos/$repo: could not check out the locked $ref ($want) in $dir." 5
+        moved+=("$repo@$ref")
+    done
+    [ ${#moved[@]} -eq 0 ] || ok "moved to the locked tag: ${moved[*]}"
 }
 
 
@@ -1971,6 +2018,16 @@ if [ "$DO_UPDATE" -eq 1 ]; then
     if [ ${#UPDATE_DIRS[@]} -gt 0 ]; then
         mapfile -t UPDATE_DIRS < <(printf '%s\n' "${UPDATE_DIRS[@]}" | sort -u)
         update_repos "${UPDATE_DIRS[@]}"
+    fi
+else
+    ALIGN_DIRS=()
+    for name in "${ADDONS[@]}"; do
+        addon_source "$name" && [ "$SRC_KIND" = "repos" ] || continue
+        root_dir="$(git_root_of "$SRC")" && ALIGN_DIRS+=("$root_dir")
+    done
+    if [ ${#ALIGN_DIRS[@]} -gt 0 ]; then
+        mapfile -t ALIGN_DIRS < <(printf '%s\n' "${ALIGN_DIRS[@]}" | sort -u)
+        align_locked_clones "${ALIGN_DIRS[@]}"
     fi
 fi
 

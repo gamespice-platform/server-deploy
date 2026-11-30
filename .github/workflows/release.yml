@@ -79,11 +79,11 @@ jobs:
     # `addons-lock.sh check-pins` failed. The release job needs this.
     addon-pins:
         runs-on: ubuntu-latest
-        timeout-minutes: 2
+        timeout-minutes: 6
         steps:
             - uses: actions/checkout@v4
             - name: content-lists/addons.yml pins equal addons.lock
-              run: bash tools/addons-lock.sh check-pins
+              run: bash tools/addons-lock.sh check-pins --fetch   # fetches each locked tag (~25 s) so floors and classes are checked
 
     validate:
         uses: gamespice-platform/ci/.github/workflows/validate.yml@v1

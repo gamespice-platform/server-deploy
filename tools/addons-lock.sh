@@ -4,7 +4,8 @@
 #
 #   tools/addons-lock.sh write           newest release tag (v*) of every addon
 #   tools/addons-lock.sh write v0.1.2    that tag for all of them
-#   tools/addons-lock.sh check-pins      content-lists/addons.yml pins equal the lock (offline)
+#   tools/addons-lock.sh check-pins      content-lists/addons.yml pins equal the lock, and the locked trees agree (offline)
+#   tools/addons-lock.sh check-pins --fetch   the same, fetching each locked tag (depth 1) the box lacks into a cache
 #   tools/addons-lock.sh check           the linked addons are at the lock, and clean
 #   tools/addons-lock.sh check-ci        the CI of every locked tag's commit is green (internal Forgejo first, then GitHub API; GH_TOKEN, or GS_GH="sudo -u core gh")
 #
@@ -113,6 +114,61 @@ pins_agree() {
         fi
     done < <(yml_pins)
     return "$ok"
+}
+
+# [b]The locked trees agree with each other.[/b] 2026-11-30: the lock held gs-game v0.1.69, which names
+# GSLoadBudget (gs-core API 56), next to gs-core v0.1.66 (API 55); check-pins compared only the yml pins, passed,
+# and the shell smoke failed 14/14. tools/lock_trees_check.py reads each locked tag's git objects (never a
+# checkout): a requires.floor.json level above the LEVEL of that addon's locked tag fails, and so does a GS* class
+# one addon names that no locked tree defines. Trees come from addons/.repos (setup.sh's clones), each directory
+# in GS_LOCK_REPOS (colon-separated: a developer's sibling checkouts), and the fetch cache; a repo none of them has
+# at its tag is listed as not checked. --fetch fills the cache first (CI has no clones): one shallow fetch of the
+# tag per missing repo, 8 at a time, over the git protocol (no REST call).
+LOCK_TREES="${GS_LOCK_TREES:-${XDG_CACHE_HOME:-$HOME/.cache}/gs-lock-trees}"
+
+fetch_lock_trees() {
+    mkdir -p "$LOCK_TREES" || { echo "check-pins --fetch: cannot create $LOCK_TREES" >&2; return 2; }
+    local repo ref d todo=""
+    while IFS=$'\t' read -r repo ref; do
+        case "$repo" in ''|'#'*) continue ;; esac
+        d="$LOCK_TREES/$repo"
+        git -C "$d" rev-parse -q --verify "refs/tags/$ref^{commit}" >/dev/null 2>&1 && continue
+        todo+="$repo"$'\t'"$ref"$'\t'"$(url_of "$repo")"$'\n'
+    done < "$LOCK"
+    [ -n "$todo" ] || return 0
+    # A tag that will not fetch is left out and then reported by the check as not checked, not failed here:
+    # `check-ci` and `check` are what refuse a tag that does not exist.
+    printf '%s' "$todo" | DEST="$LOCK_TREES" xargs -P 8 -L 1 -d '\n' bash -c '
+        IFS=$'"'"'\t'"'"' read -r repo ref url <<<"$0"
+        d="$DEST/$repo"
+        [ -d "$d" ] || git init -q --bare "$d" || exit 0
+        git -C "$d" fetch -q --depth 1 --no-tags "$url" "refs/tags/$ref:refs/tags/$ref" 2>/dev/null \
+            || echo "  ..    could not fetch $repo $ref" >&2
+        exit 0'
+}
+
+trees_agree() {
+    command -v python3 >/dev/null || { echo "check-pins: python3 is needed to read the locked trees" >&2; return 2; }
+    [ -f "$ROOT/tools/lock_trees_check.py" ] || { echo "check-pins: tools/lock_trees_check.py is missing" >&2; return 2; }
+    local roots=("$ROOT/addons/.repos") d
+    if [ -n "${GS_LOCK_REPOS:-}" ]; then
+        IFS=: read -ra _extra <<<"$GS_LOCK_REPOS"
+        for d in "${_extra[@]}"; do [ -n "$d" ] && roots+=("$d"); done
+    fi
+    roots+=("$LOCK_TREES")
+    python3 -I "$ROOT/tools/lock_trees_check.py" "$LOCK" "${roots[@]}"
+}
+
+cmd_check_pins() {
+    local rc=0 rt
+    if [ "${1:-}" = "--fetch" ]; then
+        fetch_lock_trees || rc=2
+    fi
+    pins_agree || rc=1
+    trees_agree; rt=$?
+    [ "$rt" -eq 0 ] || rc="$rt"
+    [ "$rc" -eq 0 ] && echo "every yml pin matches addons.lock, and the locked trees here agree"
+    return "$rc"
 }
 
 cmd_check() {
@@ -354,6 +410,6 @@ case "${1:-}" in
     check-ci) cmd_check_ci ;;
     write) shift; cmd_write "${1:-}" ;;
     check) cmd_check ;;
-    check-pins) pins_agree; rc=$?; [ "$rc" -eq 0 ] && echo "every yml pin matches addons.lock"; exit "$rc" ;;
-    *) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    check-pins) shift; cmd_check_pins "${1:-}"; exit $? ;;
+    *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

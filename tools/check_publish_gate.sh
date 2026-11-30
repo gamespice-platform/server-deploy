@@ -9,7 +9,7 @@ ok()  { printf '  ok   %s\n' "$1"; }
 bad() { printf '  FAIL %s\n' "$1"; fails=$((fails + 1)); }
 
 mkdir -p "$T/tools" "$T/content-lists" "$T/client" "$T/bin"
-cp "$ROOT"/tools/{publish_gate.sh,addons-lock.sh,content_lists.sh} "$T/tools/"
+cp "$ROOT"/tools/{publish_gate.sh,addons-lock.sh,lock_trees_check.py,content_lists.sh} "$T/tools/"
 cp "$ROOT/addons.lock" "$T/"; cp "$ROOT/content-lists/addons.yml" "$T/content-lists/"
 # gh stub: answers a green check run unless GH_RED names the repo.
 cat > "$T/bin/gh" <<'GH'
