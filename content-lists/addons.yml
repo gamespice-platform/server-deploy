@@ -14,7 +14,7 @@ entries:
   - repo: gs-auth
     pin: v0.1.19
   - repo: gs-bot
-    pin: v0.1.41
+    pin: v0.1.44
   - repo: gs-bot-record
     pin: v0.1.7
   - repo: gs-browser
@@ -24,7 +24,7 @@ entries:
   - repo: gs-chat
     pin: v0.1.10
   - repo: gs-cloud
-    pin: v0.1.70
+    pin: v0.1.72
   - repo: gs-combat
     pin: v0.1.27
   - repo: gs-console
@@ -72,7 +72,7 @@ entries:
   - repo: gs-moderation
     pin: v0.1.9
   - repo: gs-net
-    pin: v0.1.46
+    pin: v0.1.47
   - repo: gs-npc
     pin: v0.1.31
   - repo: gs-npc-ai
@@ -96,7 +96,7 @@ entries:
   - repo: gs-player-class
     pin: v0.1.12
   - repo: gs-player-controller
-    pin: v0.4.27
+    pin: v0.4.31
   - repo: gs-procedural-generation
     pin: v0.1.7
   - repo: gs-profile
