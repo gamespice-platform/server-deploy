@@ -17,6 +17,10 @@ cat > "$T/bin/gh" <<'GH'
 case "$2" in
     *actions/runs?head_sha=*) printf '%s\n' "${GH_RUNS-.github/workflows/ci.yml completed:success}" ;;
     *actions/runs*) echo "${GH_CLOUD:-completed:success}" ;;
+    *actions/jobs/*) echo "${GH_JOB_FAILED_STEPS-A released server can run this pack}" ;;
+    *"${GH_RED:-@none@}"*/check-runs*) printf '1\tvalidate / validate\tcompleted\tfailure\n2\tci\tcompleted\tsuccess\n' ;;
+    *"${GH_DEFER:-@none@}"*/check-runs*) printf '1\tvalidate / validate\tcompleted\tsuccess\n7\trelease / release\tcompleted\tfailure\n' ;;
+    */check-runs*) printf '1\tci\tcompleted\tsuccess\n' ;;
     *"${GH_RED:-@none@}"*) echo "completed:failure completed:success" ;;
     *) echo "completed:success" ;;
 esac
@@ -41,6 +45,10 @@ stamp abc1234
 red="$(awk -F'\t' '!/^#/ && NF {print $1; exit}' "$T/addons.lock")"
 out="$(gate env GH_RED="$red")"; rc=$?
 [ "$rc" != 0 ] && grep -q "RED" <<<"$out" && ok "red addon CI ($red) is refused" || bad "red CI passed: $out"
+out="$(gate env GH_DEFER="$red")"; rc=$?
+[ "$rc" = 0 ] && grep -q "waits on this shell release" <<<"$out" && ok "a Release failing only its released-server compat step is deferred, not red" || bad "compat-only Release failure refused: $out"
+out="$(gate env GH_DEFER="$red" GH_JOB_FAILED_STEPS="Build the artifact")"; rc=$?
+[ "$rc" != 0 ] && grep -q "RED" <<<"$out" && ok "a Release failing any other step is still red" || bad "Release build failure passed: $out"
 
 # A trusted key left in client/content.json after the stamp was written: the stamp is clean, the tree is not.
 git -C "$T" init -q && cp "$ROOT/client/content.json" "$T/client/content.json" \
@@ -115,7 +123,12 @@ chmod +x "$T/bin/lsremote"
 cat > "$T/bin/gh" <<'GH'
 #!/usr/bin/env bash
 echo "$2" >> "${GH_LOG:-/dev/null}"
-case "$2" in *"${GH_RED:-@none@}"*) echo "completed:failure completed:success" ;; *) echo "completed:success" ;; esac
+case "$2" in
+    *"${GH_RED:-@none@}"*/check-runs*) printf '1\tci\tcompleted\tfailure\n2\tci\tcompleted\tsuccess\n' ;;
+    */check-runs*) printf '1\tci\tcompleted\tsuccess\n' ;;
+    *"${GH_RED:-@none@}"*) echo "completed:failure completed:success" ;;
+    *) echo "completed:success" ;;
+esac
 GH
 cat > "$T/fake_forgejo.py" <<'PY'
 import http.server, json

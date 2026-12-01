@@ -2,7 +2,7 @@
 # Shipped default; an operator replaces it with cfg/content/addons.yml (see docs/content-lists.md).
 entries:
   - repo: fc-weapons
-    pin: v1.4.84
+    pin: v1.4.85
   - repo: gs-2d
     pin: v0.1.10
   - repo: gs-achievements
@@ -44,7 +44,7 @@ entries:
   - repo: gs-fx
     pin: v0.3.18
   - repo: gs-game
-    pin: v0.1.73
+    pin: v0.1.74
   - repo: gs-input
     pin: v0.2.1
   - repo: gs-inventory
@@ -52,7 +52,7 @@ entries:
   - repo: gs-leaderboard
     pin: v0.3.7
   - repo: gs-lighting
-    pin: v0.1.15
+    pin: v0.1.17
   - repo: gs-loadout
     pin: v0.1.21
   - repo: gs-locale
@@ -60,9 +60,9 @@ entries:
   - repo: gs-log
     pin: v0.1.11
   - repo: gs-map
-    pin: v0.1.111
+    pin: v0.1.113
   - repo: gs-match
-    pin: v0.1.10
+    pin: v0.1.11
   - repo: gs-matchmaking
     pin: v0.1.12
   - repo: gs-menu
@@ -156,6 +156,6 @@ entries:
   - repo: natural-disasters
     pin: v0.1.5
   - repo: zee-gs-weapons
-    pin: v0.1.75
+    pin: v0.1.76
   - repo: zz-modern-weapons
     pin: v0.1.8

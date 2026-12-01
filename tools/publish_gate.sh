@@ -60,6 +60,9 @@ fi
 if ! out=$(cd "$REPO" && bash tools/addons-lock.sh check-ci 2>&1); then
     refuse "a pinned addon's CI is red or unfinished for its pinned tag (fix the addon, re-tag, re-pin):"
     echo "$out" | sed 's/^/    /' >&2
+else
+    # Deferred Release compat steps pass the gate but must be re-run once this shell ships: say which.
+    grep -F 'waits on this shell release' <<<"$out" | sed 's/^ */publish gate: deferred: /' >&2 || true
 fi
 
 if [ "$prod" = 1 ]; then

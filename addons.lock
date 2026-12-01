@@ -1,6 +1,6 @@
 # The addon commits servers install and the client shell is exported from.
 # Written by tools/addons-lock.sh write; read by setup.sh. repo<TAB>ref.
-fc-weapons	v1.4.84
+fc-weapons	v1.4.85
 gs-2d	v0.1.10
 gs-achievements	v0.1.17
 gs-animation	v0.2.3
@@ -21,16 +21,16 @@ gs-entity	v0.1.12
 gs-flashlight	v0.1.6
 gs-friends	v0.1.9
 gs-fx	v0.3.18
-gs-game	v0.1.73
+gs-game	v0.1.74
 gs-input	v0.2.1
 gs-inventory	v0.1.9
 gs-leaderboard	v0.3.7
-gs-lighting	v0.1.15
+gs-lighting	v0.1.17
 gs-loadout	v0.1.21
 gs-locale	v0.1.9
 gs-log	v0.1.11
-gs-map	v0.1.111
-gs-match	v0.1.10
+gs-map	v0.1.113
+gs-match	v0.1.11
 gs-matchmaking	v0.1.12
 gs-menu	v0.1.36
 gs-mobile	v0.1.3
@@ -77,5 +77,5 @@ gs-weapon	v0.1.75
 gs-weather	v0.1.5
 gs-workbench	v0.3.7
 natural-disasters	v0.1.5
-zee-gs-weapons	v0.1.75
+zee-gs-weapons	v0.1.76
 zz-modern-weapons	v0.1.8

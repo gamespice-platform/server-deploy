@@ -380,12 +380,33 @@ cmd_check_ci() {
             # none / absent: Forgejo has nothing for this commit; GitHub answers.
         fi
         command -v "${gh[0]}" >/dev/null || { echo "check-ci: no gh (GitHub CLI) to ask about the addons' CI" >&2; exit 2; }
-        out="$("${gh[@]}" api "repos/$slug/commits/$ref/check-runs?per_page=100" \
-            --jq '[.check_runs[] | (.status + ":" + (.conclusion // "none"))] | join(" ")' 2>&1)" || {
-            echo "  !!    $repo $ref: could not read its CI ($slug): $(printf '%s' "$out" | head -c 200)"
+        runs="$("${gh[@]}" api "repos/$slug/commits/$ref/check-runs?per_page=100" \
+            --jq '.check_runs[] | [.id, .name, .status, (.conclusion // "none")] | @tsv' 2>&1)" || {
+            echo "  !!    $repo $ref: could not read its CI ($slug): $(printf '%s' "$runs" | head -c 200)"
             bad=1; continue
         }
         n=$((n + 1)); ng=$((ng + 1))
+        # A pack's Release job ends with "A released server can run this pack". When the pack needs an API level
+        # that only this shell release brings, that step fails until this release ships, and this gate would refuse
+        # the release forever. A Release job whose ONLY failed step is that one counts as deferred, not red: the
+        # addon's own CI and validate jobs still have to be green, and the Release must be re-run after the shell ships.
+        out=""; deferred=0
+        while IFS=$'\t' read -r rid rname rstatus rconc; do
+            [ -n "$rid" ] || continue
+            if [ "$rstatus:$rconc" = "completed:failure" ] && [[ "$rname" == release* ]]; then
+                failed_steps="$("${gh[@]}" api "repos/$slug/actions/jobs/$rid" \
+                    --jq '[.steps[] | select(.conclusion == "failure") | .name] | join("|")' 2>/dev/null)" || failed_steps=""
+                if [ "$failed_steps" = "A released server can run this pack" ]; then
+                    deferred=1; out+="completed:deferred "; continue
+                fi
+            fi
+            out+="$rstatus:$rconc "
+        done <<<"$runs"
+        out="${out% }"
+        if [ "$deferred" -eq 1 ] && ! grep -qE 'completed:(failure|cancelled|timed_out|action_required|startup_failure|stale)|(queued|in_progress|waiting|pending|requested):' <<<"$out"; then
+            echo "  ..    $repo $ref: green except its Release compat step, which waits on this shell release ($slug); re-run its Release after the shell ships"
+            continue
+        fi
         if [ -z "$out" ]; then
             echo "  !!    $repo $ref: no CI ran on this tag's commit ($slug)"; bad=1
         elif grep -qE 'completed:(failure|cancelled|timed_out|action_required|startup_failure|stale)' <<<"$out"; then
