@@ -52,7 +52,7 @@ entries:
   - repo: gs-leaderboard
     pin: v0.3.7
   - repo: gs-lighting
-    pin: v0.1.14
+    pin: v0.1.15
   - repo: gs-loadout
     pin: v0.1.21
   - repo: gs-locale
@@ -60,7 +60,7 @@ entries:
   - repo: gs-log
     pin: v0.1.11
   - repo: gs-map
-    pin: v0.1.110
+    pin: v0.1.111
   - repo: gs-match
     pin: v0.1.10
   - repo: gs-matchmaking
@@ -92,7 +92,7 @@ entries:
   - repo: gs-player
     pin: v0.1.8
   - repo: gs-player-char
-    pin: v0.1.88
+    pin: v0.1.89
   - repo: gs-player-class
     pin: v0.1.12
   - repo: gs-player-controller

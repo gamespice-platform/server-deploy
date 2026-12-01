@@ -25,11 +25,11 @@ gs-game	v0.1.73
 gs-input	v0.2.1
 gs-inventory	v0.1.9
 gs-leaderboard	v0.3.7
-gs-lighting	v0.1.14
+gs-lighting	v0.1.15
 gs-loadout	v0.1.21
 gs-locale	v0.1.9
 gs-log	v0.1.11
-gs-map	v0.1.110
+gs-map	v0.1.111
 gs-match	v0.1.10
 gs-matchmaking	v0.1.12
 gs-menu	v0.1.36
@@ -45,7 +45,7 @@ gs-peer-to-peer	v0.1.7
 gs-physics	v0.1.13
 gs-platform	v0.1.13
 gs-player	v0.1.8
-gs-player-char	v0.1.88
+gs-player-char	v0.1.89
 gs-player-class	v0.1.12
 gs-player-controller	v0.4.31
 gs-procedural-generation	v0.1.7
