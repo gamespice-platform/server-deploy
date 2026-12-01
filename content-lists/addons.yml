@@ -158,4 +158,4 @@ entries:
   - repo: zee-gs-weapons
     pin: v0.1.75
   - repo: zz-modern-weapons
-    pin: v0.1.13
+    pin: v0.1.8
