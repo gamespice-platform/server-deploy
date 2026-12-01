@@ -116,7 +116,11 @@ function judge(game, first, second) {
     // the game started and coped, so that is a content defect to fix, named, not a block. Anything else (SCRIPT ERROR, a pageerror, ...) FAILs.
     const isRes = l => /\[error\]\s+(ERROR: (No loader found|Failed loading resource|.*Parse Error)|at: (_load|_printerr))/.test(l);
     for (const e of new Set(errLines.filter(isRes).map(l => l.replace(/^[\d.]+ /, '').slice(0, 160)))) if (!/\bat:/.test(e)) warn.push(`${tag} launch: ${e}`);
-    const errs = errLines.filter(l => !isRes(l));
+    // The smoke frames the game from 127.0.0.1, a loopback page, where gs-browser (>= v0.1.13) lets a seeded loopback server be probed;
+    // a page on a real host (prod) refuses that probe before a socket exists. So a refused ws://127.0.0.1|localhost here is a WARN.
+    const isLoopWs = l => /WebSocket connection to 'wss?:\/\/(127\.[\d.]+|localhost)(:\d+)?\/?' failed: .*ERR_CONNECTION_REFUSED/.test(l);
+    for (const e of new Set(errLines.filter(isLoopWs).map(l => l.replace(/^[\d.]+ /, '').slice(0, 160)))) warn.push(`${tag} launch: loopback probe (page is on loopback here, refused in prod): ${e}`);
+    const errs = errLines.filter(l => !isRes(l) && !isLoopWs(l));
     for (const e of errs) {
       const named = r.http.find(h => { const f = h.split('/').slice(-2).join('/'); return f && e.includes(f.split('?')[0]); });
       bad.push(`${tag} launch: console error${named ? ' for ' + named : ''}: ${e.slice(0, 200)}`);
