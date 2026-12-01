@@ -211,6 +211,8 @@ jobs:
               if: steps.need.outputs.build == 'true'
               id: pin
               env:
+                  # the publish script re-runs check-ci; a deferred pack Release is never cached, so it asks GitHub
+                  GH_TOKEN: ${{ secrets.GS_DEPS_TOKEN || github.token }}
                   SHELL_PUBLISH_TOKEN: ${{ secrets.SHELL_PUBLISH_TOKEN }}
               run: |
                   set -euo pipefail
