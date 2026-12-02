@@ -134,10 +134,14 @@ if (serve) {
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'solo-overlay-profile-'));
 // Remove on every exit path (a failed check used to leave the Chromium profile in /tmp).
 process.on('exit', () => { try { fs.rmSync(profile, { recursive: true, force: true }); } catch {} });
+// SOLO_CHECK_INSECURE=1: accept a certificate the browser box does not know (the dev CDN uses the TMC Local Development CA,
+// which the staging boxes lack). Never set it against production.
+const insecure = process.env.SOLO_CHECK_INSECURE === "1";
 const cdp = process.env.GPU_CDP_URL ? await chromium.connectOverCDP(process.env.GPU_CDP_URL) : null;
-const ctx = cdp ? await cdp.newContext({ viewport: { width: 1280, height: 720 } }) : await chromium.launchPersistentContext(profile, {
+const ctx = cdp ? await cdp.newContext({ viewport: { width: 1280, height: 720 }, ignoreHTTPSErrors: insecure }) : await chromium.launchPersistentContext(profile, {
   executablePath: process.env.CHROME || (fs.existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined),
   headless: true,
+  ignoreHTTPSErrors: insecure,
   args: ['--use-angle=gl', '--enable-gpu', '--ignore-gpu-blocklist'],
   viewport: { width: 1280, height: 720 },
 });
