@@ -29,6 +29,12 @@ var warm_wait_sec: float = 20.0
 ## Seconds the material warm-up may hold the screen, with a warning past it; 0 is no limit. Past it the screen lifts and the warm-up keeps drawing the rest in play, one budgeted round a frame, so nothing is skipped. Checked between frames, so it holds only because [member draw_budget_msec] keeps every frame short. Project setting [code]tmc/cover/draw_max_sec[/code] overrides it.
 var draw_max_sec: float = float(ProjectSettings.get_setting("tmc/cover/draw_max_sec", 6.0))
 
+## [member draw_max_sec] while the world is hidden ([member hide_world]); 0 is no limit. Lifting then shows the whole world
+## for the first time, so every material the warm-up had not reached compiled in that one frame: 2.9 s (ZZ, 19 programs)
+## and 4.0 s (hide-n-seek, 37) on the laptop's 1660 Ti, past the 6 s limit. Waiting longer under the cover costs less.
+## Project setting [code]tmc/cover/hidden_draw_max_sec[/code] overrides it.
+var hidden_draw_max_sec: float = float(ProjectSettings.get_setting("tmc/cover/hidden_draw_max_sec", 30.0))
+
 ## Milliseconds each round of the warm-up may cost its frame ([member GSRenderWarmup.budget_msec]); 0 puts every item up at once. Unbudgeted, PLAYLOT's 184 items went up in one round: one frame of serial shader compiles some 12 s long, which no time-out between frames could cut and during which the screen did not move. Project setting [code]tmc/cover/draw_budget_msec[/code] overrides it.
 var draw_budget_msec: float = float(ProjectSettings.get_setting("tmc/cover/draw_budget_msec", 50.0))
 
@@ -378,7 +384,8 @@ func _draw_once(items: Array) -> void:
 		state["seen"] = warm.describe()
 		if bool(state["deferred"]):
 			GSLog.info(CHANNEL, "the deferred material warm-up finished in play", _warm_fields(state["seen"], {"items": count, "placed": placed, "ms": Time.get_ticks_msec() - started})))
-	var limit_msec := int(draw_max_sec * 1000.0)
+	var limit_sec := hidden_draw_max_sec if _hid_world else draw_max_sec
+	var limit_msec := int(limit_sec * 1000.0)
 	var frames := 0
 	var longest_usec := 0
 	var last_usec := Time.get_ticks_usec()
@@ -395,7 +402,7 @@ func _draw_once(items: Array) -> void:
 		# yet compiles a round at a time instead of on first use in a fight. It logs again when it ends (or, freed
 		# with its camera first, GSRenderWarmup warns with what it never drew).
 		took = _warm_fields(warm.describe() if is_instance_valid(warm) else {}, took)
-		took["seconds"] = draw_max_sec
+		took["seconds"] = limit_sec
 		took["step"] = "warm-up"
 		if is_instance_valid(warm):
 			state["deferred"] = true
