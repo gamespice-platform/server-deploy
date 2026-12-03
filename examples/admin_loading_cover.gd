@@ -220,9 +220,32 @@ func _test_cover_draw_budget() -> void:
 	if left != null:
 		left.queue_free()
 		await get_tree().process_frame
+	# A game's own cap (warm_draw_max_sec on its gate or root) replaces draw_max_sec; none named is -1.
+	var holder := Node.new()
+	_check(TmcGameCover._game_draw_max(holder, null) == -1.0, "a game naming no cap leaves draw_max_sec in force")
+	holder.set_script(_CapScript())
+	_check(TmcGameCover._game_draw_max(holder, null) == 25.0, "a game's warm_draw_max_sec on its root is the cap")
+	_check(TmcGameCover._game_draw_max(Node.new(), holder) == 25.0, "or on its gate")
+	holder.free()
+	cover.draw_max_sec = 0.0
+	t0 = Time.get_ticks_msec()
+	await cover._draw_once(mats, 0, 0.2)
+	took = Time.get_ticks_msec() - t0
+	_check(took < 2000, "a cap passed in beats draw_max_sec (0, no limit)", "%d ms" % took)
+	left = cam.get_node_or_null("Warmup") as GSRenderWarmup
+	if left != null:
+		left.queue_free()
+		await get_tree().process_frame
 	_cover_free(rig)
 	_done()
 	await _test_cover_hides_world()
+
+
+func _CapScript() -> GDScript:
+	var script := GDScript.new()
+	script.source_code = "extends Node\nvar warm_draw_max_sec: float = 25.0\n"
+	var _err := script.reload()
+	return script
 
 
 ## With hide_world the game's 3D is off while the cover holds the screen, the warm-up draws on its own stage, and the 3D is back when the cover goes down.

@@ -265,7 +265,7 @@ func _on_gate_ready(gate: Object) -> void:
 		items.append_array(extra)
 	# Lights that appear in play (a muzzle flash, a flashlight) pick other programs: the gate names their passes.
 	var lights: Variant = gate.call(&"warm_light_passes") if gate.has_method(&"warm_light_passes") else 0
-	await _draw_once(items, int(lights))
+	await _draw_once(items, int(lights), _game_draw_max(game, gate))
 	_warming.erase(id)
 	if not is_instance_valid(gate):
 		loading.end(TmcLoadingScreen.REASON_WARM)
@@ -374,13 +374,25 @@ func _warm_up(game: Node, covered: bool) -> void:
 		var extra: Variant = game.call(&"warm_up_items")
 		if extra is Array:
 			items.append_array(extra)
-	await _draw_once(items)
+	await _draw_once(items, 0, _game_draw_max(game, null))
 	loading.end(TmcLoadingScreen.REASON_WARM)
+
+
+## The game's own cap on the warm-up under the cover, in seconds: a `warm_draw_max_sec` property on its gate or its root
+## (0 is no limit), or -1 when it names none and [member draw_max_sec] applies. A game whose heavy materials need more than the
+## shell's default says so itself, since [member draw_max_sec] is read from the shell's project settings.
+static func _game_draw_max(game: Variant, gate: Variant) -> float:
+	for holder: Variant in [gate, game]:
+		if holder is Object and is_instance_valid(holder):
+			var value: Variant = (holder as Object).get(&"warm_draw_max_sec")
+			if value is float or value is int:
+				return float(value)
+	return -1.0
 
 
 ## Draws [param items] once in front of the current 3D camera, then once more under each pass of [param lights]
 ## ([member GSRenderWarmup.light_passes], gs-core 62; an older one has none); returns at once without a camera.
-func _draw_once(items: Array, lights: int = 0) -> void:
+func _draw_once(items: Array, lights: int = 0, max_sec: float = -1.0) -> void:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if cam == null:
 		return
@@ -411,6 +423,8 @@ func _draw_once(items: Array, lights: int = 0) -> void:
 		if bool(state["deferred"]):
 			GSLog.info(CHANNEL, "the deferred material warm-up finished in play", _warm_fields(state["seen"], {"items": count, "placed": placed, "ms": Time.get_ticks_msec() - started})))
 	var limit_sec := hidden_draw_max_sec if _hid_world else draw_max_sec
+	if max_sec >= 0.0 and not _hid_world:
+		limit_sec = max_sec
 	var limit_msec := int(limit_sec * 1000.0)
 	var frames := 0
 	var longest_usec := 0
