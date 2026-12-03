@@ -32,6 +32,16 @@ var draw_max_sec: float = float(ProjectSettings.get_setting("tmc/cover/draw_max_
 ## Milliseconds each round of the warm-up may cost its frame ([member GSRenderWarmup.budget_msec]); 0 puts every item up at once. Unbudgeted, PLAYLOT's 184 items went up in one round: one frame of serial shader compiles some 12 s long, which no time-out between frames could cut and during which the screen did not move. Project setting [code]tmc/cover/draw_budget_msec[/code] overrides it.
 var draw_budget_msec: float = float(ProjectSettings.get_setting("tmc/cover/draw_budget_msec", 50.0))
 
+## Keeps the game's 3D off ([member Viewport.disable_3d]) while this cover holds the screen, and draws the material
+## warm-up on a hidden stage that sees only its own layer ([method GSRenderWarmup.put_offstage]). The world drawn
+## behind the cover compiled every shader in its first frame: one 6-7 s frame on the web in ZZ, hide-n-seek and
+## prop-hunt, no matter how the warm-up was budgeted. The 3D comes back when the cover goes down. Needs GameSpice Core
+## API 59; an older one keeps the world drawn. Project setting [code]tmc/cover/hide_world[/code] (default: web only).
+var hide_world: bool = bool(ProjectSettings.get_setting("tmc/cover/hide_world", OS.has_feature("web")))
+
+## Render layer the hidden warm-up draws on ([member hide_world]). Project setting [code]tmc/cover/warm_layer[/code].
+var warm_layer: int = int(ProjectSettings.get_setting("tmc/cover/warm_layer", 20))
+
 var loading: TmcLoadingScreen = null
 var game_root: Node = null
 
@@ -43,6 +53,10 @@ var _warming: Dictionary = {}
 var _fallback: Dictionary = {}
 ## True from [method hold_for_game] until [method watch] has seen the game.
 var _pending := false
+## True while [member hide_world] has the viewport's 3D off.
+var _hid_world := false
+## Whether GSRenderWarmup has put_offstage: -1 not asked yet.
+var _offstage_ok := -1
 
 
 ## Claims the covering job for every gate that enters [param root].
@@ -51,12 +65,43 @@ func claim(root: Node) -> void:
 	root.set_meta(HOST_META, self)
 
 
+## Raises the screen for a game and, with [member hide_world], turns the world's 3D off until it goes down.
+func _begin_warm() -> void:
+	loading.begin(TmcLoadingScreen.REASON_WARM, "", "", true)
+	if not hide_world or not loading.is_showing() or not _can_offstage() or not is_inside_tree():
+		return
+	var vp := get_viewport()
+	if vp.disable_3d:
+		return
+	vp.disable_3d = true
+	_hid_world = true
+	if not loading.cover_changed.is_connected(_on_cover_changed):
+		loading.cover_changed.connect(_on_cover_changed)
+
+
+func _on_cover_changed(up: bool) -> void:
+	if up or not _hid_world:
+		return
+	_hid_world = false
+	if is_inside_tree():
+		get_viewport().disable_3d = false
+
+
+## True when the pinned GameSpice Core can warm up off stage (API 59).
+func _can_offstage() -> bool:
+	if _offstage_ok < 0:
+		var probe := GSRenderWarmup.new()
+		_offstage_ok = 1 if probe.has_method(&"put_offstage") else 0
+		probe.free()
+	return _offstage_ok == 1
+
+
 ## Keeps the screen up across the gap between signon (the shell ends its own reasons) and the game being on screen to watch: a built-in game is loaded after the spawn, seconds later, and without this the screen went down in between and came back when [method watch] found the game (the late loading screen, a 4 s gap). [method watch] takes over; [method release_hold] ends it when no game will come.
 func hold_for_game() -> void:
 	if loading == null or _pending:
 		return
 	_pending = true
-	loading.begin(TmcLoadingScreen.REASON_WARM, "", "", true)
+	_begin_warm()
 	get_tree().create_timer(warm_wait_sec).timeout.connect(func() -> void:
 		if _pending:
 			GSLog.warn(CHANNEL, "no game came on screen in time; dropping the screen", {"seconds": warm_wait_sec})
@@ -159,7 +204,7 @@ func _gate_in(game: Node) -> Object:
 func _watch_gate(gate: Object) -> void:
 	if bool(gate.call(&"is_open")):
 		return
-	loading.begin(TmcLoadingScreen.REASON_WARM, "", "", true)
+	_begin_warm()
 	loading.set_progress(float(gate.call(&"progress")), str(gate.call(&"status_text")))
 	# Already past its holds: the ready_to_show went before anyone listened.
 	if int(gate.call(&"state")) == 1:
@@ -167,7 +212,7 @@ func _watch_gate(gate: Object) -> void:
 
 
 func _on_gate_closed(gate: Object) -> void:
-	loading.begin(TmcLoadingScreen.REASON_WARM, "", "", true)
+	_begin_warm()
 	if is_instance_valid(gate):
 		loading.set_progress(float(gate.call(&"progress")), str(gate.call(&"status_text")))
 
@@ -182,7 +227,7 @@ func _on_gate_ready(gate: Object) -> void:
 	if _warming.has(id):
 		return
 	_warming[id] = true
-	loading.begin(TmcLoadingScreen.REASON_WARM, "", "", true)
+	_begin_warm()
 	var game: Variant = gate.get(&"game_root")
 	var items: Array = []
 	# A gate with warm_game_root off warms only its warm_items(); null is a gate from before it.
@@ -228,7 +273,7 @@ func _watch_contract(game: Node) -> void:
 	if ready:
 		_warm_up(game, true)
 	else:
-		loading.begin(TmcLoadingScreen.REASON_WARM, "", "", true)
+		_begin_warm()
 		# A game that never says so must not leave the player behind a picture. The
 		# loading screen's own staleness check is 90 s; this is the game's budget.
 		get_tree().create_timer(warm_wait_sec).timeout.connect(_contract_wait_over.bind(game))
@@ -250,7 +295,7 @@ func _on_contract_ready(game: Node) -> void:
 
 func _watch_fallback(game: Node) -> void:
 	_fallback[game.get_instance_id()] = {"game": game, "since": Time.get_ticks_msec(), "settled": 0}
-	loading.begin(TmcLoadingScreen.REASON_WARM, "", "", true)
+	_begin_warm()
 
 
 func _physics_process(_delta: float) -> void:
@@ -294,7 +339,7 @@ func _warm_up(game: Node, covered: bool) -> void:
 		return
 	game.set_meta(&"tmc_warmed", true)
 	if covered:
-		loading.begin(TmcLoadingScreen.REASON_WARM, "", "", true)
+		_begin_warm()
 	var items := GSRenderWarmup.collect(game)
 	if game.has_method(&"warm_up_items"):
 		var extra: Variant = game.call(&"warm_up_items")
@@ -316,10 +361,14 @@ func _draw_once(items: Array) -> void:
 	warm.budget_msec = maxf(draw_budget_msec, 0.0)
 	warm.add_items(items)
 	var count := warm.item_count()
+	# The world is hidden ([member hide_world]): draw on a stage of its own that sees only the warm-up's layer.
+	if _hid_world and get_viewport().disable_3d:
+		warm.call(&"put_offstage", get_viewport(), warm_layer)
 	# Items offered against items drawn: GSRenderWarmup drops those whose pipeline another already compiles.
 	var offered := items.size()
 	var started := Time.get_ticks_msec()
-	cam.add_child(warm)
+	if not warm.is_inside_tree():
+		cam.add_child(warm)
 	warm.start()
 	# A Dictionary: a lambda captures a bool by value. The warm-up's own account is read before it frees itself.
 	var state := {"done": false, "deferred": false, "placed": 0, "seen": {}}

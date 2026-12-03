@@ -221,6 +221,48 @@ func _test_cover_draw_budget() -> void:
 		await get_tree().process_frame
 	_cover_free(rig)
 	_done()
+	await _test_cover_hides_world()
+
+
+## With hide_world the game's 3D is off while the cover holds the screen, the warm-up draws on its own stage, and the 3D is back when the cover goes down.
+func _test_cover_hides_world() -> void:
+	_section("the cover keeps the world hidden while the materials compile off stage")
+	var rig := _cover_rig()
+	var screen: TmcLoadingScreen = rig[0]
+	var cover: TmcGameCover = rig[1]
+	var root: Node = rig[2]
+	var vp := t.get_viewport()
+	var cam := Camera3D.new()
+	root.add_child(cam)
+	cam.make_current()
+	cover.hide_world = false
+	cover.hold_for_game()
+	_check(screen.is_showing() and not vp.disable_3d, "armed: off, the world draws under the cover")
+	cover.release_hold()
+	cover.hide_world = true
+	cover.hold_for_game()
+	_check(screen.is_showing() and vp.disable_3d, "on, the cover turns the world's 3D off")
+	var staged: Array = []
+	var seen := func(n: Node) -> void:
+		if n is SubViewport:
+			staged.append(n)
+	vp.child_entered_tree.connect(seen)
+	cover.draw_max_sec = 0.2
+	var mats: Array = [StandardMaterial3D.new()]
+	await cover._draw_once(mats)
+	vp.child_entered_tree.disconnect(seen)
+	_check(staged.size() == 1 and cam.get_node_or_null("Warmup") == null, "the warm-up draws on a stage of its own, not under the hidden camera", str(staged.size()))
+	_check(vp.disable_3d, "and the world stays hidden while the cover is up")
+	cover.release_hold()
+	_check(not screen.is_showing() and not vp.disable_3d, "the 3D is back when the cover goes down")
+	for n: Variant in staged:
+		if is_instance_valid(n):
+			((n as SubViewport).get_child(0).get_child(0) as GSRenderWarmup).cancel()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(staged.all(func(n: Variant) -> bool: return not is_instance_valid(n)), "the stage goes with its warm-up")
+	_cover_free(rig)
+	_done()
 
 
 func _test_cover_contract() -> void:
