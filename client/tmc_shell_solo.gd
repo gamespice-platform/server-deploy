@@ -385,6 +385,9 @@ func _enter_solo_game(session: TmcSoloSession, packed: PackedScene, desc: Dictio
 	shell._set_busy(false)
 	shell._menu.visible = false
 	shell._has_spawned = true
+	# Hold the screen until the cover has watched the game, as a server's join does: without it the two ends below took the screen down
+	# and the cover's watch put it back up in the same frame, a drop no one saw that logged "cover down" before the game had drawn once.
+	shell._cover.hold_for_game()
 	shell.loading.end(TmcLoadingScreen.REASON_GAME)
 	shell.loading.end(TmcLoadingScreen.REASON_CONTENT)
 	shell._say("")
