@@ -248,6 +248,7 @@ func _test_cover_hides_world() -> void:
 			staged.append(n)
 	vp.child_entered_tree.connect(seen)
 	cover.draw_max_sec = 0.2
+	cover.reveal_frames = 0
 	var mats: Array = [StandardMaterial3D.new()]
 	await cover._draw_once(mats)
 	vp.child_entered_tree.disconnect(seen)
@@ -258,6 +259,14 @@ func _test_cover_hides_world() -> void:
 	for n: Variant in staged:
 		if is_instance_valid(n):
 			((n as SubViewport).get_child(0).get_child(0) as GSRenderWarmup).cancel()
+	# reveal_frames: once the hidden warm-up is done the world draws under the cover, so what it missed compiles there.
+	cover.reveal_frames = 2
+	cover.hold_for_game()
+	_check(screen.is_showing() and vp.disable_3d, "held again, the world is hidden")
+	await cover._draw_once([StandardMaterial3D.new()])
+	_check(screen.is_showing() and not vp.disable_3d, "with reveal_frames the world draws under the cover before it lifts")
+	cover.release_hold()
+	_check(not screen.is_showing() and not vp.disable_3d, "and the cover lifts on a drawn world")
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_check(staged.all(func(n: Variant) -> bool: return not is_instance_valid(n)), "the stage goes with its warm-up")

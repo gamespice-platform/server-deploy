@@ -45,6 +45,13 @@ var draw_budget_msec: float = float(ProjectSettings.get_setting("tmc/cover/draw_
 ## API 59; an older one keeps the world drawn. Project setting [code]tmc/cover/hide_world[/code] (default: web only).
 var hide_world: bool = bool(ProjectSettings.get_setting("tmc/cover/hide_world", OS.has_feature("web")))
 
+## Frames the world is drawn under the cover, once the hidden warm-up has finished, before the cover lifts
+## ([member hide_world]); 0 keeps it hidden until the lift. The warm-up compiles each material once, but the world draws
+## some in variants it cannot know (lit by other lights, instanced, an extra light pass): those compiled in the frame
+## the cover lifted, 27-34 programs and 2.3-3.5 s on the web (ZZ, hide-n-seek, prop-hunt). Drawn here they cost the
+## loading screen a long frame instead of play. Project setting [code]tmc/cover/reveal_frames[/code].
+var reveal_frames: int = int(ProjectSettings.get_setting("tmc/cover/reveal_frames", 2))
+
 ## Render layer the hidden warm-up draws on ([member hide_world]). Project setting [code]tmc/cover/warm_layer[/code].
 var warm_layer: int = int(ProjectSettings.get_setting("tmc/cover/warm_layer", 20))
 
@@ -418,6 +425,31 @@ func _draw_once(items: Array) -> void:
 	took = _warm_fields(state["seen"], took)
 	took["placed"] = state["placed"]
 	GSLog.info(CHANNEL, "drew the game's materials once under the loading screen", took)
+	await _reveal_under_cover()
+
+
+## Shows the hidden world for [member reveal_frames] drawn frames while the cover still holds the screen, so what the
+## warm-up could not reach compiles here and not in the first frame of play.
+func _reveal_under_cover() -> void:
+	if reveal_frames <= 0 or not _hid_world or not is_inside_tree() or not loading.is_showing():
+		return
+	var vp := get_viewport()
+	if not vp.disable_3d:
+		return
+	_hid_world = false
+	vp.disable_3d = false
+	var started := Time.get_ticks_msec()
+	var longest_usec := 0
+	var last_usec := Time.get_ticks_usec()
+	# Process frames, not frame_post_draw (a headless run draws nothing and never sends it): one more than the frames
+	# wanted, so that many draws fall between the first and the last.
+	for i in reveal_frames + 1:
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		longest_usec = maxi(longest_usec, now - last_usec)
+		last_usec = now
+	GSLog.info(CHANNEL, "drew the world under the loading screen before lifting it", {"frames": reveal_frames,
+		"ms": Time.get_ticks_msec() - started, "longest_frame_ms": roundi(longest_usec / 1000.0)})
 
 
 func describe() -> Dictionary:
