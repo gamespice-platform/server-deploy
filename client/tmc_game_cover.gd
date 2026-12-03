@@ -263,7 +263,9 @@ func _on_gate_ready(gate: Object) -> void:
 	var extra: Variant = gate.call(&"warm_items")
 	if extra is Array:
 		items.append_array(extra)
-	await _draw_once(items)
+	# Lights that appear in play (a muzzle flash, a flashlight) pick other programs: the gate names their passes.
+	var lights: Variant = gate.call(&"warm_light_passes") if gate.has_method(&"warm_light_passes") else 0
+	await _draw_once(items, int(lights))
 	_warming.erase(id)
 	if not is_instance_valid(gate):
 		loading.end(TmcLoadingScreen.REASON_WARM)
@@ -376,8 +378,9 @@ func _warm_up(game: Node, covered: bool) -> void:
 	loading.end(TmcLoadingScreen.REASON_WARM)
 
 
-## Draws [param items] once in front of the current 3D camera; returns at once without one.
-func _draw_once(items: Array) -> void:
+## Draws [param items] once in front of the current 3D camera, then once more under each pass of [param lights]
+## ([member GSRenderWarmup.light_passes], gs-core 62; an older one has none); returns at once without a camera.
+func _draw_once(items: Array, lights: int = 0) -> void:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if cam == null:
 		return
@@ -386,6 +389,8 @@ func _draw_once(items: Array) -> void:
 	# The camera is often under a body a load gate froze; a disabled warm-up never ends.
 	warm.process_mode = Node.PROCESS_MODE_ALWAYS
 	warm.budget_msec = maxf(draw_budget_msec, 0.0)
+	if lights != 0:
+		warm.set(&"light_passes", lights)
 	warm.add_items(items)
 	var count := warm.item_count()
 	# The world is hidden ([member hide_world]): draw on a stage of its own that sees only the warm-up's layer.
