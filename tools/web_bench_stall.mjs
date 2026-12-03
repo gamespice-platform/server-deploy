@@ -81,7 +81,7 @@ async function run(i) {
     let printed = 0;
     // The shell's own cover line marks the drop for games that publish no arena_gate_open (--open shell), and a
     // refused start ends the wait at once instead of after 600 s.
-    for (const f of ['log', 'info', 'error', 'warn']) { const orig = console[f]; console[f] = function (...a) { const s = a.map(String).join(' '); const cl = (window.__clog ??= []); if (cl.length < 4000) cl.push([performance.now(), s.slice(0, 160)]); if (/solo start failed|Could not start/.test(s)) window.__startFail ??= s.slice(0, 400); else if (s.includes('[TMC] cover down') && !window.__startFail) window.__coverDown ??= performance.now(); if (printed < 4 && f !== 'error' && f !== 'warn') { printed++; mark(`console: ${String(a[0]).slice(0, 80)}`); } return orig.apply(this, a); }; }
+    for (const f of ['log', 'info', 'error', 'warn']) { const orig = console[f]; console[f] = function (...a) { const s = a.map(String).join(' '); const cl = (window.__clog ??= []); if (cl.length < 4000) cl.push([performance.now(), s.slice(0, /cloud|manifest|https?:\/\//.test(s) ? 600 : 160)]); if (/solo start failed|Could not start/.test(s)) window.__startFail ??= s.slice(0, 400); else if (s.includes('[TMC] cover down') && !window.__startFail) window.__coverDown ??= performance.now(); if (printed < 4 && f !== 'error' && f !== 'warn') { printed++; mark(`console: ${String(a[0]).slice(0, 80)}`); } return orig.apply(this, a); }; }
   }, glCount);
   // The first connection through the cdp --serve tunnel can stall (Chrome opens it, no request arrives); a short first try aborts it and the retry opens a fresh one.
   for (let a = 0; ; a++) { try { if (a) await page.goto('about:blank'); await page.goto(a ? url + '&_r=' + a : url, { waitUntil: 'commit', timeout: a < 4 ? 15000 : 120000 }); break; } catch (e) { if (a >= 4) throw e; } }
@@ -90,7 +90,12 @@ async function run(i) {
   for (let s = 0; s < 600 && open === null; s++) {
     await page.waitForTimeout(1000);
     const st = await page.evaluate((sh) => ({ open: (sh ? window.__coverDown : window.gsWeb?.publishedAt?.arena_gate_open) ?? null, fail: window.__startFail ?? null }), shellOpen);
-    if (st.fail) { console.log(`run ${i + 1} START FAILED: ${st.fail}`); break; }
+    if (st.fail) {
+      console.log(`run ${i + 1} START FAILED: ${st.fail}`);
+      // The reason line ends at the first newline; the lines after it (GSCloud's 'tried' list: every address asked and why it said no) say why.
+      for (const [t, l] of await page.evaluate(() => (window.__clog ?? []).slice(-30))) console.log(`    ${t.toFixed(0).padStart(6)} ${l}`);
+      break;
+    }
     open = st.open;
   }
   for (let s = 0; s < 12; s++) { await page.waitForTimeout(1000); if (await page.evaluate(() => window.gsWeb?.publishedAt?.arena_after_open != null)) break; }
@@ -167,7 +172,7 @@ async function run(i) {
   }
   const errs = [...errors].sort((a, b) => b[1] - a[1]);
   console.log(`  console errors/warnings: ${errs.reduce((s, e) => s + e[1], 0)}`, errs.slice(0, 4).map(([k, n]) => `${n}x ${k}`).join(' | '));
-  if (phases) for (const t of raw) console.log('    err:', t);
+  if (phases || process.env.BENCH_RAW_ERRORS === "1") for (const t of raw) console.log('    err:', t);
   console.log('  worst after open:', worst.map(f => `${f[1].toFixed(0)}ms@+${(f[0] - open).toFixed(0)} [${nameAt(f[0] - f[1])}]`).join('; '));
   // What the page logged while the worst frame ran: wasm logs synchronously, so the stamps inside one long frame show what took it.
   if (worst.length) {

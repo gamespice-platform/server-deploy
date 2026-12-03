@@ -4,7 +4,7 @@
 //   gpu.sh cdp-run --port 9337 --serve 8431 -- node tools/web_bench.mjs <repo> [--secs 30] [--runs 2] [--port 8431] [--owner gamemann]
 //                                                                     [--local DIR] [--query k=v&...]
 // or every game: tools/web_bench_all.sh. BENCH_COI=1 serves COOP/COEP, so the page is cross-origin isolated and runs the threaded engine.
-// --local DIR measures an UNPUBLISHED build of <repo>: DIR is a dry run (`tools/publish.sh --dry-run --out DIR --version V` in the
+// --local DIR measures an UNPUBLISHED build of <repo>: DIR is a dry run (`tools/publish.sh --dry-run --out DIR --version V --id O/<repo>` in the
 // game), served as the game's latest version; the shell pck is served with unsigned manifests allowed (local_shell_server.mjs
 // trustUnsigned). Nothing is published. Exit code is web_bench_stall.mjs's.
 import { serveShell } from './local_shell_server.mjs';

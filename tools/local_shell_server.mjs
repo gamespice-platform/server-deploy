@@ -93,7 +93,10 @@ function localPackServer({ id, dir }) {
   const raw = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
   const manifest = raw.gs_cloud_signed ? JSON.parse(Buffer.from(raw.payload, 'base64').toString('utf8')) : raw;
   // A dry run's manifest names the bare repo id (publish adds the owner): game-zombie-zone serves gamemann/game-zombie-zone.
-  if (manifest.content_id && manifest.content_id !== id && !id.endsWith(`/${manifest.content_id}`)) throw new Error(`localPack ${dir} is ${manifest.content_id}, not ${id}`);
+  // The client refuses a manifest whose content_id is not the exact id it asked for ("is for different content"; the flat-URL 404
+  // after it hid that), and the publisher bakes the id into every rebased path (res://gs_cloud/<id>/<ver>/...), so a dry run made
+  // with a bare --id mounts but loads none of its imported textures. It must be made with the owner id the site would stamp.
+  if (manifest.content_id !== id) throw new Error(`localPack ${dir} is ${manifest.content_id}, not ${id}: make the dry run with --id ${id}`);
   const head = `/content/${id}/`, verHead = `${head}${manifest.version}/`;
   const latest = JSON.stringify({ content_id: id, version: manifest.version, published: new Date().toISOString() });
   return {
