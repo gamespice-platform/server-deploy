@@ -34,6 +34,8 @@ var draw_max_sec: float = float(ProjectSettings.get_setting("tmc/cover/draw_max_
 ## and 4.0 s (hide-n-seek, 37) on the laptop's 1660 Ti, past the 6 s limit. Waiting longer under the cover costs less.
 ## Project setting [code]tmc/cover/hidden_draw_max_sec[/code] overrides it.
 var hidden_draw_max_sec: float = float(ProjectSettings.get_setting("tmc/cover/hidden_draw_max_sec", 30.0))
+## Seconds a hosted gate waits beyond [member hidden_draw_max_sec] (the reveal, a slow last frame).
+const HOST_WAIT_SLACK_SEC := 5.0
 
 ## Milliseconds each round of the warm-up may cost its frame ([member GSRenderWarmup.budget_msec]); 0 puts every item up at once. Unbudgeted, PLAYLOT's 184 items went up in one round: one frame of serial shader compiles some 12 s long, which no time-out between frames could cut and during which the screen did not move. Project setting [code]tmc/cover/draw_budget_msec[/code] overrides it.
 var draw_budget_msec: float = float(ProjectSettings.get_setting("tmc/cover/draw_budget_msec", 50.0))
@@ -186,6 +188,7 @@ func adopt_load_gate(gate: Object) -> void:
 	if _gates.has(id):
 		return
 	_gates[id] = gate
+	_give_host_time(gate)
 	gate.connect(&"closed", _on_gate_closed.bind(gate))
 	gate.connect(&"ready_to_show", _on_gate_ready.bind(gate))
 	gate.connect(&"progress_changed", _on_gate_progress)
@@ -200,6 +203,16 @@ func adopt_load_gate(gate: Object) -> void:
 			_watch_gate(gate)
 
 
+## A gate opens on its own [code]host_wait_sec[/code] (gs-core default 10 s) after it is ready;
+## a cold web warm-up with the world hidden may take up to [member hidden_draw_max_sec], so a
+## gate that would give up sooner gets that long, plus the reveal frames, before it does.
+func _give_host_time(gate: Object) -> void:
+	var wait: Variant = gate.get(&"host_wait_sec")
+	var need := hidden_draw_max_sec + HOST_WAIT_SLACK_SEC
+	if wait is float and float(wait) < need:
+		gate.set(&"host_wait_sec", need)
+
+
 func _gate_in(game: Node) -> Object:
 	for id: int in _gates:
 		var g: Object = _gates[id]
@@ -210,6 +223,7 @@ func _gate_in(game: Node) -> Object:
 		var g: Variant = game.get_meta(GATE_META)
 		if g is Object and is_instance_valid(g) and (g as Object).has_method(&"hosted_by"):
 			(g as Object).call(&"hosted_by", self)
+			_give_host_time(g as Object)
 			return g
 	return null
 

@@ -74,6 +74,7 @@ func _test_cover_gate() -> void:
 	game.add_child(gate)
 	root.add_child(game)
 	_check(gate.is_hosted() and not gate.is_cover_showing(), "a gate made under the claimed root is hosted, with no cover of its own")
+	_check(gate.host_wait_sec >= cover.hidden_draw_max_sec, "and waits for the host as long as the cover may draw with the world hidden", str(gate.host_wait_sec))
 	cover.watch()
 	_check(screen.is_showing() and cover.mode_of(game) == "gate", "the loading screen is up over it at once", cover.mode_of(game))
 	_check(screen._status.text == "Loading the map", "with the gate's line", screen._status.text)
