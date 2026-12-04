@@ -156,6 +156,6 @@ entries:
   - repo: natural-disasters
     pin: v0.1.5
   - repo: zee-gs-weapons
-    pin: v0.1.76
+    pin: v0.1.77
   - repo: zz-modern-weapons
     pin: v0.1.13
