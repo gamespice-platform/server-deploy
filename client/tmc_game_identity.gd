@@ -1,12 +1,9 @@
 class_name TmcGameIdentity
 extends RefCounted
 
-## Who the shell is showing as: the OS window's title and icon, and the icon on the loading screen. The shell itself is GameSpice; once a game is known the window carries the game's display name and its icon, and goes back to GameSpice when the game is left.
-##
-## Where a game's identity comes from (what a game must publish, see docs/web-client.md "Window and loading identity"):
-##   * the name: the pack manifest's `display_name`, which is `name:` in the game's `game.yml` (the server sends the same string with `game_changed`). A name that is only a repository or content id (`mg-prop-hunt`) is refused, so the window keeps the shell's title rather than showing it.
-##   * the icon: a file in the pack, named by `metadata.icon` in the manifest (pack-relative; `tools/pack.gd` stamps it from `icon:` in `game.yml`, else the source project's `config/icon`, else `icon.svg`).
-## A pack with no icon shows the GameSpice icon.
+## Who the shell is showing as: the OS window's title and icon, and the icon on the loading screen. The shell itself is GameSpice; once a game is known the window carries the game's display name and icon, and goes back to GameSpice when the game is left. See docs/web-client.md "Window and loading identity".
+## The name is the pack manifest's `display_name` (`name:` in `game.yml`); a name that is only a repository or content id (`mg-prop-hunt`) is refused, so the window keeps the shell's title.
+## The icon is a file in the pack named by `metadata.icon` (`tools/pack.gd` stamps it from `icon:` in `game.yml`, else `config/icon`, else `icon.svg`); no icon shows the GameSpice icon.
 
 const SHELL_TITLE := "GameSpice"
 const GS_ICON := "res://client/branding/gamespice-icon.svg"

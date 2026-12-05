@@ -44,10 +44,9 @@ static func valid_id(id: String) -> bool:
 	return re.search(id) != null
 
 
-## Why this client cannot run a game whose `requires.json` reads [param text], or "" when it can. Only the addons this client carries are judged
-## (legacy `dot_*` names read as `gs_*`): a game addon the shell lacks is the overlay's business. Asked before ANY pack of the game is fetched, so a
-## game published against an API newer than this client carries costs one small file, not a maps download. A game below the addon's OLDEST is
-## not refused: GSAddonApi.check warns and the game is tried (gs-core API 46).
+## Why this client cannot run a game whose `requires.json` reads [param text], or "" when it can. Only the addons this client carries are judged (legacy `dot_*` names read as `gs_*`);
+## a game addon the shell lacks is the overlay's business. Asked before ANY pack of the game is fetched, so a game published against a newer API costs one small file, not a maps download.
+## A game below the addon's OLDEST is not refused: GSAddonApi.check warns and the game is tried (gs-core API 46).
 static func client_refusal(api: GSAddonApi, text: String) -> String:
 	var parsed := GSAddonApi.parse(text)
 	if not parsed.ok:
@@ -189,10 +188,8 @@ static func follow_pointer(content_id: String, body: Variant, hop: int) -> GSRes
 	return GSResult.success({"version": version, "moved_to": ""})
 
 
-## The newest published version of [param id], from `latest.json` under each base in turn: `{id,
-## version}`.
-## With [param cache_first] a pointer kept on this machine is answered at once however old, and refreshed in the
-## background for the next launch: a solo start never waits on a slow origin when it has played this game before.
+## The newest published version of [param id], from `latest.json` under each base in turn: `{id, version}`. With [param cache_first] a pointer kept on this machine is
+## answered at once however old, and refreshed in the background for the next launch: a solo start never waits on a slow origin when it has played this game before.
 static func resolve_latest(host: Node, id: String, bases: PackedStringArray, cache_first: bool = false) -> GSResult:
 	var first := await _fetch_pointer(host, id, bases, 0, cache_first)
 

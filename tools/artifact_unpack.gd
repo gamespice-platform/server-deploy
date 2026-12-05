@@ -1,9 +1,8 @@
 extends SceneTree
 
-## Unpacks the metadata of an exported pck (every *.remap, *.uid, *.import, *.tscn, *.tres, *.cfg and the path list) into a
-## directory, so tools/check_artifact_static.py judges the exact built artifact, not the repo tree. Godot itself reads the pck:
-## the format changes between engine versions and a hand-rolled parser misread v4.
-##   godot --headless --script tools/artifact_unpack.gd -- <pck> <outdir>
+## Unpacks the metadata of an exported pck (every *.remap, *.uid, *.import, *.tscn, *.tres, *.cfg and the path list) into a directory, so tools/check_artifact_static.py judges the exact built artifact.
+## Godot itself reads the pck: the format changes between engine versions and a hand-rolled parser misread v4.
+## Run: godot --headless --script tools/artifact_unpack.gd -- <pck> <outdir>
 
 const KEEP := ["remap", "uid", "import", "tscn", "tres", "cfg", "godot", "json"]
 

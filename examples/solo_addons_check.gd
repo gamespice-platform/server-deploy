@@ -87,7 +87,7 @@ func _test_legacy_requirements() -> void:
 	_done()
 
 
-## Every dot_* addon the live prod Playlot pack listed on 2026-11-22 (the repro log of a native solo start): all resolve to a carried gs_* addon.
+## Every dot_* addon the live prod Playlot pack listed (the repro log of a native solo start): all resolve to a carried gs_* addon.
 const PROD_LEGACY_DIRS := ["dot_achievements", "dot_audio", "dot_auth", "dot_browser", "dot_chat", "dot_cloud", "dot_combat", "dot_console", "dot_core", "dot_economy", "dot_effects", "dot_entity", "dot_flashlight", "dot_fx", "dot_game", "dot_inventory", "dot_leaderboard", "dot_lighting", "dot_loadout", "dot_map", "dot_match", "dot_menu", "dot_mobile", "dot_moderation", "dot_net", "dot_npc", "dot_npc_ai", "dot_npc_ai_director", "dot_peer_to_peer", "dot_physics", "dot_platform", "dot_player", "dot_player_char", "dot_player_class", "dot_procedural_generation", "dot_profile", "dot_props", "dot_server", "dot_server_query", "dot_settings", "dot_spawn", "dot_spectate", "dot_stats", "dot_team", "dot_ui", "dot_user", "dot_user_avatar", "dot_vehicle", "dot_voice", "dot_vote", "dot_weapon", "dot_workbench"]
 
 

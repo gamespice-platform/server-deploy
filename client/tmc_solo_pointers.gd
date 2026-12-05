@@ -1,10 +1,9 @@
 class_name TmcSoloPointers
 extends RefCounted
 
-## The `latest.json` of a pack, kept on this machine so a second solo launch does not ask the network what it already
-## knows: a pointer younger than [constant FRESH_SEC] is used as it is, and an older one is the answer when the network
-## cannot be reached, so a pack already downloaded still starts offline. Never trusted beyond the pointer shape:
-## [method TmcSolo.follow_pointer] still checks whatever this returns.
+## The `latest.json` of a pack, kept on this machine so a second solo launch does not ask the network what it already knows: a pointer younger than [constant FRESH_SEC] is used as it is,
+## and an older one is the answer when the network cannot be reached, so a pack already downloaded still starts offline.
+## Never trusted beyond the pointer shape: [method TmcSolo.follow_pointer] still checks whatever this returns.
 
 const DIR := "user://gs_cloud/pointers"
 

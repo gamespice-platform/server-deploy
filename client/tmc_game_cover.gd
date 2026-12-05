@@ -29,9 +29,8 @@ var warm_wait_sec: float = 20.0
 ## Seconds the material warm-up may hold the screen, with a warning past it; 0 is no limit. Past it the screen lifts and the warm-up keeps drawing the rest in play, one budgeted round a frame, so nothing is skipped. Checked between frames, so it holds only because [member draw_budget_msec] keeps every frame short. Project setting [code]tmc/cover/draw_max_sec[/code] overrides it.
 var draw_max_sec: float = float(ProjectSettings.get_setting("tmc/cover/draw_max_sec", 6.0))
 
-## [member draw_max_sec] while the world is hidden ([member hide_world]); 0 is no limit. Lifting then shows the whole world
-## for the first time, so every material the warm-up had not reached compiled in that one frame: 2.9 s (ZZ, 19 programs)
-## and 4.0 s (hide-n-seek, 37) on the laptop's 1660 Ti, past the 6 s limit. Waiting longer under the cover costs less.
+## [member draw_max_sec] while the world is hidden ([member hide_world]); 0 is no limit. Lifting shows the whole world for the first time, so every
+## material the warm-up had not reached compiled in one frame (2.9 s ZZ, 4.0 s hide-n-seek on a 1660 Ti, past the 6 s limit). Waiting under the cover costs less.
 ## Project setting [code]tmc/cover/hidden_draw_max_sec[/code] overrides it.
 var hidden_draw_max_sec: float = float(ProjectSettings.get_setting("tmc/cover/hidden_draw_max_sec", 30.0))
 ## Seconds a hosted gate waits beyond [member hidden_draw_max_sec] (the reveal, a slow last frame).
@@ -40,18 +39,14 @@ const HOST_WAIT_SLACK_SEC := 5.0
 ## Milliseconds each round of the warm-up may cost its frame ([member GSRenderWarmup.budget_msec]); 0 puts every item up at once. Unbudgeted, PLAYLOT's 184 items went up in one round: one frame of serial shader compiles some 12 s long, which no time-out between frames could cut and during which the screen did not move. Project setting [code]tmc/cover/draw_budget_msec[/code] overrides it.
 var draw_budget_msec: float = float(ProjectSettings.get_setting("tmc/cover/draw_budget_msec", 50.0))
 
-## Keeps the game's 3D off ([member Viewport.disable_3d]) while this cover holds the screen, and draws the material
-## warm-up on a hidden stage that sees only its own layer ([method GSRenderWarmup.put_offstage]). The world drawn
-## behind the cover compiled every shader in its first frame: one 6-7 s frame on the web in ZZ, hide-n-seek and
-## prop-hunt, no matter how the warm-up was budgeted. The 3D comes back when the cover goes down. Needs GameSpice Core
-## API 59; an older one keeps the world drawn. Project setting [code]tmc/cover/hide_world[/code] (default: web only).
+## Keeps the game's 3D off ([member Viewport.disable_3d]) while this cover holds the screen, and draws the material warm-up on a hidden stage that sees only its
+## own layer ([method GSRenderWarmup.put_offstage]). The world drawn behind the cover compiled every shader in its first frame (6-7 s on the web). The 3D returns
+## when the cover goes down. Needs GameSpice Core API 59. Project setting [code]tmc/cover/hide_world[/code] (default: web only).
 var hide_world: bool = bool(ProjectSettings.get_setting("tmc/cover/hide_world", OS.has_feature("web")))
 
-## Frames the world is drawn under the cover, once the hidden warm-up has finished, before the cover lifts
-## ([member hide_world]); 0 keeps it hidden until the lift. The warm-up compiles each material once, but the world draws
-## some in variants it cannot know (lit by other lights, instanced, an extra light pass): those compiled in the frame
-## the cover lifted, 27-34 programs and 2.3-3.5 s on the web (ZZ, hide-n-seek, prop-hunt). Drawn here they cost the
-## loading screen a long frame instead of play. Project setting [code]tmc/cover/reveal_frames[/code].
+## Frames the world is drawn under the cover, once the hidden warm-up has finished, before the cover lifts ([member hide_world]); 0 keeps it hidden until the lift.
+## The world draws some materials in variants the warm-up cannot know (other lights, instanced, an extra light pass): they compiled in the frame the cover lifted
+## (27-34 programs, 2.3-3.5 s on the web). Drawn here they cost the loading screen a long frame, not play. Project setting [code]tmc/cover/reveal_frames[/code].
 var reveal_frames: int = int(ProjectSettings.get_setting("tmc/cover/reveal_frames", 2))
 
 ## Render layer the hidden warm-up draws on ([member hide_world]). Project setting [code]tmc/cover/warm_layer[/code].

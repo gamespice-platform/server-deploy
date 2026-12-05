@@ -2085,7 +2085,7 @@ func _on_spawned() -> void:
 		_fail("The client scene for '%s' would not load." % content_id)
 		return
 
-	# An export's instantiate() returns null when the scene's root script did not compile; adding that null crashed the client (2026-11-21).
+	# An export's instantiate() returns null when the scene's root script did not compile; adding that null crashed the client.
 	var instance := (packed as PackedScene).instantiate()
 	if instance == null:
 		GSLog.error(CHANNEL, "the game's client scene did not compile", {"content_id": content_id, "path": path})

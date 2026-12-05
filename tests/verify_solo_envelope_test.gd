@@ -1,12 +1,8 @@
 extends SceneTree
 
-## A saved REAL prod manifest (Airdrift 0.1.34, signed 2026-11-18 under the legacy `dot_cloud_signed` marker) must parse and
-## verify with the shipped client's own code, and so must the same document under the current `gs_cloud_signed` marker.
-## The signature covers the payload only, so swapping the marker is exactly what a re-sign without a new payload does.
-## The 2026-11-22 solo outage was this: the marker changed, the published manifests did not.
-##
-##   godot --headless --path . -s tests/verify_solo_envelope_test.gd
-## Exit 0 all pass, 1 a case failed.
+## A saved REAL prod manifest (Airdrift 0.1.34, signed under the legacy `dot_cloud_signed` marker) must parse and verify with the shipped client's own code, and so must the same document under the current `gs_cloud_signed` marker.
+## The signature covers the payload only, so swapping the marker is what a re-sign without a new payload does; the solo outage was this: the marker changed, the published manifests did not.
+## Run: godot --headless --path . -s tests/verify_solo_envelope_test.gd (exit 0 all pass, 1 a case failed).
 
 const FIXTURE := "res://tests/fixtures/manifest_legacy_dot_cloud_signed.json"
 const CONTENT_CONFIG := "res://client/content.json"

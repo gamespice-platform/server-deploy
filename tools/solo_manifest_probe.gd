@@ -1,19 +1,8 @@
 extends SceneTree
 
-## Does the shipped gs-cloud client PARSE and VERIFY the signed manifest a content origin serves?
-##
-## The solo outage of 2026-11-22 was exactly this and nothing else: the client changed the envelope marker, every
-## published manifest still carried the old one, and "Could not download the content manifest" was all a player saw.
-## cloud_fetch_probe.gd proves a whole pack (fetch, verify, mount, read back) but downloads every object; this fetches
-## the manifests only, through the client's own fetch_manifest (the call `ensure` makes: download, parse, verify), so it is cheap
-## enough to gate a publish on, for several games, against the origin the shell will point at.
-##
-##   godot --headless --path . -s tools/solo_manifest_probe.gd -- <manifest URL>...
-##
-## The REAL client/content.json is the trust policy, the same file the shell ships. Exit 0 when every URL parsed and
-## verified, 1 when any did not (each named with the client's own message), 2 for no URLs.
-## GS_SMOKE_STRICT_MARKER=1 additionally fails a manifest that carries the legacy `dot_cloud_signed` marker: the state
-## after prod is re-signed and the read-only alias is removed, so a shell that no longer reads it is known safe.
+## Does the shipped gs-cloud client PARSE and VERIFY the signed manifest a content origin serves? The solo outage was exactly this: the client changed the envelope marker, every published manifest still carried the old one, and players saw "Could not download the content manifest".
+## cloud_fetch_probe.gd proves a whole pack but downloads every object; this fetches the manifests only, through the client's own fetch_manifest (download, parse, verify), cheap enough to gate a publish on.
+## Run: godot --headless --path . -s tools/solo_manifest_probe.gd -- <manifest URL>... (the REAL client/content.json is the trust policy). Exit 0 all verified, 1 any did not, 2 no URLs. GS_SMOKE_STRICT_MARKER=1 also fails a manifest carrying the legacy `dot_cloud_signed` marker.
 
 const CONTENT_CONFIG := "res://client/content.json"
 

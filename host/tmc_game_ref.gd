@@ -26,10 +26,8 @@ const RETIRED_IDS := {
 }
 
 
-## Collections a live `overrides.yml` names bare (`gamemann/fc-dm-maps`) where it means the whole
-## collection (`gamemann/fc-dm-maps/*`). No pack is published under these ids, so the bare spelling
-## could only 404 and leave the server without its maps (a prod server refused its start map,
-## cp_orange_x3, this way). [b]Here, not on the origin[/b], for the reason [constant RETIRED_IDS] is:
+## Collections a live `overrides.yml` names bare (`gamemann/fc-dm-maps`) where it means the whole collection (`gamemann/fc-dm-maps/*`). No pack is published under these ids,
+## so the bare spelling could only 404 and leave the server without its maps. [b]Here, not on the origin[/b], for the reason [constant RETIRED_IDS] is:
 ## the installer and the host must read the entry the same way without a fetch.
 const COLLECTION_IDS := ["gamemann/fc-dm-maps", "gamemann/fc-surf-dm-maps"]
 
