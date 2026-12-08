@@ -1,6 +1,6 @@
 Everything a server owner needs to run a game on the [**GameSpice**](https://gamespice.net) platform with one command. It is a Godot project that boots a [GameSpice Server](https://github.com/gamespice-platform/server), reads its settings from `cfg/*.yml`, loads games from `content/` and serves a browser client. It ships no game of its own: games are fetched as signed packs.
 
-## Install and run
+## Install / Getting started
 
 ```bash
 git clone https://github.com/gamespice-platform/server-deploy && cd server-deploy
@@ -12,6 +12,20 @@ git clone https://github.com/gamespice-platform/server-deploy && cd server-deplo
 On a machine with no Godot, `./setup.sh` downloads a pinned, checksum-verified one (`--no-download` refuses, `--godot PATH` uses yours). On Windows run `setup.bat`, then `.\server.ps1`; it takes the same options. In a container, use `docker compose up -d`.
 
 For a full public server on a fresh Linux box, `./setup.sh --full` asks about ten questions (name, game, slots, port, hostname, nginx with a certificate, a systemd service), prints the plan and does nothing until you confirm. `--yes` takes every default.
+
+## What it does
+
+| Feature | State |
+| --- | --- |
+| One-command setup and start on Linux (`./setup.sh`, `./server`) | Works |
+| Local play with a browser client (`./play.sh`) | Works |
+| Docker Compose and a guided public-server install (`setup.sh --full`) | Works |
+| Install, pack and sign games (`install-games`, `pack`, `verify`) | Works |
+| Admin tools: roles, bans, RCON, `/admin` menu, game vote, replay clips | Works; see "What a server owner gets" below |
+| Radio and matchmaking | Off by default |
+| Windows launcher (`setup.bat`, `server.ps1`) | Partial: the PowerShell launcher lacks `pack` and is untested on Windows |
+| Native client export (`./server export-native`) | Partial: iOS has never run, no phone build tested on a real phone |
+| Server enrollment on production | Not verified yet |
 
 ## Try a game on your own machine
 
@@ -99,6 +113,13 @@ Zee's Games is a collection of games I made on GameSpice, for demonstration and 
 No game vendors it; it is the project you run to host them.
 
 The whole collection is at [zeesgames.com](https://zeesgames.com).
+
+## Documentation
+
+- [`docs/README.md`](docs/README.md): index of every document.
+- [`docs/not-yet.md`](docs/not-yet.md): what is not built or verified yet.
+- [`docs/deploy-modes.md`](docs/deploy-modes.md): on this machine, in Docker Compose, or on a Pterodactyl panel.
+- [`docs/web-client.md`](docs/web-client.md) and [`docs/native-client.md`](docs/native-client.md): the clients.
 
 ## Status
 
