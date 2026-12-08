@@ -148,7 +148,7 @@ entries:
   - repo: gs-vote
     pin: v0.1.20
   - repo: gs-weapon
-    pin: v0.1.76
+    pin: v0.1.77
   - repo: gs-weather
     pin: v0.1.6
   - repo: gs-workbench
@@ -156,6 +156,6 @@ entries:
   - repo: natural-disasters
     pin: v0.1.5
   - repo: zee-gs-weapons
-    pin: v0.1.77
+    pin: v0.1.78
   - repo: zz-modern-weapons
     pin: v0.1.13
