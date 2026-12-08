@@ -59,7 +59,7 @@ gs-server	v0.1.39
 gs-server-query	v0.1.12
 gs-server-security	v0.1.10
 gs-settings	v0.1.10
-gs-sim	v0.2.45
+gs-sim	v0.2.46
 gs-spawn	v0.2.8
 gs-spectate	v0.1.14
 gs-sql	v0.1.9
@@ -74,7 +74,7 @@ gs-vehicle	v0.1.13
 gs-voice	v0.1.15
 gs-vote	v0.1.20
 gs-weapon	v0.1.76
-gs-weather	v0.1.5
+gs-weather	v0.1.6
 gs-workbench	v0.3.7
 natural-disasters	v0.1.5
 zee-gs-weapons	v0.1.77
