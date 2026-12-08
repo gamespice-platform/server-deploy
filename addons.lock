@@ -6,7 +6,7 @@ gs-achievements	v0.1.17
 gs-animation	v0.2.3
 gs-audio	v0.1.26
 gs-auth	v0.1.19
-gs-bot	v0.1.46
+gs-bot	v0.1.47
 gs-bot-record	v0.1.7
 gs-browser	v0.1.13
 gs-camera	v0.2.2
@@ -32,7 +32,7 @@ gs-log	v0.1.11
 gs-map	v0.1.116
 gs-match	v0.1.11
 gs-matchmaking	v0.1.12
-gs-menu	v0.1.37
+gs-menu	v0.1.38
 gs-mobile	v0.1.3
 gs-moderation	v0.1.9
 gs-net	v0.1.49
@@ -67,7 +67,7 @@ gs-stats	v0.1.25
 gs-team	v0.1.13
 gs-timer	v0.1.17
 gs-trail	v0.1.8
-gs-ui	v0.3.6
+gs-ui	v0.3.7
 gs-user	v0.1.9
 gs-user-avatar	v0.1.14
 gs-vehicle	v0.1.13
