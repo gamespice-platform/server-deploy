@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Regression sweep of the LIVE web shell, game by game.
 #
-#   tools/live_sweep.sh [--shell BUILD] [--only repo,repo] [--audit-only] [--quiet] [--no-map] [--local] [--rotate] [--secs N] [--out DIR]
+#   tools/live_sweep.sh [--shell BUILD] [--only repo,repo] [--audit-only] [--quiet] [--no-map] [--no-switch] [--local] [--rotate] [--secs N] [--out DIR]
 #
 # For every game (list below):
 #   1. PACK AUDIT (read-only, from the content origin): the newest version's signed manifest must carry a `bundle`
@@ -43,6 +43,7 @@ while [ $# -gt 0 ]; do
         --no-map) NO_MAP=1; shift ;;
         --local) LOCAL=1; shift ;;
         --rotate) ROTATE=1; shift ;;
+        --no-switch) NO_SWITCH=1; shift ;;
         --secs) SECS=${2:?}; shift 2 ;;
         --out) OUT=${2:?}; shift 2 ;;
         *) echo "live_sweep: unknown argument $1" >&2; exit 2 ;;
@@ -110,6 +111,42 @@ browser() {
     if [ $rc = 0 ]; then echo ok; else echo "FAIL rc=$rc ($(grep -m1 -E '^verdict|map: .* not seen' "$log" | cut -c1-80))"; fi
 }
 
+# Games whose in-process match has a `solo_map <id>` console command, with the line they log once a level is up ({map} = the id).
+# A game missing here is not switch-checked: add its command first (leftover on the Nightly board: switch-check-games).
+switch_loaded() {
+    case $1 in
+        game-playlot) echo 'map ready.*{map}' ;;
+        *) return 1 ;;
+    esac
+}
+
+# mapids REPO: the map ids of a pack's content index, one per line.
+mapids() {
+    python3 -I - "$ORIGIN/content/$OWNER/$1" <<'PY'
+import base64, json, sys, urllib.request
+base = sys.argv[1]
+get = lambda u: urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "live_sweep/1"}), timeout=30).read()
+ver = json.loads(get(base + "/latest.json"))["version"]
+s = json.loads(get(f"{base}/{ver}/manifest.json"))["payload"]; s += "=" * (-len(s) % 4)
+for e in (json.loads(base64.urlsafe_b64decode(s)).get("provides") or {}).get("entries", []):
+    if e.get("kind") == "map": print(e["id"])
+PY
+}
+
+# switch REPO MAPREPO: the regressed path. Opens the game, then changes maps through the pack's content-index maps (a, b, a) the way
+# the Maps menu does (`solo_map`). Fails on a "must point at a PackedScene" / "map change failed" line, or a map that never loads.
+switch() {
+    local repo=$1 maps=$2 loaded ids a b log=$OUT/$1.switch.log rc
+    loaded=$(switch_loaded "$repo") || { echo "n/a (no solo_map)"; return 0; }
+    mapfile -t ids < <(mapids "$maps")
+    [ "${#ids[@]}" -ge 2 ] || { echo "FAIL (pack has ${#ids[@]} map(s), need 2)"; return 1; }
+    a=${ids[0]}; b=${ids[1]}
+    local cmd=(node "$HERE/tools/browser_solo_rotate_check.mjs" --url "$ORIGIN/godot/$SHELL_BUILD/embed.html?solo=$OWNER/$repo" --maps "$a,$b,$a" --loaded "$loaded" --secs "$SECS" --shot "$OUT/$repo.switch.png")
+    if [ -n "$LOCAL" ]; then timeout 1500 "${cmd[@]}" > "$log" 2>&1; rc=$?
+    else timeout 2400 "$GPU" cdp-run -- "${cmd[@]}" > "$log" 2>&1; rc=$?; fi
+    if [ $rc = 0 ]; then echo "ok ($a,$b,$a)"; else echo "FAIL rc=$rc ($(grep -m1 -iE 'fatal|not loaded|PackedScene|usage' "$log" | cut -c1-80))"; return 1; fi
+}
+
 # --rotate: one page changes maps through a rotation of the biggest ones (FC), the wasm-heap check a single-map load cannot make.
 rotate() {
     local log=$OUT/rotate.log rc
@@ -124,15 +161,15 @@ fails=0
 {
     echo "Live sweep, shell $SHELL_BUILD, $(date -u '+%F %H:%MZ')"
     echo
-    echo "| game | version | bundle | runs_code | requires | solo fresh | map | pack problems |"
-    echo "| --- | --- | --- | --- | --- | --- | --- | --- |"
+    echo "| game | version | bundle | runs_code | requires | solo fresh | map | map switch | pack problems |"
+    echo "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"
 } > "$OUT/table.md"
 
 while read -r repo maps <&3; do
     [ -n "$repo" ] || continue
-    if [ -n "$ONLY" ] && ! [[ ",$ONLY," == *",$repo,"* ]]; then continue; fi
+    if [ -n "$ONLY" ] && ! [[ ",$ONLY," == *",$repo,"* || ",$ONLY," == *",$maps,"* ]]; then continue; fi
     IFS=$'\t' read -r ver bundle rc req _ problems <<< "$(audit "$repo")"
-    solo="-"; mapres="-"
+    solo="-"; mapres="-"; swres="-"
     if [ "$maps" != "-" ]; then
         IFS=$'\t' read -r _ _ _ _ firstmap mproblems <<< "$(audit "$maps")"
         [ "$mproblems" = "-" ] || problems="$problems; $maps: $mproblems"
@@ -143,11 +180,12 @@ while read -r repo maps <&3; do
             if [ "$firstmap" != "-" ]; then
                 mapres="$firstmap: $(browser "$repo.map" "$ORIGIN/godot/$SHELL_BUILD/embed.html?solo=$OWNER/$repo" --map "$firstmap")"
             else mapres="no map entry"; fi
+            [ -n "$NO_SWITCH" ] || swres=$(switch "$repo" "$maps") || true
         fi
     fi
     problems=${problems#-; }
-    case "$solo$mapres$problems" in *FAIL*|*unreadable*|*"no bundle"*|*"no runs_code"*|*"no map entry"*) fails=$((fails + 1)) ;; esac
-    echo "| $repo | $ver | $bundle | $rc | $req | $solo | $mapres | $problems |" >> "$OUT/table.md"
+    case "$solo$mapres$swres$problems" in *FAIL*|*unreadable*|*"no bundle"*|*"no runs_code"*|*"no map entry"*) fails=$((fails + 1)) ;; esac
+    echo "| $repo | $ver | $bundle | $rc | $req | $solo | $mapres | $swres | $problems |" >> "$OUT/table.md"
     [ -n "$QUIET" ] || tail -1 "$OUT/table.md"
     [ -z "$QUIET" ] || [ "${problems:--}" = "-" ] || echo "live_sweep: $repo $ver: $problems"
 done 3<<< "$GAMES"

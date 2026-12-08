@@ -66,7 +66,7 @@ try {
   page.on('console', m => log(`[${m.type()}] ${m.text()}`));
   page.on('pageerror', e => log(`[pageerror] ${e.message}`));
   page.on('crash', () => log('[pageerror] the tab crashed (renderer out of memory)'));
-  const FATAL = /RangeError|out of memory|Aborted\(|\babort\(|memory access out of bounds|unreachable|Cannot enlarge memory|tab crashed|could not allocate|Parse Error|Failed to load script/i;
+  const FATAL = /RangeError|out of memory|Aborted\(|\babort\(|memory access out of bounds|unreachable|Cannot enlarge memory|tab crashed|could not allocate|Parse Error|Failed to load script|must point at a PackedScene|the map change failed|Could not load .*Pick it again/i;
   const fatal = () => lines.find(l => FATAL.test(l)) || '';
 
   // Every WebAssembly.Memory the page makes (the engine's heap is the big one), in every frame, before any script runs.

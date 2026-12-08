@@ -523,6 +523,19 @@ if [ -n "$WAIT" ]; then
     [ "$listed" != n/a ] || echo "-- (set SHELL_REGISTERED_URL to also confirm the site lists it; the row itself is not readable without admin)"
 fi
 
+# A publish is not done until the published web artifact has been judged (gs-bootstrap tools/prod_smoke.py gate: the real shell and
+# CDN in a browser, the console scan, the monotonic and unshipped-fix pins). Red exits 1 loudly. SHELL_SMOKE_ONLY picks the games.
+smoke_gate() {
+    local sm=${PROD_SMOKE_CMD:-}
+    [ -n "$sm" ] || for c in "$HERE/../../gs-bootstrap/tools/prod_smoke.py" "${GS_FAMILY_DIR:-/home/gamedev/godot}/gs-bootstrap/tools/prod_smoke.py"; do [ -f "$c" ] && { sm=$c; break; }; done
+    [ -n "$sm" ] || die "PUBLISH NOT VERIFIED: gs-bootstrap tools/prod_smoke.py not found (set PROD_SMOKE_CMD); $PREFIX is live"
+    local g rc=0
+    for g in $(echo "${SHELL_SMOKE_ONLY:-game-playlot,game-fatal-contact,game-hungario}" | tr ',' ' '); do
+        python3 "$sm" gate --id "$g" || rc=1
+    done
+    [ "$rc" = 0 ] || die "PUBLISH NOT DONE: prod_smoke is red for the pinned shell $BUILD (above); fix it or re-pin the previous build"
+}
+
 if [ "$PIN" = 0 ] || [ "$DRY" = 1 ]; then
     echo
     echo "-- Then: --pin (writes web/shell-build and web/shell-build.inputs, commits, tags, pushes)."
@@ -553,6 +566,7 @@ git -C "$REPO" tag -a "$TAG" -m "Web shell $BUILD"
 echo
 if [ "$NO_PUSH" = 1 ]; then
     echo "pinned: $REPO web/shell-build = $BUILD, tagged $TAG; nothing pushed (--no-push)"
+    smoke_gate
     exit 0
 fi
 
@@ -566,6 +580,7 @@ for attempt in 1 2 3 4 5; do
     if git -C "$REPO" push -q --atomic origin "HEAD:refs/heads/$BRANCH" "refs/tags/$TAG"; then
         echo "pinned: $REPO web/shell-build = $BUILD, tagged $TAG, pushed $BRANCH and $TAG"
         echo "-- Servers on TMC_AUTO_UPDATE=when-needed move on their next start."
+        smoke_gate
         exit 0
     fi
     [ "$attempt" = 5 ] && break

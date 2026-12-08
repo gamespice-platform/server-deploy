@@ -196,7 +196,7 @@ try {
     log(`[seed] ${state}: ${seeded}`);
   }
 
-  const BROKEN = [/playing on this build's/, /Parse Error/i, /Failed to load script/, /ZeeViewModel/, /follow_hands/];
+  const BROKEN = [/playing on this build's/, /Parse Error/i, /Failed to load script/, /ZeeViewModel/, /follow_hands/, /must point at a PackedScene/];
   const verdict = () => {
     const text = lines.join('\n');
     if (BROKEN.some(r => r.test(text))) return 'broken';
