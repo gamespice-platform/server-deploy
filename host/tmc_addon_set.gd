@@ -183,7 +183,7 @@ static func addon_set_from(lock_text: String, dirs: PackedStringArray) -> Array:
 		# of an older install: announcing it makes every client's overlay fail ("not an addon pack"), so it is skipped, loudly.
 		if TmcAddonNamespaces.is_legacy_dir(dir):
 			if not TmcAddonNamespaces.holds_legacy(repo, versions[repo]):
-				push_warning("addons: res://addons/%s is a stale legacy directory: %s@%s holds addons/%s, so it is not announced (delete it)" % [dir, repo, versions[repo], TmcAddonNamespaces.dir_for(repo)])
+				GSLog.warn("addons", "a stale legacy addon directory is not announced (delete it)", {"dir": dir, "repo": repo, "version": versions[repo], "holds": TmcAddonNamespaces.dir_for(repo)})
 				continue
 
 			TmcAddonNamespaces.warn_legacy(dir, "%s@%s" % [repo, versions[repo]])

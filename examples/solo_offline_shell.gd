@@ -5,3 +5,7 @@ extends Node
 const CHANNEL := "shell"
 
 var _cloud: GSCloudClient = null
+
+
+func _ready() -> void:
+	GSLog.debug(CHANNEL, "offline shell stub is in the tree")
