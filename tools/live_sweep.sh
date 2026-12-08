@@ -32,7 +32,7 @@ ORIGIN=${CONTENT_ORIGIN:-https://content.gamespice.net}
 OWNER=${CONTENT_OWNER:-gamemann}
 # What a game logs once its map is up: the check's own default plus the wording the map games use (zz "world drawn", "map began"; dd "the mountain is ready").
 MAPRE=${MAP_LOADED:-'world built|world drawn|map changed|map loaded|map began|round began|round begun|mountain is ready'}
-SHELL_BUILD=""; ONLY=""; AUDIT_ONLY=""; QUIET=""; NO_MAP=""; LOCAL=""; ROTATE=""; SECS=240
+SHELL_BUILD=""; ONLY=""; AUDIT_ONLY=""; QUIET=""; NO_MAP=""; NO_SWITCH=""; LOCAL=""; ROTATE=""; SECS=240
 OUT=${TMPDIR:-/tmp}/live_sweep.$$
 while [ $# -gt 0 ]; do
     case $1 in
