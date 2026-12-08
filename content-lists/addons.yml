@@ -2,7 +2,7 @@
 # Shipped default; an operator replaces it with cfg/content/addons.yml (see docs/content-lists.md).
 entries:
   - repo: fc-weapons
-    pin: v1.4.85
+    pin: v1.4.86
   - repo: gs-2d
     pin: v0.1.11
   - repo: gs-achievements
