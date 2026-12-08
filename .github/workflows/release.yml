@@ -86,7 +86,7 @@ jobs:
               run: bash tools/addons-lock.sh check-pins --fetch   # fetches each locked tag (~25 s) so floors and classes are checked
 
     validate:
-        uses: gamespice-platform/ci/.github/workflows/validate.yml@v1
+        uses: gamespice-platform/ci/.github/workflows/validate.yml@v1.4.9
         with:
             godot: false
             shell-command: 'for f in setup.sh demo.sh upgrade.sh play.sh tools/*.sh deploy/*.sh; do bash -n "$f" || exit 1; done'
@@ -95,6 +95,6 @@ jobs:
 
     release:
         needs: [validate, shell-pin, addon-pins, prod-gate]
-        uses: gamespice-platform/ci/.github/workflows/release.yml@v1
+        uses: gamespice-platform/ci/.github/workflows/release.yml@v1.4.9
         permissions:
             contents: write
