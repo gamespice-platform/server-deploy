@@ -20,6 +20,36 @@ while [ $# -gt 0 ]; do
   esac
 done
 sha="$(git -C "$HERE/.." rev-parse "${cand:-HEAD}^{commit}" 2>/dev/null)" || { echo "release_smoke: $cand is not a commit" >&2; exit 2; }
+# The shell under test must be the candidate's: its shell-inputs.txt names the addons.lock it was exported from. A smoke of
+# any other build says nothing about the candidate (2026-12: PASS 14/14 recorded against an off-lock export two weeks old,
+# while every game that needed the new lock was refused at Play). Checked before a GPU box is taken; a FAIL is recorded.
+shell_dir="$HERE/../web/build" shell_origin="" build_id=""
+for ((i = 0; i < ${#pass[@]}; i += 2)); do
+  case "${pass[i]}" in --shell) shell_dir="${pass[i+1]}" ;; --shell-origin) shell_origin="${pass[i+1]}" ;; --build) build_id="${pass[i+1]}" ;; esac
+done
+want="$(git -C "$HERE/.." show "$sha:addons.lock" 2>/dev/null | sha256sum | cut -d' ' -f1)"
+git -C "$HERE/.." cat-file -e "$sha:addons.lock" 2>/dev/null || { echo "release_smoke: ${sha:0:12} has no addons.lock" >&2; exit 2; }
+if [ -n "$shell_origin" ]; then
+  [ -n "$build_id" ] || build_id="$(git -C "$HERE/.." show "$sha:web/shell-build" 2>/dev/null | tr -d '[:space:]')"
+  where="${shell_origin%/}/godot/$build_id/shell-inputs.txt"
+  inputs="$(curl -fsS --max-time 30 "$where" 2>/dev/null)" || { echo "release_smoke: cannot read $where; nothing recorded" >&2; exit 2; }
+else
+  where="$shell_dir/shell-inputs.txt"
+  inputs="$(cat "$where" 2>/dev/null)" || inputs=""
+fi
+got="$(printf '%s\n' "$inputs" | awk -F'\t' '$1 == "lock" {print $2}')"
+why=""
+if [ -z "$inputs" ]; then why="the shell under test has no shell-inputs.txt ($where): nothing says which lock it was built from"
+elif printf '%s\n' "$inputs" | grep -q '^addons'$'\t''off-lock'; then why="the shell under test was exported with addons off addons.lock ($where)"
+elif [ "$got" != "$want" ]; then why="the shell under test was built from another addons.lock (${got:0:12}, candidate ${want:0:12}; $where): export the candidate first"
+fi
+if [ -n "$why" ]; then
+  verdict="FAIL shell is not the candidate's: $why"
+  echo "release_smoke: $verdict" >&2
+  [ "$record" = 1 ] && git -C "$HERE/.." notes --ref=release-smoke add -f -m "$verdict $(date -u +%FT%TZ)" "$sha" 2>/dev/null \
+    && echo "recorded against ${sha:0:12} (refs/notes/release-smoke)"
+  exit 1
+fi
 GPU=${GPU_SH:-$HERE/../../gs-bootstrap/tools/gpu.sh}
 [ -x "$GPU" ] || GPU=/home/gamedev/godot/gs-bootstrap/tools/gpu.sh
 [ -x "$GPU" ] || { echo "release_smoke: gpu.sh not found (set GPU_SH)" >&2; exit 2; }

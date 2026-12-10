@@ -159,6 +159,7 @@ bash tests/test_setup_import_retry.sh || fails=$((fails + 1))   # setup.sh runs 
 bash tests/test_addons_lock_floors.sh || fails=$((fails + 1))   # check-pins: a lock below a floor, or missing a class a locked addon names, fails
 bash tests/test_setup_locked_clones.sh || fails=$((fails + 1))   # setup moves a clean addons/.repos clone to its locked tag, stops on edits
 bash tests/test_artifact_boot_retry.sh || fails=$((fails + 1))   # the boot smoke retries only a dropped origin connection
+bash tests/test_release_smoke_lock.sh || fails=$((fails + 1))   # the release smoke records PASS only for a shell built from the candidate's addons.lock
 bash tools/check_release_shell.sh || fails=$((fails + 1))
 bash tools/check_renamed_dirs.sh || fails=$((fails + 1))
 [ -f web/build/embed.html ] && { bash tools/check_web_export_assets.sh || fails=$((fails + 1)); }
