@@ -58,7 +58,9 @@ def find_tree(repo, ref, roots):
 def strip_code(text):
     out = []
     for line in STRING.sub('""', text).splitlines():
-        out.append(re.sub(r"#.*", "", line))
+        # `#` ends GDScript code; `//` is no GDScript operator, only a comment in shader code held in a multi-line
+        # string, which git grep shows one line at a time (gs-player-char v0.1.91 named GSPlayerViewArmsMesh that way).
+        out.append(re.sub(r"(#|//).*", "", line))
     return "\n".join(out)
 
 

@@ -27,6 +27,9 @@ cat > "$G/addons/gs_game/gs_game_load.gd" <<'GD'
 extends Node
 # GSNotDefinedInComments is only a comment
 var label := "GSNotDefinedInStrings"
+const SHADER := """
+	// GSNotDefinedInShaderComments: a shader comment inside a multi-line string, seen line by line by git grep
+"""
 func _ready():
 	GSLog.info(GSLoadBudget.launch_value())
 	self.GSMemberNotAGlobal = 1
@@ -42,6 +45,7 @@ eq "a lock below the game's floor fails" "$rc" 1
 has "it names the floor" "$out" "needs gs_core level 56 (requires.floor.json); the lock's gs-core v0.1.66 has level 55"
 has "it names the class the locked gs-core lacks" "$out" "names GSLoadBudget"
 hasnt "a GS word in a comment is not a use" "$out" "GSNotDefinedInComments"
+hasnt "a GS word in a shader // comment is not a use" "$out" "GSNotDefinedInShaderComments"
 hasnt "a GS word in a string is not a use" "$out" "GSNotDefinedInStrings"
 hasnt "a GS word after a dot is a member" "$out" "GSMemberNotAGlobal"
 
