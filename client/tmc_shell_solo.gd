@@ -380,6 +380,7 @@ func _enter_solo_game(session: TmcSoloSession, packed: PackedScene, desc: Dictio
 	if instance.has_signal(&"leave_requested"):
 		instance.connect(&"leave_requested", shell._leave_solo, CONNECT_DEFERRED)
 
+	shell._solo_late.mark_pending()
 	shell._game_root.add_child(instance)
 
 	shell._set_busy(false)

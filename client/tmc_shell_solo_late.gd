@@ -65,6 +65,14 @@ static func late_plan() -> Dictionary:
 	return plan
 
 
+## Called before the game's scene enters the tree: when the overlay it runs on left groups out, says so to the game
+## ([constant GSCloudAddonSet.LATE_PENDING]). A game reads it as it registers its weapons in [code]_ready[/code]; marked only in
+## [method begin], after the scene was added, every late weapon had already been reported as missing from the pack.
+func mark_pending() -> void:
+	if not _started and not late_plan().is_empty():
+		GSCloudAddonSet.mark_late_pending(true)
+
+
 ## Called as the game goes in: when the overlay it runs on left groups out, says so to the game ([constant GSCloudAddonSet.LATE_PENDING])
 ## and tops it up once the game's gate opens (or [constant START_ANYWAY_SEC] passes).
 func begin() -> void:

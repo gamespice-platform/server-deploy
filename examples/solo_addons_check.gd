@@ -3,7 +3,7 @@ extends Node
 ## The addons a solo game needs: what its requires files name, which of them this shell carries, whether a published pack holds the one a game needs,
 ## and the overlay decision (blocked behind Retry, mounted without a restart). godot --headless --path .
 
-const CHECKS := 50
+const CHECKS := 52
 
 var _passed := 0
 var _failed := 0
@@ -56,6 +56,16 @@ func _test_requires_reader() -> void:
 	_check(late.groups_in('{"a": ["*", "x"]}') == PackedStringArray(["*"]) and late.groups_in("nope").is_empty()
 			and late.groups_in('{"a": "x"}').is_empty(),
 		"a star means every group; anything else names none")
+	# The game reads the late flag as it registers its weapons in _ready: marked after the scene is added, every late weapon
+	# had already warned that its model was not in the pack (the 2026-12-10 release smoke).
+	var start := FileAccess.get_file_as_string("res://client/tmc_shell_solo.gd")
+	var mark_at := start.find("_solo_late.mark_pending()")
+	var add_at := start.find("_game_root.add_child(instance)")
+	_check(mark_at != -1 and add_at != -1 and mark_at < add_at, "a solo start marks the late groups pending before the game's scene enters the tree",
+		"mark %d add %d" % [mark_at, add_at])
+	GSCloudAddonSet.mark_late_pending(false)
+	(late.new(null) as RefCounted).call("mark_pending")
+	_check(not GSCloudAddonSet.late_pending(), "with no overlay that left groups out, nothing is marked pending")
 	_done()
 
 
