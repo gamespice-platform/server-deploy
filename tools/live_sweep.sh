@@ -133,6 +133,16 @@ for e in (json.loads(base64.urlsafe_b64decode(s)).get("provides") or {}).get("en
 PY
 }
 
+# rot_timeout N [gpu]: the outer timeout for a rotate check of N maps. Each wait (the start, then each map) may run to the
+# check's --max-secs cap (600 s) while downloads progress; plus 30 s of typing and settling per map and 240 s of margin. Through
+# the GPU box add 900 s for its lock and Chrome. (The fixed 1500 s left no room once the per-map wait could run to 600 s.)
+rot_timeout() {
+    local start=$(( SECS > 600 ? SECS : 600 )) t
+    t=$(( start + $1 * (600 + 30) + 240 ))
+    [ "${2:-}" = gpu ] && t=$(( t + 900 ))
+    echo "$t"
+}
+
 # switch REPO MAPREPO: the regressed path. Opens the game, then changes maps through the pack's content-index maps (a, b, a) the way
 # the Maps menu does (`solo_map`). Fails on a "must point at a PackedScene" / "map change failed" line, or a map that never loads.
 switch() {
@@ -142,8 +152,8 @@ switch() {
     [ "${#ids[@]}" -ge 2 ] || { echo "FAIL (pack has ${#ids[@]} map(s), need 2)"; return 1; }
     a=${ids[0]}; b=${ids[1]}
     local cmd=(node "$HERE/tools/browser_solo_rotate_check.mjs" --url "$ORIGIN/godot/$SHELL_BUILD/embed.html?solo=$OWNER/$repo" --maps "$a,$b,$a" --loaded "$loaded" --secs "$SECS" --shot "$OUT/$repo.switch.png")
-    if [ -n "$LOCAL" ]; then timeout 1500 "${cmd[@]}" > "$log" 2>&1; rc=$?
-    else timeout 2400 "$GPU" cdp-run -- "${cmd[@]}" > "$log" 2>&1; rc=$?; fi
+    if [ -n "$LOCAL" ]; then timeout "$(rot_timeout 3)" "${cmd[@]}" > "$log" 2>&1; rc=$?
+    else timeout "$(rot_timeout 3 gpu)" "$GPU" cdp-run -- "${cmd[@]}" > "$log" 2>&1; rc=$?; fi
     if [ $rc = 0 ]; then echo "ok ($a,$b,$a)"; else echo "FAIL rc=$rc ($(grep -m1 -iE 'fatal|not loaded|PackedScene|usage' "$log" | cut -c1-80))"; return 1; fi
 }
 
@@ -151,8 +161,8 @@ switch() {
 rotate() {
     local log=$OUT/rotate.log rc
     local cmd=(node "$HERE/tools/browser_solo_rotate_check.mjs" --url "$ORIGIN/godot/$SHELL_BUILD/embed.html?solo=$OWNER/game-fatal-contact" --secs "$SECS" --shot "$OUT/rotate.png")
-    if [ -n "$LOCAL" ]; then timeout 1500 "${cmd[@]}" > "$log" 2>&1; rc=$?
-    else timeout 2400 "$GPU" cdp-run -- "${cmd[@]}" > "$log" 2>&1; rc=$?; fi
+    if [ -n "$LOCAL" ]; then timeout "$(rot_timeout 4)" "${cmd[@]}" > "$log" 2>&1; rc=$?
+    else timeout "$(rot_timeout 4 gpu)" "$GPU" cdp-run -- "${cmd[@]}" > "$log" 2>&1; rc=$?; fi
     sed -n '/^| #/,$p' "$log" | sed 's/^/rotate: /'
     return $rc
 }

@@ -46,4 +46,18 @@ out=$(SHELL_SMOKE_ONLY=game-x GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.$fam/none
 chk "ci_smoke_family fails when a game cannot be cloned" "[ $rc = 1 ] && grep -q 'could not clone game-x' <<<\"\$out\""
 mkdir -p "$fam/game-x/.git"; out=$(SHELL_SMOKE_ONLY=game-x "$HERE/ci_smoke_family.sh" "$fam" 2>&1); rc=$?
 chk "ci_smoke_family prints PROD_SMOKE_CMD" "[ $rc = 0 ] && [ \"\$out\" = 'PROD_SMOKE_CMD=$fam/gs-bootstrap/tools/prod_smoke.py' ] && [ -L '$fam/gs-server-deploy' ]"
+# The solo checks' waits and focus (v0.1.195: pgc_asheville's 1.1 GiB store outran the fixed 150 s per-map wait, and a
+# background tab's pointer-lock refusal read as a broken script). tests/test_solo_wait.mjs is the behaviour; these are the wiring.
+chk "solo_wait unit test" "node '$HERE/../tests/test_solo_wait.mjs' >/dev/null"
+for f in browser_solo_rotate_check browser_solo_overlay_check; do
+    chk "$f uses the shared wait window" "grep -q 'waitWindow({' '$HERE/$f.mjs' && grep -q 'watchNetwork(' '$HERE/$f.mjs'"
+    chk "$f focuses the page before it loads" "awk '/focusPage\(page\)/ && !f{f=NR} /await page.goto\((u|url)/ && !g{g=NR} END{exit !(f && g && f < g)}' '$HERE/$f.mjs'"
+done
+chk "rotate check focuses before each click" "grep -B1 'page.mouse.click(640, 360)' '$HERE/browser_solo_rotate_check.mjs' | grep -q focusPage"
+chk "rotate check has no fixed per-map deadline" "! grep -q 'Date.now() + secs \* 1000' '$HERE/browser_solo_rotate_check.mjs'"
+eval "$(sed -n '/^rot_timeout() {/,/^}/p' "$HERE/live_sweep.sh")"
+SECS=240
+chk "switch timeout covers start + 3 maps at the 600 s cap" "[ \$(rot_timeout 3) -gt \$((600 + 3 * 600)) ] && grep -q 'timeout \"\$(rot_timeout 3)\"' '$HERE/live_sweep.sh'"
+chk "rotate timeout covers start + 4 maps at the 600 s cap" "[ \$(rot_timeout 4) -gt \$((600 + 4 * 600)) ] && grep -q 'timeout \"\$(rot_timeout 4 gpu)\"' '$HERE/live_sweep.sh'"
+chk "live_sweep has no fixed 1500 s rotate timeout" "! grep -q 'timeout 1500' '$HERE/live_sweep.sh'"
 echo "test_prod_smoke_wiring: $PASS pass, $FAIL fail"; [ "$FAIL" = 0 ]

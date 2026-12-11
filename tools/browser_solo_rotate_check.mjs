@@ -3,7 +3,7 @@
 // per page; this one loads a rotation in ONE page and reports the wasm heap after each load.
 //
 //   gpu.sh cdp-run -- node tools/browser_solo_rotate_check.mjs --url <embed.html?solo=owner/repo> \
-//       [--maps welcometomexicov6,dm-industrial-gamma,surf_xiv_v2a,welcometomexicov6] [--secs 240] [--per-map 150] \
+//       [--maps welcometomexicov6,dm-industrial-gamma,surf_xiv_v2a,welcometomexicov6] [--secs 240] [--per-map 150] [--stall 60] [--max-secs 600] \
 //       [--serve <web export dir> --port 8099 --content https://content.gamespice.net]   (a local export, /content proxied to the live origin)
 //       [--loaded 'map change map:{map} to playable'] [--cmd solo_map] [--max-growth-mb 400]
 //
@@ -11,10 +11,15 @@
 // command that runs the M menu's change, as the in-process match has no server console for gs-map's `map`). A map is loaded when the game logs --loaded (default
 // "map change map:{map} to playable") after the command. After each load: the wasm heap (every WebAssembly.Memory the page made; it only grows),
 // the JS heap (CDP Performance.getMetrics) and the browser's own tally when it gives one.
+// --secs (the first map going live) and --per-map (each change) are the waits for a page doing nothing: while downloads
+// progress (network bytes or a gs-cloud `cloud.dl` line in the last --stall seconds) each goes on, up to --max-secs
+// (tools/solo_wait.mjs). The page is brought to the front before it loads and before each input: a background tab is
+// refused pointer lock ("The root document of this element is not valid for pointer lock").
 // Fails (exit 1) on an abort, an OOM, a RangeError, a wasm trap, a map that never loads, or a final wasm heap more than
 // --max-growth-mb over the first one (0, the default, turns that off). Exit 2 on usage.
 import fs from 'node:fs';
 import { serveShell } from './local_shell_server.mjs';
+import { waitWindow, watchLines, watchNetwork, focusPage } from './solo_wait.mjs';
 import path from 'node:path';
 import os from 'node:os';
 import { createRequire } from 'node:module';
@@ -25,6 +30,8 @@ const url0 = opt('url', '');
 const maps = opt('maps', 'welcometomexicov6,dm-industrial-gamma,surf_xiv_v2a,welcometomexicov6').split(',').filter(Boolean);
 const startSecs = +opt('secs', '240');
 const perMap = +opt('per-map', '150');
+const stallSecs = +opt('stall', '60');    // with downloads still arriving within this many seconds, a wait goes past --secs/--per-map...
+const maxSecs = +opt('max-secs', '600');  // ...up to this many seconds per wait
 const maxGrowth = +opt('max-growth-mb', '0');
 const cmd = opt('cmd', 'solo_map');  // the game's local console command that changes the map (FC's; a solo console has no server `map`)
 const loadedFmt = opt('loaded', 'map change map:{map} to playable');  // the game's line once a level is up; {map} is the id
@@ -87,6 +94,11 @@ try {
   });
   const cdpSession = await ctx.newCDPSession(page).catch(() => null);
   if (cdpSession) await cdpSession.send('Performance.enable').catch(() => {});
+  // Download progress for the waits: network bytes, and gs-cloud's own (sparse) lines.
+  let win = null;
+  const progress = () => { if (win) win.progress(); };
+  await watchNetwork(cdpSession, progress);
+  const scanLines = watchLines(lines, progress);
   const heap = async () => {
     const wasm = await Promise.all(page.frames().map(f => f.evaluate(
       () => Math.max(0, ...(window.__wasmMems || []).map(m => m.buffer.byteLength))).catch(() => 0))).then(v => Math.max(0, ...v));
@@ -103,26 +115,33 @@ try {
 
   const rows = [];
   let failure = '';
-  const waitLoaded = async (from, secs, slug) => {
-    const loadedRe = new RegExp(loadedFmt.replace('{map}', slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'i');
-    const until = Date.now() + secs * 1000;
-    while (Date.now() < until) {
+  // waitFor: polls done() each second inside a waitWindow of secs; false on a fatal line or a closed window.
+  const waitFor = async (secs, done) => {
+    win = waitWindow({ secs, stallSecs, maxSecs });
+    while (win.open()) {
       await page.waitForTimeout(1000);
+      scanLines();
       if (fatal()) return false;
-      if (loadedRe.test(lines.slice(from).join('\n'))) return true;
+      if (done()) return true;
     }
     return false;
   };
+  const waitLoaded = (from, secs, slug) => {
+    const loadedRe = new RegExp(loadedFmt.replace('{map}', slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'i');
+    return waitFor(secs, () => loadedRe.test(lines.slice(from).join('\n')));
+  };
 
+  await focusPage(page);
   await page.goto(u.toString());
   for (let i = 0; i < maps.length && !failure; i++) {
     const from = lines.length;
     if (i === 0) {
       // The shell starts the game, then the game loads its first map and the match goes live; typing before that is swallowed by the cover.
-      const until = Date.now() + startSecs * 1000;
-      while (Date.now() < until && !/state from=COUNTDOWN .* to=LIVE|to=LIVE/.test(lines.join('\n')) && !fatal()) await page.waitForTimeout(1000);
+      await waitFor(startSecs, () => /state from=COUNTDOWN .* to=LIVE|to=LIVE/.test(lines.join('\n')));
+      if (win.extended) log(`[wait] start went past --secs ${startSecs} while downloading`);
     }
     {
+      await focusPage(page);
       await page.mouse.click(640, 360).catch(() => {});
       await page.keyboard.press('Backquote');
       await page.waitForTimeout(500);
@@ -134,7 +153,11 @@ try {
       log(`[rotate] map ${maps[i]}`);
     }
     const secs = perMap;
-    if (!await waitLoaded(from, secs, maps[i])) { failure = fatal() ? `fatal: ${fatal().slice(0, 200)}` : `map ${maps[i]} (#${i + 1}) not loaded within ${secs} s`; break; }
+    if (!await waitLoaded(from, secs, maps[i])) {
+      failure = fatal() ? `fatal: ${fatal().slice(0, 200)}` : `map ${maps[i]} (#${i + 1}) not loaded within ${secs} s (${win.why()})`;
+      break;
+    }
+    if (win.extended) log(`[wait] map ${maps[i]} went past --per-map ${secs} s while downloading (stall ${stallSecs} s, cap ${win.cap} s)`);
     await page.waitForTimeout(5000);
     if (fatal()) { failure = `fatal: ${fatal().slice(0, 200)}`; break; }
     const h = await heap();

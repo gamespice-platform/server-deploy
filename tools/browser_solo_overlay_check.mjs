@@ -43,6 +43,7 @@
 // Exit 0 when the verdict is in --expect, the loads are within --max-loads and the engine is the one --threads asked for, 1 otherwise,
 // 2 on usage.
 import { serveShell } from './local_shell_server.mjs';
+import { waitWindow, watchLines, watchNetwork, focusPage } from './solo_wait.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -211,21 +212,17 @@ try {
     return 'none';
   };
 
-  await page.goto(url);
   // --secs is the wait for a page that is doing nothing. A cold first visit that is still downloading (2026-12-10, #18951:
   // Playlot &map=pgc_asheville fetched fc-weapons 400 MiB, the game 113 MiB and the map's 1.1 GiB store at once, and was
-  // still finishing stores at 241 s) gets more time while a `cloud.dl` line arrived in the last --stall seconds, up to
-  // --max-secs. A stalled download still ends at --secs; a slow one ends at --max-secs.
-  const t0dl = Date.now();
-  let deadline = t0dl + secs * 1000;
-  const hardDeadline = t0dl + Math.max(secs, maxSecs) * 1000;
-  let dlSeen = 0, lastDl = 0, extended = false;
-  const downloading = () => {
-    for (let i = dlSeen; i < lines.length; i++) if (/cloud\.dl (sync|bundle)/.test(lines[i])) lastDl = Date.now();
-    dlSeen = lines.length;
-    return lastDl && Date.now() - lastDl < stallSecs * 1000;
-  };
-  while (Date.now() < deadline || (Date.now() < hardDeadline && downloading() && (extended = true))) {
+  // still finishing stores at 241 s) gets more time while downloads progress (network bytes or a `cloud.dl` line in the last
+  // --stall seconds), up to --max-secs (tools/solo_wait.mjs). The page is brought to the front first: a background tab is
+  // refused pointer lock, and that pageerror reads as a broken script.
+  const win = waitWindow({ secs, stallSecs, maxSecs });
+  await watchNetwork(await ctx.newCDPSession(page).catch(() => null), () => win.progress());
+  const scanLines = watchLines(lines, () => win.progress());
+  await focusPage(page);
+  await page.goto(url);
+  while ((scanLines(), win.open())) {
     await page.waitForTimeout(2000);
     const v = verdict();
     if (v === 'broken' || v === 'blocked' || v === 'unpublished' || v === 'client_behind') break;
@@ -247,7 +244,7 @@ try {
 
   const v = verdict();
   console.log(`\nverdict: ${v} (state ${state}, shell ${buildId || '?'}, engine ${engine || '?'}, expect ${expect.join('|')}) screenshot ${shot}`);
-  if (extended) console.log(`wait: past --secs ${secs} while downloads progressed (stall ${stallSecs} s, cap ${Math.max(secs, maxSecs)} s)`);
+  if (win.extended) console.log(`wait: past --secs ${secs} while downloads progressed (stall ${stallSecs} s, cap ${win.cap} s)`);
   const engineOk = !threads || engine === (threads === '1' ? 'threads' : 'single');
   if (!engineOk) console.log(`engine: wanted ${threads === '1' ? 'threads' : 'single'}, the page ran ${engine || 'none'}`);
   let mapOk = true;
