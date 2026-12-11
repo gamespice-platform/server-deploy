@@ -20,4 +20,30 @@ stub=$(mktemp); trap 'rm -f "$stub"' EXIT
 run() { bash -c 'die() { echo "error: $*" >&2; exit 1; }; BUILD=b; PREFIX=p; '"$fn"'; smoke_gate' 2>&1; }
 printf 'import sys\nsys.exit(1)\n' > "$stub"; PROD_SMOKE_CMD="$stub" run >/dev/null; chk "a red gate fails the publish" "[ $? = 1 ]"
 printf 'import sys\nsys.exit(0)\n' > "$stub"; PROD_SMOKE_CMD="$stub" run >/dev/null; chk "a green gate passes" "[ $? = 0 ]"
+# The gate judges THIS checkout's pin: --sweep names this tools/live_sweep.sh (the family sibling's reads the previous shell,
+# 2026-12-11), and SHELL_SMOKE_LOCAL (the hosted runner) adds --local.
+args=$(mktemp); trap 'rm -f "$stub" "$args"' EXIT
+printf 'import sys\nopen(%s, "a").write(" ".join(sys.argv[1:]) + "\\n")\n' "'$args'" > "$stub"
+gate_runs() { bash -c 'die() { exit 1; }; HERE='"'$HERE'"'; BUILD=b; PREFIX=p; '"$fn"'; smoke_gate' >/dev/null 2>&1; }
+: > "$args"; PROD_SMOKE_CMD="$stub" SHELL_SMOKE_ONLY=game-x gate_runs
+chk "the gate gets --sweep of this checkout" "grep -qx -- 'gate --id game-x --sweep $HERE/live_sweep.sh' '$args'"
+: > "$args"; PROD_SMOKE_CMD="$stub" SHELL_SMOKE_ONLY=game-x SHELL_SMOKE_LOCAL=1 gate_runs
+chk "SHELL_SMOKE_LOCAL adds --local" "grep -qx -- 'gate --id game-x --sweep $HERE/live_sweep.sh --local' '$args'"
+# CI: the web-shell workflow lays out the family tree and sets the gate's env before the publish step (it used to find no
+# prod_smoke.py and end every run "PUBLISH NOT VERIFIED"), and ci_smoke_family.sh refuses to leave a checkout missing.
+WF="$HERE/../.github/workflows/web-shell.yml"
+pre=$(sed -n '/^ *- name: Upload, pin and tag/q;p' "$WF")
+chk "web-shell lays out the family tree before the pin" "grep -q 'tools/ci_smoke_family.sh \"\$RUNNER_TEMP/family\" >> \"\$GITHUB_ENV\"' <<<\"\$pre\""
+chk "web-shell sets SHELL_SMOKE_LOCAL before the pin" "grep -q 'SHELL_SMOKE_LOCAL=1' <<<\"\$pre\""
+chk "web-shell installs playwright-core where the checks look" "grep -q 'prefix \"\$HOME/pw\" playwright-core' <<<\"\$pre\""
+chk "addons-lock.sh url gives gs-bootstrap's repository" "[ \"\$('$HERE/addons-lock.sh' url gs-bootstrap)\" = https://github.com/gamespice-platform/bootstrap.git ]"
+d1=$(grep -o 'SHELL_SMOKE_ONLY:-[a-z,-]*' "$HERE/publish-web-shell.sh"); d2=$(grep -o 'SHELL_SMOKE_ONLY:-[a-z,-]*' "$HERE/ci_smoke_family.sh")
+chk "ci_smoke_family clones the games the gate judges" "[ -n '$d1' ] && [ '$d1' = '$d2' ]"
+fam=$(mktemp -d); trap 'rm -f "$stub" "$args"; rm -rf "$fam"' EXIT
+mkdir -p "$fam/gs-bootstrap/.git" "$fam/gs-bootstrap/tools"; : > "$fam/gs-bootstrap/tools/prod_smoke.py"
+out=$(SHELL_SMOKE_ONLY=game-x GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.$fam/none/.insteadOf" GIT_CONFIG_VALUE_0=https://github.com/zees-games/ \
+    "$HERE/ci_smoke_family.sh" "$fam" 2>&1); rc=$?
+chk "ci_smoke_family fails when a game cannot be cloned" "[ $rc = 1 ] && grep -q 'could not clone game-x' <<<\"\$out\""
+mkdir -p "$fam/game-x/.git"; out=$(SHELL_SMOKE_ONLY=game-x "$HERE/ci_smoke_family.sh" "$fam" 2>&1); rc=$?
+chk "ci_smoke_family prints PROD_SMOKE_CMD" "[ $rc = 0 ] && [ \"\$out\" = 'PROD_SMOKE_CMD=$fam/gs-bootstrap/tools/prod_smoke.py' ] && [ -L '$fam/gs-server-deploy' ]"
 echo "test_prod_smoke_wiring: $PASS pass, $FAIL fail"; [ "$FAIL" = 0 ]

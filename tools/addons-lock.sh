@@ -7,6 +7,7 @@
 #   tools/addons-lock.sh check-pins      content-lists/addons.yml pins equal the lock, and the locked trees agree (offline)
 #   tools/addons-lock.sh check-pins --fetch   the same, fetching each locked tag (depth 1) the box lacks into a cache
 #   tools/addons-lock.sh check           the linked addons are at the lock, and clean
+#   tools/addons-lock.sh url REPO        the clone URL of a family repository (gs-* the organisation's, the rest zees-games)
 #   tools/addons-lock.sh check-ci        the CI of every locked tag's commit is green (internal Forgejo first, then GitHub API; GH_TOKEN, or GS_GH="sudo -u core gh")
 #
 # [b]Why a lock at all.[/b] A server's addons used to be whatever each repository's main
@@ -435,5 +436,6 @@ case "${1:-}" in
     write) shift; cmd_write "${1:-}" ;;
     check) cmd_check ;;
     check-pins) shift; cmd_check_pins "${1:-}"; exit $? ;;
-    *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    url) [ -n "${2:-}" ] || exit 2; url_of "$2" ;;
+    *) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

@@ -44,7 +44,7 @@ permissions:
 jobs:
     shell:
         runs-on: ubuntu-latest
-        timeout-minutes: 75
+        timeout-minutes: 120  # 75 before the smoke gate ran here: three games in a software-WebGL browser
         env:
             WEB_SHELL_APP: ${{ vars.WEB_SHELL_APP || 'godot' }}
             WEB_SHELL_ORIGIN: ${{ vars.WEB_SHELL_ORIGIN }}
@@ -206,6 +206,20 @@ jobs:
               run: |
                   set -euo pipefail
                   GODOT="$(sed -n 's/^GODOT="${TMC_GODOT:-\(.*\)}"$/\1/p' server | head -1)" tools/check_solo_smoke.sh
+
+            # The publish ends with the smoke gate (gs-bootstrap tools/prod_smoke.py gate: the pinned shell and the CDN in a
+            # browser, the console scan, the pins and lock floors). It reads a family tree, laid out here; Chrome is the
+            # runner's, playwright-core goes where the checks look (~/pw). No GPU box is reachable from a hosted runner, so
+            # the browser renders in software (SHELL_SMOKE_LOCAL); the checks judge console lines, not pixels.
+            - name: Lay out the smoke gate's family tree
+              if: steps.need.outputs.build == 'true'
+              env:
+                  GIT_TERMINAL_PROMPT: '0'
+              run: |
+                  set -euo pipefail
+                  tools/ci_smoke_family.sh "$RUNNER_TEMP/family" >> "$GITHUB_ENV"
+                  echo "SHELL_SMOKE_LOCAL=1" >> "$GITHUB_ENV"
+                  npm install --silent --no-audit --no-fund --prefix "$HOME/pw" playwright-core@1.65.0
 
             - name: Upload, pin and tag
               if: steps.need.outputs.build == 'true'

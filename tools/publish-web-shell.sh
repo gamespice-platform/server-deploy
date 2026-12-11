@@ -531,7 +531,10 @@ smoke_gate() {
     [ -n "$sm" ] || die "PUBLISH NOT VERIFIED: gs-bootstrap tools/prod_smoke.py not found (set PROD_SMOKE_CMD); $PREFIX is live"
     local g rc=0
     for g in $(echo "${SHELL_SMOKE_ONLY:-game-playlot,game-fatal-contact,game-hungario}" | tr ',' ' '); do
-        python3 "$sm" gate --id "$g" || rc=1
+        # --sweep: THIS checkout's live_sweep.sh, which reads the web/shell-build just pinned. prod_smoke's default is the family
+        # sibling's, whose pin is the previous shell: on 2026-12-11 the gate judged 20261204-0313 for a 20261211-0228 publish.
+        # SHELL_SMOKE_LOCAL=1 (the hosted runner, which reaches no GPU box): the browser runs here, software WebGL.
+        python3 "$sm" gate --id "$g" --sweep "$HERE/live_sweep.sh" ${SHELL_SMOKE_LOCAL:+--local} || rc=1
     done
     [ "$rc" = 0 ] || die "PUBLISH NOT DONE: prod_smoke is red for the pinned shell $BUILD (above); fix it or re-pin the previous build"
 }
