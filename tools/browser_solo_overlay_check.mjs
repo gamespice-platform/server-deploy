@@ -27,7 +27,7 @@
 //   blocked   "not starting it without them" or "did not start in this tab": the shell refused and offers Retry.
 //   unpublished  no published pack holds an addon the game needs (the shell says which; a publish fixes it, not a client).
 //   client_behind  gs-cloud's requirement check refused the game after the overlay step: an addon it needs never arrived.
-//   none      none of these within --secs.
+//   none      none of these within --secs (extended while downloads progress: --stall 60, --max-secs 600).
 // --map <slug> opens the page with &map=<slug> (the site's "Play map": a solo game on one map, fetching only that map's pack).
 // A started game is then watched for --linger seconds (default 8, or 120 with --map: a downloaded map takes longer to load
 // than the game takes to start) and the check ends early once the console matches --map-loaded (default
@@ -62,6 +62,8 @@ const upstream = opt('content', 'https://content.gamespice.net').replace(/\/$/, 
 const addonsArg = opt('addons', 'arena_weapons@1.4.46,zee_weapons@0.1.62');  // gs-rename: keep (legacy id)
 const expect = opt('expect', 'started,blocked').split(',');
 const secs = +opt('secs', '240');
+const stallSecs = +opt('stall', '60');      // with downloads still arriving within this many seconds, --secs is extended...
+const maxSecs = +opt('max-secs', '600');    // ...up to this many seconds from the page load
 const shot = opt('shot', path.join(os.tmpdir(), `browser_solo_overlay_${state}.png`));
 const userDir = opt('userdir', '/userfs/godot/app_userdata/TMC server');
 let url = opt('url', '');
@@ -210,8 +212,20 @@ try {
   };
 
   await page.goto(url);
-  const deadline = Date.now() + secs * 1000;
-  while (Date.now() < deadline) {
+  // --secs is the wait for a page that is doing nothing. A cold first visit that is still downloading (2026-12-10, #18951:
+  // Playlot &map=pgc_asheville fetched fc-weapons 400 MiB, the game 113 MiB and the map's 1.1 GiB store at once, and was
+  // still finishing stores at 241 s) gets more time while a `cloud.dl` line arrived in the last --stall seconds, up to
+  // --max-secs. A stalled download still ends at --secs; a slow one ends at --max-secs.
+  const t0dl = Date.now();
+  let deadline = t0dl + secs * 1000;
+  const hardDeadline = t0dl + Math.max(secs, maxSecs) * 1000;
+  let dlSeen = 0, lastDl = 0, extended = false;
+  const downloading = () => {
+    for (let i = dlSeen; i < lines.length; i++) if (/cloud\.dl (sync|bundle)/.test(lines[i])) lastDl = Date.now();
+    dlSeen = lines.length;
+    return lastDl && Date.now() - lastDl < stallSecs * 1000;
+  };
+  while (Date.now() < deadline || (Date.now() < hardDeadline && downloading() && (extended = true))) {
     await page.waitForTimeout(2000);
     const v = verdict();
     if (v === 'broken' || v === 'blocked' || v === 'unpublished' || v === 'client_behind') break;
@@ -233,6 +247,7 @@ try {
 
   const v = verdict();
   console.log(`\nverdict: ${v} (state ${state}, shell ${buildId || '?'}, engine ${engine || '?'}, expect ${expect.join('|')}) screenshot ${shot}`);
+  if (extended) console.log(`wait: past --secs ${secs} while downloads progressed (stall ${stallSecs} s, cap ${Math.max(secs, maxSecs)} s)`);
   const engineOk = !threads || engine === (threads === '1' ? 'threads' : 'single');
   if (!engineOk) console.log(`engine: wanted ${threads === '1' ? 'threads' : 'single'}, the page ran ${engine || 'none'}`);
   let mapOk = true;

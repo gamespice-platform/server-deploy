@@ -103,7 +103,7 @@ browser() {
     local log=$OUT/$label.log rc tries=0
     local cmd=(node "$HERE/tools/browser_solo_overlay_check.mjs" --url "$url" --state fresh --expect started --secs "$SECS" --shot "$OUT/$label.png" --map-loaded "$MAPRE" "$@")
     while :; do
-        if [ -n "$LOCAL" ]; then timeout $((SECS + 120)) "${cmd[@]}" > "$log" 2>&1; rc=$?
+        if [ -n "$LOCAL" ]; then timeout $((SECS > 600 ? SECS + 240 : 840)) "${cmd[@]}" > "$log" 2>&1; rc=$?
         else timeout $((SECS + 900)) "$GPU" cdp-run -- "${cmd[@]}" > "$log" 2>&1; rc=$?; fi
         if [ $rc = 75 ] && [ $tries -lt 3 ]; then tries=$((tries + 1)); sleep $((60 * tries)); continue; fi
         break
