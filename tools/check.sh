@@ -157,6 +157,7 @@ bash tests/test_artifact_static.sh || fails=$((fails + 1))   # the artifact gate
 bash tests/test_shell_import.sh || fails=$((fails + 1))   # an import abort after the class cache is a quit-time crash; before it, retried loudly
 bash tests/test_setup_import_retry.sh || fails=$((fails + 1))   # setup.sh runs a crashed import again
 bash tests/test_addons_lock_floors.sh || fails=$((fails + 1))   # check-pins: a lock below a floor, or missing a class a locked addon names, fails
+bash tests/test_addons_lock_write_mode.sh || fails=$((fails + 1))   # addons-lock.sh write keeps the lock readable (mktemp 0600 locked core out)
 bash tests/test_setup_locked_clones.sh || fails=$((fails + 1))   # setup moves a clean addons/.repos clone to its locked tag, stops on edits
 bash tests/test_artifact_boot_retry.sh || fails=$((fails + 1))   # the boot smoke retries only a dropped origin connection
 bash tests/test_release_smoke_lock.sh || fails=$((fails + 1))   # the release smoke records PASS only for a shell built from the candidate's addons.lock

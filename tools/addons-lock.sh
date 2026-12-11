@@ -52,6 +52,9 @@ export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=/bin/echo
 cmd_write() {
     local pin="${1:-}" repo tag failed=() tmp
     tmp="$(mktemp "$ROOT/.addons.lock.XXXXXX")"
+    # mktemp makes 0600 and the mv below keeps it, which left the lock unreadable to every other user (publish_gate run
+    # as core refused "Permission denied", 2026-12-11). The new lock gets the old one's mode, else a plain umask file's.
+    chmod --reference="$LOCK" "$tmp" 2>/dev/null || chmod "$(printf '%o' $(( 0666 & ~$(umask) )))" "$tmp"
 
     {
         echo "# The addon commits servers install and the client shell is exported from."
