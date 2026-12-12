@@ -72,7 +72,7 @@ entries:
   - repo: gs-moderation
     pin: v0.1.9
   - repo: gs-net
-    pin: v0.1.49
+    pin: v0.1.50
   - repo: gs-npc
     pin: v0.1.32
   - repo: gs-npc-ai
