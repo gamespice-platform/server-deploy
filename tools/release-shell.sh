@@ -181,7 +181,7 @@ else
 fi
 echo "-- prod, read-only ($PROD_ORIGIN)"
 if [ -x "$T/verify-prod-solo.sh" ]; then
-    GS_CONTENT_ORIGIN="$PROD_ORIGIN" bash "$T/verify-prod-solo.sh" || die "verify-prod-solo.sh failed against prod (read-only check)"
+    GODOT=${GODOT_BIN:-godot} GS_CONTENT_ORIGIN="$PROD_ORIGIN" bash "$T/verify-prod-solo.sh" "--$KIND" || die "verify-prod-solo.sh failed against prod (read-only check)"
 else
     echo "  tools/verify-prod-solo.sh is not on this checkout; check_solo_smoke.sh against the prod manifests instead"
     echo "  (it does not measure the second-launch download count; that stays unproven until verify-prod-solo.sh lands)"
