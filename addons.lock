@@ -53,7 +53,7 @@ gs-profile	v0.1.27
 gs-profiler	v0.1.8
 gs-props	v0.1.19
 gs-radio	v0.1.6
-gs-replay	v0.1.25
+gs-replay	v0.1.26
 gs-save	v0.2.2
 gs-server	v0.1.39
 gs-server-query	v0.1.12
@@ -67,7 +67,7 @@ gs-stats	v0.1.25
 gs-team	v0.1.13
 gs-timer	v0.1.17
 gs-trail	v0.1.8
-gs-ui	v0.3.7
+gs-ui	v0.3.8
 gs-user	v0.1.9
 gs-user-avatar	v0.1.14
 gs-vehicle	v0.1.13

@@ -112,7 +112,7 @@ entries:
   - repo: gs-save
     pin: v0.2.2
   - repo: gs-replay
-    pin: v0.1.25
+    pin: v0.1.26
   - repo: gs-server
     pin: v0.1.39
   - repo: gs-server-query
@@ -136,7 +136,7 @@ entries:
   - repo: gs-timer
     pin: v0.1.17
   - repo: gs-ui
-    pin: v0.3.7
+    pin: v0.3.8
   - repo: gs-user
     pin: v0.1.9
   - repo: gs-user-avatar
