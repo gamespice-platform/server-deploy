@@ -13,6 +13,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { readPckFile, patchPckFile, unsignedContentJson } from './pck_patch.mjs';
 
+// The CDN origin sends cross-origin-resource-policy twice (two layers each add it, seen 2026-12-13); node folds the pair into
+// "cross-origin, cross-origin", which is not a valid value, and a COEP require-corp parent then refuses the framed page
+// (net::ERR_BLOCKED_BY_RESPONSE: the smoke sat at "still loading" for ever). A proxied response keeps one value.
+const oneCorp = h => { const v = h['cross-origin-resource-policy']; if (typeof v === 'string' && v.includes(',')) h['cross-origin-resource-policy'] = v.split(',')[0].trim(); return h; };
+
 export async function serveShell({ dir, port, buildId, upstream, givenUrl, coi = false, parentHtml = '', shellUpstream = '', localPack = null, trustUnsigned = false }) {
   if (!shellUpstream && !fs.existsSync(path.join(dir, 'embed.html'))) throw new Error(`--serve ${dir} has no embed.html`);
   const base = upstream.replace(/\/$/, '');
@@ -42,7 +47,7 @@ export async function serveShell({ dir, port, buildId, upstream, givenUrl, coi =
       const up = lib.request(base + u.pathname + u.search, {
         method: req.method,
         headers: { 'user-agent': 'local_shell_server/1', ...(req.headers.range ? { range: req.headers.range } : {}) },
-      }, r => { const h = { ...r.headers }; delete h['alt-svc']; res.writeHead(r.statusCode, h); r.pipe(res); });
+      }, r => { const h = oneCorp({ ...r.headers }); delete h['alt-svc']; res.writeHead(r.statusCode, h); r.pipe(res); });
       up.on('error', e => { res.writeHead(502); res.end(String(e)); });
       up.end();
       return;
@@ -61,7 +66,7 @@ export async function serveShell({ dir, port, buildId, upstream, givenUrl, coi =
         return;
       }
       const up = lib.request(sb + u.pathname + u.search, { method: req.method, headers: { 'user-agent': 'local_shell_server/1' } },
-        r => { const h = { ...r.headers }; delete h['alt-svc']; delete h['content-security-policy']; delete h['x-frame-options']; // the site's frame-ancestors names the site, not this local parent
+        r => { const h = oneCorp({ ...r.headers }); delete h['alt-svc']; delete h['content-security-policy']; delete h['x-frame-options']; // the site's frame-ancestors names the site, not this local parent
          res.writeHead(r.statusCode, h); r.pipe(res); });
       up.on('error', e => { res.writeHead(502); res.end(String(e)); });
       up.end();
