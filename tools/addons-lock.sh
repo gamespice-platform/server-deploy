@@ -50,6 +50,20 @@ yml_pins() {
 
 export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=/bin/echo
 
+# green_tag REPO NEWEST: NEWEST when its Release run succeeded, else the highest older tag that did, else the lock's own.
+green_tag() {
+    local repo="$1" newest="$2" u slug ok t cur
+    u="$(url_of "$repo")"; slug="${u#https://github.com/}"; slug="${slug%.git}"
+    ok="$(${GS_GH:-gh} api "repos/$slug/actions/runs?per_page=50&status=success" \
+        --jq '.workflow_runs[]|select(.name=="Release")|.head_branch' 2>/dev/null)"
+    cur="$(awk -F'\t' -v r="$repo" '$1==r{print $2}' "$LOCK")"
+    for t in $(git ls-remote --tags --refs "$u" 'v*' 2>/dev/null | awk '{ sub("refs/tags/", "", $2); print $2 }' | sort -rV | head -5); do
+        [ "$t" = "$cur" ] && break
+        if grep -qx "$t" <<<"$ok"; then echo "$t"; return; fi
+    done
+    echo "$cur"
+}
+
 cmd_write() {
     local pin="${1:-}" repo tag failed=() tmp
     tmp="$(mktemp "$ROOT/.addons.lock.XXXXXX")"
@@ -70,6 +84,11 @@ cmd_write() {
             # Highest version, not most recent: sort -V puts v0.10.0 after v0.9.0.
             tag="$(git ls-remote --tags --refs "$(url_of "$repo")" 'v*' 2>/dev/null \
                 | awk '{ sub("refs/tags/", "", $2); print $2 }' | sort -V | tail -1)"
+            # ADDONS_LOCK_GREEN=1: the newest tag whose own Release run concluded success (a tag still queued or red
+            # keeps the lock where it is). What tools/lock-lag.sh uses, so an unattended bump never locks a red addon.
+            if [ -n "$tag" ] && [ "${ADDONS_LOCK_GREEN:-}" = 1 ]; then
+                tag="$(green_tag "$repo" "$tag")"
+            fi
         fi
 
         if [ -z "$tag" ]; then
