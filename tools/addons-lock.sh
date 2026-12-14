@@ -53,6 +53,8 @@ export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=/bin/echo
 # green_tag REPO NEWEST: NEWEST when its Release run succeeded, else the highest older tag that did, else the lock's own.
 green_tag() {
     local repo="$1" newest="$2" u slug ok t cur
+    cur="$(awk -F'\t' -v r="$repo" '$1==r{print $2}' "$LOCK")"
+    [ "$newest" = "$cur" ] && { echo "$newest"; return; }   # nothing to judge, and no API call
     u="$(url_of "$repo")"; slug="${u#https://github.com/}"; slug="${slug%.git}"
     ok="$(${GS_GH:-gh} api "repos/$slug/actions/runs?per_page=50&status=success" \
         --jq '.workflow_runs[]|select(.name=="Release")|.head_branch' 2>/dev/null)"
