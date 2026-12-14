@@ -86,6 +86,21 @@ async function launch(ctx, game) {
     const end = Date.now() + 180000;
     while (open() > 0 && Date.now() < end) await page.waitForTimeout(1500);
     if (open() > 0) log('[warn] smoke: a content sync was still running after 180 s');
+    // "sync finished" means the objects are in the in-memory user://, not yet in IndexedDB: the downloader's last save (its final objects
+    // and the content index) runs behind it, slowed by the map load that follows. Closing inside that save lost 19 of surf_mesa's 92
+    // objects and the index, and the second launch re-fetched them (airdrift, 2026-12-13). Wait (bounded) until every save gs_web.js 2
+    // numbered has committed, as a player who stays in the game would; a page without the counters (older gs-core) is not waited on.
+    const idb = async () => {
+      const f = page.frames().find(x => x !== page.mainFrame());
+      return f ? Promise.race([f.evaluate(() => { const g = window.gsWeb; return g && typeof g.idbSyncStarted === 'number'
+        ? { started: g.idbSyncStarted, done: g.idbSyncDone, failed: g.idbSyncFailed, lastMs: g.idbSyncLastMs } : null; }).catch(() => null),
+      new Promise(r => setTimeout(() => r(null), 5000))]) : null;
+    };
+    const saveT0 = Date.now(), saveEnd = saveT0 + 120000;
+    let st = await idb();
+    while (st && st.done < st.started && Date.now() < saveEnd) { await page.waitForTimeout(500); st = await idb(); }
+    if (st) log(`[info] smoke: browser storage saves started=${st.started} done=${st.done} failed=${st.failed} last_ms=${st.lastMs} waited_ms=${Date.now() - saveT0}`);
+    if (st && st.done < st.started) log('[warn] smoke: a browser storage save was still running after 120 s');
   }
   // What the game's (partitioned) storage holds now, so a cap shows in the output rather than as failed saves only.
   const fr = page.frames().find(f => f !== page.mainFrame());
