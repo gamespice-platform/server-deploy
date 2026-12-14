@@ -78,8 +78,10 @@ if [ "$prod" = 1 ]; then
     done
     if [ -n "$sha" ]; then
         # 1. this repository: the newest ci.yml run for the candidate must be green; a Release run, when there is one, too.
+        # A tag's own Release run is in_progress while this gate runs inside it: leave that run out of the verdict.
+        RUNS_JQ='.workflow_runs[] | select((.id|tostring) != (env.GITHUB_RUN_ID // "")) | ((.path // .name) + " " + .status + ":" + (.conclusion // "none"))'
         runs=$("${gh[@]}" api "repos/$slug/actions/runs?head_sha=$sha&per_page=100" \
-            --jq '.workflow_runs[] | ((.path // .name) + " " + .status + ":" + (.conclusion // "none"))' 2>&1) \
+            --jq "$RUNS_JQ" 2>&1) \
             || { refuse "could not read this repository's CI for ${sha:0:12}: $(printf '%s' "$runs" | head -c 200)"; runs=; }
         if [ -n "$runs" ]; then
             ci=$(grep -E '(^|/)ci\.yml ' <<<"$runs" | head -1 | cut -d' ' -f2)

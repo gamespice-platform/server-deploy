@@ -86,6 +86,11 @@ out="$(pgate GH_RUNS=".github/workflows/ci.yml completed:success
 [ "$rc" != 0 ] && grep -q "Release (release.yml)" <<<"$out" && ok "prod: red Release is refused" || bad "red Release passed: $out"
 out="$(pgate GH_CLOUD=completed:failure)"; rc=$?
 [ "$rc" != 0 ] && grep -q "gs-cloud CI on main is not green" <<<"$out" && ok "prod: red gs-cloud CI is refused" || bad "red gs-cloud passed: $out"
+# the gate inside a tag's own Release run must not count that run as an unfinished Release
+jqf="$(sed -n "s/^ *RUNS_JQ='\(.*\)'$/\1/p" "$T/tools/publish_gate.sh")"
+js='{"workflow_runs":[{"id":11,"path":".github/workflows/ci.yml","status":"completed","conclusion":"success"},{"id":22,"path":".github/workflows/release.yml","status":"in_progress","conclusion":null}]}'
+[ "$(GITHUB_RUN_ID=22 jq -r "$jqf" <<<"$js" | grep -c release.yml)" = 0 ] && [ "$(GITHUB_RUN_ID=99 jq -r "$jqf" <<<"$js" | grep -c release.yml)" = 1 ] \
+    && ok "prod: the running Release's own run is left out, another Release run still counts" || bad "own-run filter wrong: $jqf"
 stamp abc1234-dirty
 out="$(pgate X=1)"; rc=$?
 [ "$rc" != 0 ] && grep -q "uncommitted tree" <<<"$out" && ok "prod: -dirty stamp is refused" || bad "prod dirty stamp passed: $out"
