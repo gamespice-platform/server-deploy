@@ -1,18 +1,18 @@
 # The addon commits servers install and the client shell is exported from.
 # Written by tools/addons-lock.sh write; read by setup.sh. repo<TAB>ref.
-fc-weapons	v1.4.91
+fc-weapons	v1.4.94
 gs-2d	v0.1.11
 gs-achievements	v0.1.17
 gs-animation	v0.2.3
 gs-audio	v0.1.26
 gs-auth	v0.1.19
-gs-bot	v0.1.47
+gs-bot	v0.1.48
 gs-bot-record	v0.1.7
 gs-browser	v0.1.13
 gs-camera	v0.2.2
 gs-chat	v0.1.10
 gs-cloud	v0.1.74
-gs-combat	v0.1.28
+gs-combat	v0.1.29
 gs-console	v0.1.14
 gs-core	v0.1.70
 gs-economy	v0.1.9
@@ -21,7 +21,7 @@ gs-entity	v0.1.12
 gs-flashlight	v0.1.7
 gs-friends	v0.1.9
 gs-fx	v0.3.19
-gs-game	v0.1.76
+gs-game	v0.1.77
 gs-input	v0.2.1
 gs-inventory	v0.1.9
 gs-leaderboard	v0.3.7
@@ -45,12 +45,12 @@ gs-peer-to-peer	v0.1.7
 gs-physics	v0.1.13
 gs-platform	v0.1.13
 gs-player	v0.1.8
-gs-player-char	v0.1.95
+gs-player-char	v0.1.96
 gs-player-class	v0.1.12
 gs-player-controller	v0.4.32
 gs-procedural-generation	v0.1.7
 gs-profile	v0.1.27
-gs-profiler	v0.1.8
+gs-profiler	v0.1.9
 gs-props	v0.1.19
 gs-radio	v0.1.6
 gs-replay	v0.1.26
@@ -78,4 +78,4 @@ gs-weather	v0.1.6
 gs-workbench	v0.3.7
 natural-disasters	v0.1.5
 zee-gs-weapons	v0.1.78
-zz-modern-weapons	v0.1.14
+zz-modern-weapons	v0.1.16

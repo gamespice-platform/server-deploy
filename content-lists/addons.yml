@@ -2,7 +2,7 @@
 # Shipped default; an operator replaces it with cfg/content/addons.yml (see docs/content-lists.md).
 entries:
   - repo: fc-weapons
-    pin: v1.4.91
+    pin: v1.4.94
   - repo: gs-2d
     pin: v0.1.11
   - repo: gs-achievements
@@ -14,7 +14,7 @@ entries:
   - repo: gs-auth
     pin: v0.1.19
   - repo: gs-bot
-    pin: v0.1.47
+    pin: v0.1.48
   - repo: gs-bot-record
     pin: v0.1.7
   - repo: gs-browser
@@ -26,7 +26,7 @@ entries:
   - repo: gs-cloud
     pin: v0.1.74
   - repo: gs-combat
-    pin: v0.1.28
+    pin: v0.1.29
   - repo: gs-console
     pin: v0.1.14
   - repo: gs-core
@@ -44,7 +44,7 @@ entries:
   - repo: gs-fx
     pin: v0.3.19
   - repo: gs-game
-    pin: v0.1.76
+    pin: v0.1.77
   - repo: gs-input
     pin: v0.2.1
   - repo: gs-inventory
@@ -92,7 +92,7 @@ entries:
   - repo: gs-player
     pin: v0.1.8
   - repo: gs-player-char
-    pin: v0.1.95
+    pin: v0.1.96
   - repo: gs-player-class
     pin: v0.1.12
   - repo: gs-player-controller
@@ -102,7 +102,7 @@ entries:
   - repo: gs-profile
     pin: v0.1.27
   - repo: gs-profiler
-    pin: v0.1.8
+    pin: v0.1.9
   - repo: gs-props
     pin: v0.1.19
   - repo: gs-radio
@@ -158,4 +158,4 @@ entries:
   - repo: zee-gs-weapons
     pin: v0.1.78
   - repo: zz-modern-weapons
-    pin: v0.1.14
+    pin: v0.1.16
