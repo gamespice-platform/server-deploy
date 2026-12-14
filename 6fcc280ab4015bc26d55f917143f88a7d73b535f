@@ -1,1 +1,3 @@
 PASS 13/13 games pass, 0 warning(s) (build 20261213-2023, logs /tmp/release_smoke) 2026-12-14T02:11:40Z
+
+scope: 13 of 14 release games; game-playlot excluded (live pack 0.1.46+r2 lacks hooks; its fix needs this release to ship; re-run its Release after)
