@@ -30,7 +30,7 @@ entries:
   - repo: gs-console
     pin: v0.1.14
   - repo: gs-core
-    pin: v0.1.74
+    pin: v0.1.75
   - repo: gs-economy
     pin: v0.1.9
   - repo: gs-effects
@@ -122,7 +122,7 @@ entries:
   - repo: gs-settings
     pin: v0.1.10
   - repo: gs-sim
-    pin: v0.2.51
+    pin: v0.2.52
   - repo: gs-spawn
     pin: v0.2.8
   - repo: gs-spectate
