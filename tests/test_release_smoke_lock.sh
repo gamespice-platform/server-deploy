@@ -71,5 +71,24 @@ eq "  and only that one --build" "$(grep -o -- '--build [^ ]*' "$T/calls" | wc -
 eq "an explicit --build is passed through once" "$(run --shell-origin "file://$T/cdn" --build cand-build)" 0
 eq "  (no second --build added)" "$(grep -o -- '--build [^ ]*' "$T/calls" | wc -l)" 1
 
+# An untagged candidate: a lock that pins an addon at a bare commit (addons-lock.sh check refuses SHAs) cannot be released, so a
+# smoke of it says nothing the release can use. Refused before a GPU box is taken, and the FAIL is recorded (2026-12-15).
+cp "$R/addons.lock" "$T/lock.keep"
+printf 'gs-core v1.0.0\ngs-cloud 5bb82d2c1f0a4e7d9b3c8a6e2f1d0c9b8a7e6d5c\n' > "$R/addons.lock"
+git -C "$R" commit -qam "untagged pin"; cand="$(git -C "$R" rev-parse HEAD)"
+lock="$(sha256sum < "$R/addons.lock" | cut -d' ' -f1)"; inputs "$lock" ""
+eq "a candidate lock pinning an untagged commit fails" "$(run)" 1
+eq "  before a GPU box is taken" "$(wc -l < "$T/calls")" 0
+grep -q 'gs-cloud' "$T/out"; eq "  and names the untagged addon" $? 0
+grep -q 'no tag' "$T/out"; eq "  and says why" $? 0
+GPU_CDP_WAIT=5 bash "$R/tools/release_smoke.sh" --candidate "$cand" > /dev/null 2>&1
+note="$(git -C "$R" notes --ref=release-smoke show "$cand" 2>/dev/null)"
+case "$note" in FAIL*) r=0 ;; *) r=1 ;; esac
+eq "  and its FAIL is recorded for the gate" "$r" 0
+printf 'gs-core v1.0.0\ngs-cloud v0.1.79\n' > "$R/addons.lock"
+git -C "$R" commit -qam "tagged pins"; cand="$(git -C "$R" rev-parse HEAD)"
+lock="$(sha256sum < "$R/addons.lock" | cut -d' ' -f1)"; inputs "$lock" ""
+eq "a candidate lock with every pin a tag passes" "$(run)" 0
+
 echo "release_smoke lock: $pass passed, $fail failed"
 [ "$fail" = 0 ]

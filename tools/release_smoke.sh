@@ -5,6 +5,7 @@
 #   --candidate SHA   the commit the verdict is recorded against (default HEAD; the gate walks a shell-pin commit back to it)
 #   --shell-origin    take the candidate shell from this origin (the dev CDN site the dev channel publishes to) instead of --shell DIR
 #   --no-record       print the verdict only (no git note)
+# A candidate whose addons.lock pins any addon at something other than a v* tag is refused (FAIL, recorded) before a GPU box is taken.
 # The verdict is the git note `refs/notes/release-smoke` on the SHA: "PASS <n> games ..." or "FAIL ...". The note is local; tools/release.sh
 # pushes it. What the smoke asserts is in tools/release_smoke.mjs. Exit: 0 pass, 1 fail, 2 setup, 75 no GPU box free.
 set -uo pipefail
@@ -39,12 +40,16 @@ else
 fi
 got="$(printf '%s\n' "$inputs" | awk -F'\t' '$1 == "lock" {print $2}')"
 why=""
-if [ -z "$inputs" ]; then why="the shell under test has no shell-inputs.txt ($where): nothing says which lock it was built from"
+# A release needs a tag on every pinned addon (addons-lock.sh check refuses a bare commit): a candidate whose lock names an addon
+# at a SHA or branch can be smoked but never released, so its verdict is worth nothing. Refused here, before a GPU box is taken.
+untagged="$(git -C "$HERE/.." show "$sha:addons.lock" | awk -F'\t| +' '/^[[:space:]]*#/ || NF < 2 {next} $2 !~ /^v[0-9]+(\.[0-9]+)*([-+][0-9A-Za-z.-]+)?$/ {printf "%s%s=%s", sep, $1, substr($2, 1, 12); sep = ", "}')"
+if [ -n "$untagged" ]; then why="the candidate's addons.lock pins an addon at a commit with no tag ($untagged): tag the addon and lock the tag"
+elif [ -z "$inputs" ]; then why="the shell under test has no shell-inputs.txt ($where): nothing says which lock it was built from"
 elif printf '%s\n' "$inputs" | grep -q '^addons'$'\t''off-lock'; then why="the shell under test was exported with addons off addons.lock ($where)"
 elif [ "$got" != "$want" ]; then why="the shell under test was built from another addons.lock (${got:0:12}, candidate ${want:0:12}; $where): export the candidate first"
 fi
 if [ -n "$why" ]; then
-  verdict="FAIL shell is not the candidate's: $why"
+  case "$why" in "the candidate's"*) verdict="FAIL $why" ;; *) verdict="FAIL shell is not the candidate's: $why" ;; esac
   echo "release_smoke: $verdict" >&2
   [ "$record" = 1 ] && git -C "$HERE/.." notes --ref=release-smoke add -f -m "$verdict $(date -u +%FT%TZ)" "$sha" 2>/dev/null \
     && echo "recorded against ${sha:0:12} (refs/notes/release-smoke)"
