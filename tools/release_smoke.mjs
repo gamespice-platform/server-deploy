@@ -63,11 +63,51 @@ async function launch(ctx, game) {
   page.on('console', m => log(`[${m.type()}] ${m.text()}`));
   page.on('pageerror', e => log(`[pageerror] ${e.message}`));
   page.on('response', r => { if (r.status() === 404 || r.status() === 429 || r.status() >= 500) http.push(`HTTP ${r.status()} ${r.url().replace(/^https?:\/\/[^/]+/, '')}`); });
-  await page.goto(`http://localhost:${port}/`, { timeout: 60000 }).catch(e => log(`[pageerror] goto: ${e.message}`));
+  // A renderer that dies (out of memory: 2026-12-15, Playlot after 228 s with 2.6 GiB stored) made every later page call throw, the
+  // throw skipped the log write, and the game's log stayed the previous run's. The crash is logged and ends the launch; what was
+  // seen up to it is kept and judged.
+  let crashed = false;
+  page.on('crash', () => { crashed = true; log(`[pageerror] smoke: the tab crashed (renderer gone) after ${((Date.now() - t0) / 1000).toFixed(1)} s`); });
   const text = () => lines.join('\n');
+  let ready = false, size = null, usage = null;
+  try {
+    ({ ready, size } = await watch());
+    usage = await storageNow();
+  } catch (e) { log(`[pageerror] smoke harness: ${e.message}`); }
+  const out = { text: text(), ready, size, http, usage, crashed };
+  // A hung close must not hang the run: bounded, then every kept-alive connection (the browser's) is dropped.
+  await Promise.race([page.close().catch(() => {}), new Promise(r => setTimeout(r, 15000))]);
+  s.srv.closeAllConnections?.();
+  await Promise.race([new Promise(r => s.srv.close(r)), new Promise(r => setTimeout(r, 5000))]);
+  return out;
+
+  // What the page holds while it loads: the IndexedDB load's reads (gs_web.js >= gs-core 5d91aa6), its named failure, the JS heap
+  // and the origin's storage. Logged as [info] with each "still loading" note, so a slow or crashing load shows what it was carrying.
+  async function memNote() {
+    const f = page.frames().find(x => x !== page.mainFrame());
+    const m = f ? await Promise.race([f.evaluate(async () => {
+      const g = window.gsWeb || {}, pm = performance.memory, e = navigator.storage ? await navigator.storage.estimate() : {};
+      const mib = n => Math.round((n || 0) / 1048576);
+      return `idb_reads=${g.idbReads ?? '?'} idb_read_mib=${g.idbReadBytes === undefined ? '?' : mib(g.idbReadBytes)} idb_read_failed=${g.idbReadFailed ?? '?'}`
+        + ` js_heap_mib=${pm ? mib(pm.usedJSHeapSize) : '?'} storage_mib=${mib(e.usage)}${g.idbUnavailable ? ` idb_unavailable="${g.idbUnavailable}"` : ''}`;
+    }).catch(() => null), new Promise(r => setTimeout(() => r(null), 5000))]) : null;
+    if (m) log(`[info] smoke: memory ${m}`);
+    return m;
+  }
+
+  async function storageNow() {
+    if (crashed) return null;
+    // What the game's (partitioned) storage holds now, so a cap shows in the output rather than as failed saves only.
+    const fr = page.frames().find(f => f !== page.mainFrame());
+    return fr ? Promise.race([fr.evaluate(async () => { const e = await navigator.storage.estimate(); return `${Math.round(e.usage / 1048576)}/${Math.round(e.quota / 1048576)} MiB`; }).catch(() => null),
+      new Promise(r => setTimeout(() => r(null), 5000))]) : null;
+  }
+
+  async function watch() {
+  await page.goto(`http://localhost:${port}/`, { timeout: 60000 }).catch(e => log(`[pageerror] goto: ${e.message}`));
   const deadline = Date.now() + secs * 1000;
   let ready = false, size = null, lastNote = Date.now();
-  while (Date.now() < deadline) {
+  while (Date.now() < deadline && !crashed) {
     await page.waitForTimeout(1500);
     if (/This did not load|Could not start|could not be downloaded/.test(text())) break;
     const frame = page.frames().find(f => f !== page.mainFrame());
@@ -76,8 +116,9 @@ async function launch(ctx, game) {
       new Promise(r => setTimeout(() => r(null), 5000))]) : null;
     if (canvas) size = canvas;
     if (canvas && /solo game started/.test(text())) { ready = true; break; }
-    if (Date.now() - lastNote > 30000) { lastNote = Date.now(); console.log(`   ... ${game} still loading (${Math.round((Date.now() - t0) / 1000)} s)`); }
+    if (Date.now() - lastNote > 30000) { lastNote = Date.now(); const m = await memNote(); console.log(`   ... ${game} still loading (${Math.round((Date.now() - t0) / 1000)} s)${m ? `: ${m}` : ''}`); }
   }
+  if (!crashed) await memNote();
   if (ready) {
     await page.waitForTimeout(3000); // errors that follow the start
     // A map pack starts downloading right after "solo game started"; closing the page mid-download leaves it half cached and the second launch
@@ -102,16 +143,8 @@ async function launch(ctx, game) {
     if (st) log(`[info] smoke: browser storage saves started=${st.started} done=${st.done} failed=${st.failed} last_ms=${st.lastMs} waited_ms=${Date.now() - saveT0}`);
     if (st && st.done < st.started) log('[warn] smoke: a browser storage save was still running after 120 s');
   }
-  // What the game's (partitioned) storage holds now, so a cap shows in the output rather than as failed saves only.
-  const fr = page.frames().find(f => f !== page.mainFrame());
-  const usage = fr ? await Promise.race([fr.evaluate(async () => { const e = await navigator.storage.estimate(); return `${Math.round(e.usage / 1048576)}/${Math.round(e.quota / 1048576)} MiB`; }).catch(() => null),
-    new Promise(r => setTimeout(() => r(null), 5000))]) : null;
-  const out = { text: text(), ready, size, http, usage };
-  // A hung close must not hang the run: bounded, then every kept-alive connection (the browser's) is dropped.
-  await Promise.race([page.close().catch(() => {}), new Promise(r => setTimeout(r, 15000))]);
-  s.srv.closeAllConnections?.();
-  await Promise.race([new Promise(r => s.srv.close(r)), new Promise(r => setTimeout(r, 5000))]);
-  return out;
+  return { ready, size };
+  }
 }
 
 // Verdict: FAIL = the game is broken for a player; WARN = prod is degraded but the game coped (named, never fatal).
@@ -124,6 +157,8 @@ function judge(game, first, second) {
   if (!first.ready || !sizeOk(first)) bad.push('first launch never reached canvas + "solo game started"');
   if (first.ready && sizeOk(first) && (first.size.w !== 1280 || first.size.h !== 720)) warn.push(`canvas is ${first.size.w}x${first.size.h}, not 1280x720`);
   for (const [tag, r] of [['first', first], ['second', second]]) {
+    if (!r) continue;
+    if (r.crashed) bad.push(`${tag} launch: the tab crashed (renderer gone); the last memory note: ${(r.text.match(/\[info\] smoke: memory .*/g) || ['none']).pop().slice(0, 200)}`);
     const t = r.text;
     for (const h of new Set(r.http)) warn.push(`${tag} launch: ${h}`);
     const errLines = t.split('\n').filter(l => /\[(error|pageerror)\]/.test(l) && !/Failed to load resource/.test(l));
@@ -146,6 +181,7 @@ function judge(game, first, second) {
     const f = t.split('\n').find(l => /\bfailed[=: ]+([1-9]\d*)/.test(l) && /sync|download|acquir/i.test(l));
     if (f) bad.push(`${tag} launch: sync failed>0: ${f.slice(0, 200)}`);
   }
+  if (!second) { bad.push('second launch not run: the first crashed the tab'); return { bad, warn }; }
   if (!second.ready) bad.push('second launch never reached canvas + "solo game started"');
   const dl = second.text.split('\n').filter(l => /cloud\.dl sync starting/.test(l) && !/workshop/i.test(l) && !/fetch[=: ]+0\b/.test(l));
   const need = second.text.split('\n').filter(l => /acquiring content/.test(l) && /need[=: ]+[1-9]/.test(l) && !/workshop/i.test(l));
@@ -170,13 +206,17 @@ if (!ctx) { console.error('release_smoke: the browser has no default context'); 
 try {
   for (const g of games) {
     let bad, warn = [], usage = null;
+    // The log is written whatever happened (a crash, a harness error), so a failed game never leaves an earlier run's log behind.
+    const logFile = path.join(outDir, `${g.replace('/', '_')}.log`);
+    let first = null, second = null;
     try {
-      const first = await launch(ctx, g);
-      const second = await launch(ctx, g);
-      fs.writeFileSync(path.join(outDir, `${g.replace('/', '_')}.log`), `--- first\n${first.text}\n--- second\n${second.text}\n`);
+      first = await launch(ctx, g);
+      // A crashed tab took the game's state with it; a second launch would only measure a re-download.
+      if (!first.crashed) second = await launch(ctx, g);
       ({ bad, warn } = judge(g, first, second));
-      usage = second.usage;
+      usage = (second || first).usage;
     } catch (e) { bad = [`harness error: ${e.message}`]; }
+    fs.writeFileSync(logFile, `--- first\n${first ? first.text : '(no launch)'}\n--- second\n${second ? second.text : '(not run)'}\n`);
     results.push({ g, bad, warn });
     console.log(`${bad.length ? 'FAIL' : 'PASS'} ${g}${usage ? ` (storage ${usage})` : ''}`);
     for (const b of bad) console.log(`   ${b}`);
