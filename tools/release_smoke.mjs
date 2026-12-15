@@ -95,7 +95,9 @@ async function launch(ctx, game) {
         + (g.objState === undefined ? ' obj_state=absent' : ` obj_state=${g.objState} obj_hidden=${g.objHidden} obj_migrated=${g.objMigrated}`
           + ` obj_migrated_mib=${mib(g.objMigratedBytes)} obj_stored=${g.objStored} obj_stored_mib=${mib(g.objStoredBytes)}`
           + ` obj_cache_hits=${g.objCacheHits} obj_cache_misses=${g.objCacheMisses} obj_cache_bad_hash=${g.objCacheBadHash}`
-          + ` obj_pruned=${g.objPruned}${g.objError ? ` obj_error="${g.objError}"` : ''}`);
+          + ` obj_pruned=${g.objPruned}${g.objError ? ` obj_error="${g.objError}"` : ''}`
+          // gs-core 78328d7+: object writes into gs_objects; pending above 0 at a close is a write the browser drops.
+          + (g.objPutCalls === undefined ? '' : ` obj_put_calls=${g.objPutCalls} obj_put_held=${g.objPutHeld} obj_put_pending=${g.objPutPending} obj_put_failed=${g.objPutFailed}`));
     }).catch(() => null), new Promise(r => setTimeout(() => r(null), 5000))]) : null;
     if (m) log(`[info] smoke: memory ${m}`);
     return m;
@@ -140,13 +142,13 @@ async function launch(ctx, game) {
     const idb = async () => {
       const f = page.frames().find(x => x !== page.mainFrame());
       return f ? Promise.race([f.evaluate(() => { const g = window.gsWeb; return g && typeof g.idbSyncStarted === 'number'
-        ? { started: g.idbSyncStarted, done: g.idbSyncDone, failed: g.idbSyncFailed, lastMs: g.idbSyncLastMs } : null; }).catch(() => null),
+        ? { started: g.idbSyncStarted, done: g.idbSyncDone, failed: g.idbSyncFailed, lastMs: g.idbSyncLastMs, objPending: g.objPutPending ?? '?' } : null; }).catch(() => null),
       new Promise(r => setTimeout(() => r(null), 5000))]) : null;
     };
     const saveT0 = Date.now(), saveEnd = saveT0 + 120000;
     let st = await idb();
     while (st && st.done < st.started && Date.now() < saveEnd) { await page.waitForTimeout(500); st = await idb(); }
-    if (st) log(`[info] smoke: browser storage saves started=${st.started} done=${st.done} failed=${st.failed} last_ms=${st.lastMs} waited_ms=${Date.now() - saveT0}`);
+    if (st) log(`[info] smoke: browser storage saves started=${st.started} done=${st.done} failed=${st.failed} last_ms=${st.lastMs} obj_put_pending=${st.objPending} waited_ms=${Date.now() - saveT0}`);
     if (st && st.done < st.started) log('[warn] smoke: a browser storage save was still running after 120 s');
   }
   return { ready, size };
