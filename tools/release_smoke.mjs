@@ -81,15 +81,21 @@ async function launch(ctx, game) {
   await Promise.race([new Promise(r => s.srv.close(r)), new Promise(r => setTimeout(r, 5000))]);
   return out;
 
-  // What the page holds while it loads: the IndexedDB load's reads (gs_web.js >= gs-core 5d91aa6), its named failure, the JS heap
-  // and the origin's storage. Logged as [info] with each "still loading" note, so a slow or crashing load shows what it was carrying.
+  // What the page holds while it loads: the IndexedDB load's reads (gs_web.js >= gs-core 5d91aa6), its named failure, the JS heap,
+  // the origin's storage and the object store's counters. No gs_objects clear is needed: gpu.sh cdp starts Chrome on a wiped
+  // profile (rm -rf /tmp/gpu-chrome-cdp), and all games then share it as a player's browser does. Logged as [info] with each "still loading" note, so a slow or crashing load shows what it was carrying.
   async function memNote() {
     const f = page.frames().find(x => x !== page.mainFrame());
     const m = f ? await Promise.race([f.evaluate(async () => {
       const g = window.gsWeb || {}, pm = performance.memory, e = navigator.storage ? await navigator.storage.estimate() : {};
       const mib = n => Math.round((n || 0) / 1048576);
       return `idb_reads=${g.idbReads ?? '?'} idb_read_mib=${g.idbReadBytes === undefined ? '?' : mib(g.idbReadBytes)} idb_read_failed=${g.idbReadFailed ?? '?'}`
-        + ` js_heap_mib=${pm ? mib(pm.usedJSHeapSize) : '?'} storage_mib=${mib(e.usage)}${g.idbUnavailable ? ` idb_unavailable="${g.idbUnavailable}"` : ''}`;
+        + ` js_heap_mib=${pm ? mib(pm.usedJSHeapSize) : '?'} storage_mib=${mib(e.usage)}${g.idbUnavailable ? ` idb_unavailable="${g.idbUnavailable}"` : ''}`
+        // The object store (gs-core 1617cc8+): what was kept out of the load, migrated into gs_objects and served from it.
+        + (g.objState === undefined ? ' obj_state=absent' : ` obj_state=${g.objState} obj_hidden=${g.objHidden} obj_migrated=${g.objMigrated}`
+          + ` obj_migrated_mib=${mib(g.objMigratedBytes)} obj_stored=${g.objStored} obj_stored_mib=${mib(g.objStoredBytes)}`
+          + ` obj_cache_hits=${g.objCacheHits} obj_cache_misses=${g.objCacheMisses} obj_cache_bad_hash=${g.objCacheBadHash}`
+          + ` obj_pruned=${g.objPruned}${g.objError ? ` obj_error="${g.objError}"` : ''}`);
     }).catch(() => null), new Promise(r => setTimeout(() => r(null), 5000))]) : null;
     if (m) log(`[info] smoke: memory ${m}`);
     return m;
