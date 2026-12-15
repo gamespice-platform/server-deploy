@@ -30,7 +30,7 @@ entries:
   - repo: gs-console
     pin: v0.1.14
   - repo: gs-core
-    pin: v0.1.73
+    pin: v0.1.74
   - repo: gs-economy
     pin: v0.1.9
   - repo: gs-effects
@@ -92,7 +92,7 @@ entries:
   - repo: gs-player
     pin: v0.1.8
   - repo: gs-player-char
-    pin: v0.1.99
+    pin: v0.1.100
   - repo: gs-player-class
     pin: v0.1.12
   - repo: gs-player-controller
@@ -148,7 +148,7 @@ entries:
   - repo: gs-vote
     pin: v0.1.20
   - repo: gs-weapon
-    pin: v0.1.78
+    pin: v0.1.79
   - repo: gs-weather
     pin: v0.1.6
   - repo: gs-workbench
@@ -158,4 +158,4 @@ entries:
   - repo: zee-gs-weapons
     pin: v0.1.78
   - repo: zz-modern-weapons
-    pin: v0.1.16
+    pin: v0.1.20
