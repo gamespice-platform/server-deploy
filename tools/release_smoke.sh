@@ -50,6 +50,19 @@ if [ -n "$why" ]; then
     && echo "recorded against ${sha:0:12} (refs/notes/release-smoke)"
   exit 1
 fi
+# The runner gets the shell judged above, never its own default: release_smoke.mjs falls back to the CHECKOUT's
+# web/shell-build and web/build, which are not the candidate's when --candidate names another commit (2026-12-15: a
+# smoke of ce76be9 was read as run on shell 20261214-2016 of bf83e19; nothing printed which shell ran).
+want_build="$build_id"
+for ((i = 0; i < ${#pass[@]}; i += 2)); do [ "${pass[i]}" = --build ] && want_build=""; done
+if [ -n "$shell_origin" ]; then
+  [ -n "$want_build" ] && pass+=(--build "$want_build")
+else
+  has_dir=0; for ((i = 0; i < ${#pass[@]}; i += 2)); do [ "${pass[i]}" = --shell ] && has_dir=1; done
+  [ "$has_dir" = 1 ] || pass+=(--shell "$(cd "$shell_dir" && pwd)")
+fi
+shell_said="shell lock ${got:0:12} from ${shell_origin:-$shell_dir}${build_id:+ build $build_id}"
+echo "release_smoke: ${sha:0:12}: $shell_said"
 GPU=${GPU_SH:-$HERE/../../gs-bootstrap/tools/gpu.sh}
 [ -x "$GPU" ] || GPU=/home/gamedev/godot/gs-bootstrap/tools/gpu.sh
 [ -x "$GPU" ] || { echo "release_smoke: gpu.sh not found (set GPU_SH)" >&2; exit 2; }
@@ -67,10 +80,10 @@ while :; do
   sleep 30
 done
 summary="$(grep -E '^release_smoke: [0-9]+/[0-9]+ games pass' "$log" | tail -1)"
-if [ "$rc" -eq 0 ] && [ -n "$summary" ]; then verdict="PASS ${summary#release_smoke: }"; rc=0
+if [ "$rc" -eq 0 ] && [ -n "$summary" ]; then verdict="PASS ${summary#release_smoke: }; $shell_said"; rc=0
 elif [ "$rc" -eq 75 ]; then echo "release_smoke: no GPU box free; nothing recorded" >&2; exit 75
 elif [ "$rc" -eq 2 ]; then echo "release_smoke: setup problem (see $log); nothing recorded" >&2; exit 2
-else verdict="FAIL ${summary#release_smoke: } (exit $rc)"; rc=1; fi
+else verdict="FAIL ${summary#release_smoke: }${summary:+; }$shell_said (exit $rc)"; rc=1; fi
 echo "$verdict"
 if [ "$record" = 1 ]; then
   git -C "$HERE/.." notes --ref=release-smoke add -f -m "$verdict $(date -u +%FT%TZ)" "$sha" 2>/dev/null \

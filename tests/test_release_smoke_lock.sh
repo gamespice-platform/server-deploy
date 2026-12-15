@@ -17,7 +17,7 @@ cand="$(git -C "$R" rev-parse HEAD)"
 lock="$(sha256sum < "$R/addons.lock" | cut -d' ' -f1)"
 cat > "$T/gpu.sh" <<'F'
 #!/usr/bin/env bash
-echo x >> "$FAKE_GPU_CALLS"
+printf '%s\n' "$*" >> "$FAKE_GPU_CALLS"
 echo "release_smoke: 1/1 games pass"
 F
 chmod +x "$T/gpu.sh"
@@ -53,6 +53,23 @@ GPU_CDP_WAIT=5 bash "$R/tools/release_smoke.sh" --candidate "$cand" > /dev/null 
 note="$(git -C "$R" notes --ref=release-smoke show "$cand" 2>/dev/null)"
 case "$note" in FAIL*) r=0 ;; *) r=1 ;; esac
 eq "  and its FAIL is recorded for the gate (not left as no verdict)" "$r" 0
+
+# The runner must be handed the shell that was judged: release_smoke.mjs otherwise serves the CHECKOUT's web/shell-build
+# and web/build, which differ from the candidate's when --candidate names another commit (2026-12-15).
+lock="$(sha256sum < "$R/addons.lock" | cut -d' ' -f1)"
+inputs "$lock" ""
+eq "a local smoke passes" "$(run)" 0
+grep -q -- "--shell $R/web/build" "$T/calls"; eq "  and the runner is given the judged --shell dir" $? 0
+grep -q "^PASS .*shell lock ${lock:0:12}" "$T/out"; eq "  and the verdict names the shell's lock" $? 0
+mkdir -p "$R/web"; printf 'cand-build\n' > "$R/web/shell-build"; git -C "$R" add web/shell-build; git -C "$R" commit -qm pin
+cand="$(git -C "$R" rev-parse HEAD)"
+printf 'tree-build\n' > "$R/web/shell-build"
+mkdir -p "$T/cdn/godot/cand-build"; printf 'lock\t%s\n' "$lock" > "$T/cdn/godot/cand-build/shell-inputs.txt"
+eq "a --shell-origin smoke of another commit's pin passes" "$(run --shell-origin "file://$T/cdn")" 0
+grep -q -- "--build cand-build" "$T/calls"; eq "  and the runner is given the candidate's build, not the checkout's" $? 0
+eq "  and only that one --build" "$(grep -o -- '--build [^ ]*' "$T/calls" | wc -l)" 1
+eq "an explicit --build is passed through once" "$(run --shell-origin "file://$T/cdn" --build cand-build)" 0
+eq "  (no second --build added)" "$(grep -o -- '--build [^ ]*' "$T/calls" | wc -l)" 1
 
 echo "release_smoke lock: $pass passed, $fail failed"
 [ "$fail" = 0 ]
