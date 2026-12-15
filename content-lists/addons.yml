@@ -92,7 +92,7 @@ entries:
   - repo: gs-player
     pin: v0.1.8
   - repo: gs-player-char
-    pin: v0.1.103
+    pin: v0.1.104
   - repo: gs-player-class
     pin: v0.1.12
   - repo: gs-player-controller
@@ -122,7 +122,7 @@ entries:
   - repo: gs-settings
     pin: v0.1.10
   - repo: gs-sim
-    pin: v0.2.52
+    pin: v0.2.53
   - repo: gs-spawn
     pin: v0.2.8
   - repo: gs-spectate
