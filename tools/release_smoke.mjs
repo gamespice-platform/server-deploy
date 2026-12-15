@@ -191,15 +191,26 @@ function judge(game, first, second) {
   }
   if (!second) { bad.push('second launch not run: the first crashed the tab'); return { bad, warn }; }
   if (!second.ready) bad.push('second launch never reached canvas + "solo game started"');
-  const dl = second.text.split('\n').filter(l => /cloud\.dl sync starting/.test(l) && !/workshop/i.test(l) && !/fetch[=: ]+0\b/.test(l));
-  const need = second.text.split('\n').filter(l => /acquiring content/.test(l) && /need[=: ]+[1-9]/.test(l) && !/workshop/i.test(l));
-  if (dl.length || need.length) {
+  // gs-cloud API 47 logs `held=N`: of the `fetch=N` objects, N are read back from the page's own gs_objects store, not the network
+  // (the page's obj_cache_misses counts the ones that were not there). Only the rest is a re-download.
+  const num = (l, k) => Number((l.match(new RegExp(k + '[=: ]+(\\d+)')) || [0, 0])[1]);
+  const netFetch = l => Math.max(0, num(l, 'fetch') - num(l, 'held'));
+  const dl = second.text.split('\n').filter(l => /cloud\.dl sync starting/.test(l) && !/workshop/i.test(l) && netFetch(l) > 0);
+  // `need=N` on "acquiring content" counts held objects too; the held= of its sync line says how many of them the page had.
+  const held = second.text.split('\n').filter(l => /cloud\.dl sync starting/.test(l) && !/workshop/i.test(l)).reduce((a, l) => a + num(l, 'held'), 0);
+  const needLines = second.text.split('\n').filter(l => /acquiring content/.test(l) && /need[=: ]+[1-9]/.test(l) && !/workshop/i.test(l));
+  const needNet = Math.max(0, needLines.reduce((a, l) => a + num(l, 'need'), 0) - held);
+  const need = needNet > 0 ? needLines : [];
+  // A held object the page could not serve (gone, or a bad hash) went to the network: obj_cache_misses is the page's own count.
+  const misses = second.text.split('\n').filter(l => /smoke: memory/.test(l)).reduce((a, l) => Math.max(a, num(l, 'obj_cache_misses')), 0);
+  if (dl.length || need.length || misses) {
     // A cache that works re-fetches nothing. A handful of tiny objects (seen: 4 objects, 2.3 KiB of a map pack) is a WARN, named; a real
     // re-download (more than 10 objects or 1 MiB or more) means the cache did not hold and FAILs.
-    const n = dl.reduce((a, l) => a + Number((l.match(/fetch=(\d+)/) || [0, 0])[1]), 0) + need.reduce((a, l) => a + Number((l.match(/need[=: ]+(\d+)/) || [0, 0])[1]), 0);
+    const n = dl.reduce((a, l) => a + netFetch(l), 0) + needNet;
+    const net = Math.max(n, misses);
     const big = dl.some(l => /bytes="[\d.]+ (MiB|GiB)"/.test(l));
-    const msg = `second launch downloaded ${n} object(s) (${dl.length + need.length} lines): ${(dl[0] || need[0]).slice(0, 200)}`;
-    (n > 10 || big ? bad : warn).push(msg);
+    const msg = `second launch downloaded ${net} object(s) (${dl.length + need.length} lines, obj_cache_misses=${misses}): ${(dl[0] || need[0] || '').slice(0, 200)}`;
+    (net > 10 || big ? bad : warn).push(msg);
   }
   return { bad, warn };
 }
