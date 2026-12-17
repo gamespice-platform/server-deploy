@@ -6,7 +6,7 @@ gs-achievements	v0.1.17
 gs-animation	v0.2.3
 gs-audio	v0.1.26
 gs-auth	v0.1.19
-gs-bot	v0.1.49
+gs-bot	v0.1.50
 gs-bot-record	v0.1.7
 gs-browser	v0.1.13
 gs-camera	v0.2.2
@@ -45,7 +45,7 @@ gs-peer-to-peer	v0.1.7
 gs-physics	v0.1.13
 gs-platform	v0.1.13
 gs-player	v0.1.8
-gs-player-char	v0.1.111
+gs-player-char	v0.1.112
 gs-player-class	v0.1.12
 gs-player-controller	v0.4.33
 gs-procedural-generation	v0.1.7
