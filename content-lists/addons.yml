@@ -72,7 +72,7 @@ entries:
   - repo: gs-moderation
     pin: v0.1.9
   - repo: gs-net
-    pin: v0.1.50
+    pin: v0.1.51
   - repo: gs-npc
     pin: v0.1.32
   - repo: gs-npc-ai
@@ -92,7 +92,7 @@ entries:
   - repo: gs-player
     pin: v0.1.8
   - repo: gs-player-char
-    pin: v0.1.109
+    pin: v0.1.110
   - repo: gs-player-class
     pin: v0.1.12
   - repo: gs-player-controller
