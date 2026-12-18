@@ -33,7 +33,7 @@ if [ -f "$DIR/tmc-linux-x64.zip" ]; then
 fi
 [ -n "${SHELL_PUBLISH_TOKEN:-}" ] || { echo "SHELL_PUBLISH_TOKEN is not set" >&2; exit 2; }
 SITE=${SITE%/}
-hdr=$(mktemp); resp=$(mktemp); trap 'rm -f "$hdr" "$resp"' EXIT
+hdr=$(mktemp); resp=$(mktemp); trap 'rm -f "$hdr" "$resp" "$codef"' EXIT
 printf 'Authorization: Bearer %s\n' "$SHELL_PUBLISH_TOKEN" > "$hdr"
 
 # platform|archive|entry, the same rows export-native prints.
@@ -42,11 +42,40 @@ rows=(
     "WINDOWS_X64|$DIR/tmc-windows-x64.zip|tmc.exe"
     "MACOS_UNIVERSAL|$DIR/tmc-macos.zip|TMC.app/Contents/MacOS/TMC"
 )
-post() { # JSON body -> response body on stdout; fails on a non-2xx
+# Every pass of begin -> PUT -> finalize is repeated while finalize answers 409 "not in storage".
+# The site's HEAD reports a storage node that is slow, warming up or lagging behind a PUT as
+# "absent", so finalize refuses an archive that is there (2026-12-18, run 50366142304: Linux zip
+# uploaded, then "The archive is not in storage"). begin tells the site to re-issue the PUT only
+# when it still misses the object; finalize is idempotent. A 409 that survives every pass fails.
+TRIES=${SHELL_FINALIZE_TRIES:-4}; DELAY=${SHELL_FINALIZE_DELAY:-20}
+codef=$(mktemp)
+post() { # JSON body -> response body on stdout; fails on a non-2xx ($codef holds which)
     local code
     code=$(curl -sS -o "$resp" -w '%{http_code}' --max-time 300 -X POST -H @"$hdr" \
         -H 'Content-Type: application/json' --data "$1" "$SITE/api/app/v1/native/build") || code=000
+    echo "$code" > "$codef"   # post runs in a $(...) subshell, so the code travels by file
     case "$code" in 2??) cat "$resp" ;; *) echo "HTTP $code: $(cat "$resp" 2>/dev/null)" >&2; return 1 ;; esac
+}
+# One begin -> PUT -> finalize cycle. Returns 0 done, 1 finalize answered 409 (retry), 2 skip
+# (macOS upload failed); any other failure exits.
+cycle() { # platform file base
+    local platform=$1 file=$2 base=$3 begun url hh line fin
+    begun=$(post "$(jq -c '.action="begin"' <<<"$base")") || exit 1
+    if [ "$(jq -r .status <<<"$begun")" = upload ]; then
+        url=$(jq -r .put.url <<<"$begun")
+        hh=()
+        while IFS= read -r line; do hh+=(-H "$line"); done < <(jq -r '.put.headers|to_entries[]|"\(.key): \(.value)"' <<<"$begun")
+        # --retry covers a dropped connection or a 5xx while the node is busy; the PUT of an immutable key is idempotent.
+        curl -sS -f --retry 3 --retry-delay 5 --retry-all-errors --max-time 1800 -X PUT "${hh[@]}" --upload-file "$file" -o /dev/null "$url" || {
+            # Cloudflare caps one upload near 100 MB and the macOS zip is bigger; the other platforms are already out.
+            [ "$platform" = MACOS_UNIVERSAL ] && { echo "::warning::macOS upload failed (size cap?); linux and windows were published" >&2; return 2; }
+            exit 1
+        }
+    else
+        echo "  already in storage, skipping the upload"
+    fi
+    fin=$(post "$(jq -c '.action="finalize"' <<<"$base")") || { [ "$(cat "$codef")" = 409 ] && return 1; exit 1; }
+    echo "  $(jq -r '"\(.status) \(.url)"' <<<"$fin")"
 }
 for row in "${rows[@]}"; do
     IFS='|' read -r platform file entry <<<"$row"
@@ -57,19 +86,12 @@ for row in "${rows[@]}"; do
         '{app:$app,platform:$p,version:$v,format:"ZIP",entry:$e,args:($a|split(",")),minClientVersion:null,
           notes:(if $n=="" then null else $n end),enabled:true,file:{name:$name,size:$size,sha256:$sha}}')
     echo "$platform $VERSION  $(basename "$file") $size bytes"
-    begun=$(post "$(jq -c '.action="begin"' <<<"$base")")
-    if [ "$(jq -r .status <<<"$begun")" = upload ]; then
-        url=$(jq -r .put.url <<<"$begun")
-        hh=()
-        while IFS= read -r line; do hh+=(-H "$line"); done < <(jq -r '.put.headers|to_entries[]|"\(.key): \(.value)"' <<<"$begun")
-        curl -sS -f --max-time 1800 -X PUT "${hh[@]}" --upload-file "$file" -o /dev/null "$url" || {
-            # Cloudflare caps one upload near 100 MB and the macOS zip is bigger; the other platforms are already out.
-            [ "$platform" = MACOS_UNIVERSAL ] && { echo "::warning::macOS upload failed (size cap?); linux and windows were published" >&2; continue; }
-            exit 1
-        }
-    else
-        echo "  already in storage, skipping the upload"
-    fi
-    fin=$(post "$(jq -c '.action="finalize"' <<<"$base")")
-    echo "  $(jq -r '"\(.status) \(.url)"' <<<"$fin")"
+    n=1
+    while :; do
+        rc=0; cycle "$platform" "$file" "$base" || rc=$?
+        [ "$rc" != 1 ] && break
+        [ "$n" -lt "$TRIES" ] || { echo "native build API still answers 409 after $TRIES passes" >&2; exit 1; }
+        echo "  finalize found the archive missing from storage; pass $n of $TRIES, begin again in $((DELAY * n)) s"
+        sleep $((DELAY * n)); n=$((n + 1))
+    done
 done
