@@ -22,7 +22,7 @@ case $(cat "$data") in
     *'"begin"'*) printf '{"ok":true,"puts":[{"key":"b/embed.html","url":"http://x/p","headers":{}}],"held":0}' > "$out"; printf 200 ;;
     *) n=$(cat "$FAKE_DIR/fin409")
        if [ "$n" -gt 0 ]; then echo $((n - 1)) > "$FAKE_DIR/fin409"
-           printf '{"ok":false,"msg":"not in storage"}' > "$out"; printf 409
+           printf '{"ok":false,"msg":"not in storage"}' > "$out"; printf '%s' "${FAKE_CODE:-409}"
        else printf '{"ok":true,"build":"b","status":"uploaded"}' > "$out"; printf 200; fi ;;
 esac
 F
@@ -52,7 +52,7 @@ case $data in
     *'"begin"'*) printf '{"ok":true,"status":"upload","put":{"url":"http://x/p","headers":{}}}' > "$out"; printf 200 ;;
     *) n=$(cat "$FAKE_DIR/fin409")
        if [ "$n" -gt 0 ]; then echo $((n - 1)) > "$FAKE_DIR/fin409"
-           printf '{"ok":false,"msg":"The archive is not in storage"}' > "$out"; printf 409
+           printf '{"ok":false,"msg":"The archive is not in storage"}' > "$out"; printf '%s' "${FAKE_CODE:-409}"
        else printf '{"ok":true,"status":"published","url":"u"}' > "$out"; printf 200; fi ;;
 esac
 F
@@ -64,5 +64,10 @@ out=$(nrun) || true
 echo 99 > "$T/fin409"
 out=$(nrun) || true
 echo "$out" | command grep -q 'still answers 409 after 4 passes' && ok "native: a 409 that never clears fails" || bad "native persistent 409: $out"
+
+# 503 = the site's storage HEAD got no answer: retried like a 409.
+echo 1 > "$T/fin409"; : > "$T/puts"
+out=$(FAKE_CODE=503 nrun) || true
+[ "$(echo "$out" | command grep -c 'published u')" = 3 ] && ok "native: a 503 is retried too" || bad "native 503: $out"
 
 exit $((fail > 0))

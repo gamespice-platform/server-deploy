@@ -56,7 +56,7 @@ post() { # JSON body -> response body on stdout; fails on a non-2xx ($codef hold
     echo "$code" > "$codef"   # post runs in a $(...) subshell, so the code travels by file
     case "$code" in 2??) cat "$resp" ;; *) echo "HTTP $code: $(cat "$resp" 2>/dev/null)" >&2; return 1 ;; esac
 }
-# One begin -> PUT -> finalize cycle. Returns 0 done, 1 finalize answered 409 (retry), 2 skip
+# One begin -> PUT -> finalize cycle. Returns 0 done, 1 finalize answered 409 or 503 (retry; 503 = storage did not answer), 2 skip
 # (macOS upload failed); any other failure exits.
 cycle() { # platform file base
     local platform=$1 file=$2 base=$3 begun url hh line fin
@@ -74,7 +74,7 @@ cycle() { # platform file base
     else
         echo "  already in storage, skipping the upload"
     fi
-    fin=$(post "$(jq -c '.action="finalize"' <<<"$base")") || { [ "$(cat "$codef")" = 409 ] && return 1; exit 1; }
+    fin=$(post "$(jq -c '.action="finalize"' <<<"$base")") || { case "$(cat "$codef")" in 409|503) return 1 ;; esac; exit 1; }
     echo "  $(jq -r '"\(.status) \(.url)"' <<<"$fin")"
 }
 for row in "${rows[@]}"; do

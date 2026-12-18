@@ -312,7 +312,7 @@ api_try() {
             --data-binary @"$1" "$API/api/app/v1/web/build") || die "cannot reach $API"
     case "$code" in
         2??) cat "$out" ;;
-        409) LAST_ERR=$(head -c 300 "$out"); return 1 ;;
+        409|503) LAST_ERR=$(head -c 300 "$out"); return 1 ;;  # 503: the site's storage HEAD got no answer
         *) die "web build API answered $code: $(head -c 300 "$out")" ;;
     esac
 }
