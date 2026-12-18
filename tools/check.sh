@@ -141,6 +141,7 @@ echo
 echo "the deploy modes (compose, pterodactyl)"
 bash tools/check_deploy_modes.sh || fails=$((fails + 1))
 bash tools/check_publish_manifest.sh || fails=$((fails + 1))
+bash tools/check_publish_finalize_retry.sh || fails=$((fails + 1))
 bash tools/check_self_update.sh || fails=$((fails + 1))
 bash tools/check_supervise.sh || fails=$((fails + 1))
 bash tools/check_channels.sh || fails=$((fails + 1))

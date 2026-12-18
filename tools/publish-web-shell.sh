@@ -287,6 +287,37 @@ queue() { # key src type enc
 # for each one it does not already hold; finalize makes it check them all and, with pin, write
 # the pointer. A PUT carries exactly the headers the site returned.
 api_publish() {
+    # [b]begin -> PUT -> finalize is repeated while finalize says a file is not in storage[/b]
+    # (HTTP 409). The site's HEAD reports "could not answer" as "absent", so a storage node that
+    # is slow, warming up or lagging behind a PUT makes finalize refuse a build whose files are
+    # all there (2026-12-18, run 50365703329: 31 files uploaded, then "embed.html is not in
+    # storage"). begin lists only what the site still misses, so each pass re-sends just that;
+    # finalize is idempotent. A 409 that survives every pass is a real failure.
+    local tries=${SHELL_FINALIZE_TRIES:-4} n=1 delay=${SHELL_FINALIZE_DELAY:-20}
+    while :; do
+        api_publish_once "$n" && return 0
+        [ "$n" -lt "$tries" ] || die "web build API still answers 409 after $tries passes: ${LAST_ERR:-}"
+        echo "api: finalize found files missing from storage (${LAST_ERR:-}); pass $n of $tries, begin again in $((delay * n)) s"
+        sleep $((delay * n))
+        n=$((n + 1))
+    done
+}
+
+# One POST, never dies on a 409 (returns 1 with LAST_ERR set); every other failure is fatal as before.
+api_try() {
+    local out code
+    out=$(mktemp -p "$work")
+    code=$(printf 'header = "Authorization: Bearer %s"\n' "$SHELL_PUBLISH_TOKEN" \
+        | curl -sS -K - -o "$out" -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
+            --data-binary @"$1" "$API/api/app/v1/web/build") || die "cannot reach $API"
+    case "$code" in
+        2??) cat "$out" ;;
+        409) LAST_ERR=$(head -c 300 "$out"); return 1 ;;
+        *) die "web build API answered $code: $(head -c 300 "$out")" ;;
+    esac
+}
+
+api_publish_once() {
     python3 -I - "$UPLIST" "$APP" "$BUILD" "$ENTRY" "$PIN" "$work/begin.json" <<'PY'
 import json, sys
 up, app, build, entry, pin, out = sys.argv[1:]
@@ -311,12 +342,14 @@ PY
     while IFS=$'\t' read -r key file url hdrs; do
         [ -n "$key" ] || continue
         # The URL carries the signature; it goes to curl through a config on stdin too.
+        # --retry covers a dropped connection or a 5xx while the node is busy; the PUT of an
+        # immutable key is idempotent.
         { printf 'url = "%s"\n' "$url"; printf '%s' "$hdrs" | tr '\t' '\n' | sed 's/.*/header = "&"/'; echo; } \
-            | curl -sS -f -K - -X PUT -T "$file" -o /dev/null || die "PUT $key failed"
+            | curl -sS -f --retry 3 --retry-delay 5 --retry-all-errors -K - -X PUT -T "$file" -o /dev/null || die "PUT $key failed"
     done < "$work/puts.tsv"
     printf '{"action":"finalize","app":"%s","build":"%s","entry":"%s","pin":%s,"manifest":%s}' \
         "$APP" "$BUILD" "$ENTRY" "$([ "$PIN" = 1 ] && echo true || echo false)" "$(manifest_json | python3 -I -c 'import json,sys;print(json.dumps(sys.stdin.read()))')" > "$work/fin.json"
-    api_call "$work/fin.json" > "$work/fin.out"
+    api_try "$work/fin.json" > "$work/fin.out" || return 1
     python3 -I -c 'import json,sys;r=json.load(open(sys.argv[1]));print("api: finalized build %s (%s)" % (r.get("build","?"), r.get("status","?")))' "$work/fin.out"
 }
 
