@@ -2,7 +2,7 @@
 # Shipped default; an operator replaces it with cfg/content/addons.yml (see docs/content-lists.md).
 entries:
   - repo: fc-weapons
-    pin: v1.4.96
+    pin: v1.4.97
   - repo: gs-2d
     pin: v0.1.11
   - repo: gs-achievements
@@ -14,7 +14,7 @@ entries:
   - repo: gs-auth
     pin: v0.1.19
   - repo: gs-bot
-    pin: v0.1.50
+    pin: v0.1.51
   - repo: gs-bot-record
     pin: v0.1.7
   - repo: gs-browser

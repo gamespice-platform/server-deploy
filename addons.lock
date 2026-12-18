@@ -1,12 +1,12 @@
 # The addon commits servers install and the client shell is exported from.
 # Written by tools/addons-lock.sh write; read by setup.sh. repo<TAB>ref.
-fc-weapons	v1.4.96
+fc-weapons	v1.4.97
 gs-2d	v0.1.11
 gs-achievements	v0.1.17
 gs-animation	v0.2.3
 gs-audio	v0.1.26
 gs-auth	v0.1.19
-gs-bot	v0.1.50
+gs-bot	v0.1.51
 gs-bot-record	v0.1.7
 gs-browser	v0.1.13
 gs-camera	v0.2.2
