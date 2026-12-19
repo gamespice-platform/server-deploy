@@ -84,7 +84,8 @@ if [ "$prod" = 1 ]; then
             --jq "$RUNS_JQ" 2>&1) \
             || { refuse "could not read this repository's CI for ${sha:0:12}: $(printf '%s' "$runs" | head -c 200)"; runs=; }
         if [ -n "$runs" ]; then
-            ci=$(grep -E '(^|/)ci\.yml ' <<<"$runs" | head -1 | cut -d' ' -f2)
+            # A cancelled run (a push run superseded by a same-sha dispatch, concurrency group) is no verdict: judge the newest run that finished or is running.
+            ci=$(grep -E '(^|/)ci\.yml ' <<<"$runs" | grep -v ' completed:cancelled$' | head -1 | cut -d' ' -f2)
             rel=$(grep -E '(^|/)release\.yml ' <<<"$runs" | head -1 | cut -d' ' -f2)
             [ "$ci" = completed:success ] || refuse "repo CI (ci.yml) for ${sha:0:12} is not green (${ci:-no run}): push it to main and let it finish"
             case "${rel:-completed:success}" in completed:success) ;; *) refuse "Release (release.yml) for ${sha:0:12} is $rel" ;; esac

@@ -84,6 +84,11 @@ out="$(pgate GH_RUNS="")"; rc=$?
 out="$(pgate GH_RUNS=".github/workflows/ci.yml completed:success
 .github/workflows/release.yml completed:failure")"; rc=$?
 [ "$rc" != 0 ] && grep -q "Release (release.yml)" <<<"$out" && ok "prod: red Release is refused" || bad "red Release passed: $out"
+out="$(pgate GH_RUNS=".github/workflows/ci.yml completed:cancelled
+.github/workflows/ci.yml completed:success")"; rc=$?
+[ "$rc" = 0 ] && ok "prod: a cancelled push run beside a green dispatch run is not a verdict" || bad "cancelled+green CI refused: $out"
+out="$(pgate GH_RUNS=".github/workflows/ci.yml completed:cancelled")"; rc=$?
+[ "$rc" != 0 ] && grep -q "repo CI (ci.yml)" <<<"$out" && ok "prod: only a cancelled CI run is still refused" || bad "cancelled-only CI passed: $out"
 out="$(pgate GH_CLOUD=completed:failure)"; rc=$?
 [ "$rc" != 0 ] && grep -q "gs-cloud CI on main is not green" <<<"$out" && ok "prod: red gs-cloud CI is refused" || bad "red gs-cloud passed: $out"
 # the gate inside a tag's own Release run must not count that run as an unfinished Release
