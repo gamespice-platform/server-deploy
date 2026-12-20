@@ -1,4 +1,4 @@
 # The fingerprint of the tree the shell in web/shell-build was exported from.
 # Written by tools/shell-inputs.sh when the build is pinned; do not edit.
-lock	e3b72de27bf82f560277c1cb5065a57ac3e6b1c7832358bf69785da51f9549d9
-inputs	cffb182b4ca6eb08bf90494d3ef7c76ab9ac5adf89c032d4d5a05c896218641c
+lock	f6091e87db3796a58e238409895391eb132398853e913f9673cdb2af1eb8509d
+inputs	fda26a84bbb86cc48fbc55fa216cf485a6ba45fd8abe1f22b81ac415f563d60c
