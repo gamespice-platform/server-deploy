@@ -21,7 +21,7 @@ gs-entity	v0.1.12
 gs-flashlight	v0.1.7
 gs-friends	v0.1.9
 gs-fx	v0.3.19
-gs-game	v0.1.78
+gs-game	v0.1.79
 gs-input	v0.2.1
 gs-inventory	v0.1.9
 gs-leaderboard	v0.3.7
@@ -32,7 +32,7 @@ gs-log	v0.1.11
 gs-map	v0.1.119
 gs-match	v0.1.11
 gs-matchmaking	v0.1.12
-gs-menu	v0.1.39
+gs-menu	v0.1.40
 gs-mobile	v0.1.3
 gs-moderation	v0.1.9
 gs-net	v0.1.51

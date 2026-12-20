@@ -44,7 +44,7 @@ entries:
   - repo: gs-fx
     pin: v0.3.19
   - repo: gs-game
-    pin: v0.1.78
+    pin: v0.1.79
   - repo: gs-input
     pin: v0.2.1
   - repo: gs-inventory
@@ -66,7 +66,7 @@ entries:
   - repo: gs-matchmaking
     pin: v0.1.12
   - repo: gs-menu
-    pin: v0.1.39
+    pin: v0.1.40
   - repo: gs-mobile
     pin: v0.1.3
   - repo: gs-moderation
