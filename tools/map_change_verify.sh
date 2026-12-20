@@ -41,7 +41,7 @@ send() {
 import json,os,sys,urllib.request
 r=urllib.request.Request(os.environ["PTERO_PANEL"]+"/api/client/servers/"+sys.argv[1]+"/command",
     data=json.dumps({"command":sys.argv[2]}).encode(),method="POST",
-    headers={"Authorization":"Bearer "+os.environ["PTERO_KEY"],"Accept":"application/json","Content-Type":"application/json"})
+    headers={"Authorization":"Bearer "+os.environ["PTERO_KEY"],"User-Agent":"map_change_verify/1","Accept":"application/json","Content-Type":"application/json"})
 urllib.request.urlopen(r).read()' "$ID" "$*" >/dev/null
     wait $p
 }
