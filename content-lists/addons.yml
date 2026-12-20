@@ -28,7 +28,7 @@ entries:
   - repo: gs-combat
     pin: v0.1.29
   - repo: gs-console
-    pin: v0.1.14
+    pin: v0.1.15
   - repo: gs-core
     pin: v0.1.79
   - repo: gs-economy
