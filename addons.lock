@@ -10,7 +10,7 @@ gs-bot	v0.1.52
 gs-bot-record	v0.1.7
 gs-browser	v0.1.13
 gs-camera	v0.2.2
-gs-chat	v0.1.10
+gs-chat	v0.1.11
 gs-cloud	v0.1.80
 gs-combat	v0.1.29
 gs-console	v0.1.16
@@ -21,7 +21,7 @@ gs-entity	v0.1.12
 gs-flashlight	v0.1.7
 gs-friends	v0.1.9
 gs-fx	v0.3.19
-gs-game	v0.1.79
+gs-game	v0.1.80
 gs-input	v0.2.1
 gs-inventory	v0.1.9
 gs-leaderboard	v0.3.7
@@ -67,7 +67,7 @@ gs-stats	v0.1.25
 gs-team	v0.1.13
 gs-timer	v0.1.17
 gs-trail	v0.1.8
-gs-ui	v0.3.9
+gs-ui	v0.3.10
 gs-user	v0.1.9
 gs-user-avatar	v0.1.14
 gs-vehicle	v0.1.13

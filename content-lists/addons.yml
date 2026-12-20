@@ -22,7 +22,7 @@ entries:
   - repo: gs-camera
     pin: v0.2.2
   - repo: gs-chat
-    pin: v0.1.10
+    pin: v0.1.11
   - repo: gs-cloud
     pin: v0.1.80
   - repo: gs-combat
@@ -44,7 +44,7 @@ entries:
   - repo: gs-fx
     pin: v0.3.19
   - repo: gs-game
-    pin: v0.1.79
+    pin: v0.1.80
   - repo: gs-input
     pin: v0.2.1
   - repo: gs-inventory
@@ -136,7 +136,7 @@ entries:
   - repo: gs-timer
     pin: v0.1.17
   - repo: gs-ui
-    pin: v0.3.9
+    pin: v0.3.10
   - repo: gs-user
     pin: v0.1.9
   - repo: gs-user-avatar
