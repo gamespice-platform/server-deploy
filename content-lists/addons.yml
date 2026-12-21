@@ -136,7 +136,7 @@ entries:
   - repo: gs-timer
     pin: v0.1.17
   - repo: gs-ui
-    pin: v0.3.10
+    pin: v0.3.11
   - repo: gs-user
     pin: v0.1.9
   - repo: gs-user-avatar
