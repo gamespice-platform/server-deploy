@@ -11,6 +11,7 @@
 //   --games FILE           default tools/release_games.txt            --only a,b           subset (repo or owner/repo)
 // Exit: 0 all games pass, 1 a game failed (named), 2 setup.
 import { serveShell } from './local_shell_server.mjs';
+import { focusPage } from './solo_wait.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -112,11 +113,13 @@ async function launch(ctx, game) {
   }
 
   async function watch() {
+  await focusPage(page); // a background tab is refused pointer lock, which a player's front tab is not (solo_wait.mjs)
   await page.goto(`http://localhost:${port}/`, { timeout: 60000 }).catch(e => log(`[pageerror] goto: ${e.message}`));
   const deadline = Date.now() + secs * 1000;
   let ready = false, size = null, lastNote = Date.now();
   while (Date.now() < deadline && !crashed) {
     await page.waitForTimeout(1500);
+    await focusPage(page);
     if (/This did not load|Could not start|could not be downloaded/.test(text())) break;
     const frame = page.frames().find(f => f !== page.mainFrame());
     // Bounded: an evaluate in a frame that is mid-navigation or busy loading never returns, and one hung poll hung the whole run.
