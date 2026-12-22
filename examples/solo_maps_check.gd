@@ -2,7 +2,7 @@ extends Node
 
 ## The player's answer about a solo game's map packs (TmcSolo.maps_answer / maps_plan) and TmcSoloMaps' pure parts.
 
-const CHECKS := 32
+const CHECKS := 34
 
 var _passed := 0
 var _failed := 0
@@ -87,6 +87,9 @@ func _test_on_demand() -> void:
 	_check(rows.size() == 2 and rows[1]["name"] == "gm_fork", "an unnamed map reads as its id")
 	_check(rows.size() == 2 and rows[0]["pack"] == "gamemann/playlot-maps" and rows[0]["key"] == "gamemann/pgc_fork", "with the bulk pack and its one-map pack")
 	_check(TmcSolo.provided_maps({}, "gamemann/x").is_empty(), "a pack with no provides lists nothing")
+	_check(TmcSolo.pack_provides_map(provides, "gm_fork") and TmcSolo.pack_provides_map(provides, "pgc_fork"), "a start map with no pack of its own is found in the bulk pack")
+	_check(not TmcSolo.pack_provides_map(provides, "gm_other") and not TmcSolo.pack_provides_map(provides, "chair") and not TmcSolo.pack_provides_map({}, "gm_fork"),
+		"a map the bulk pack does not list, another kind or no provides is not")
 
 	_check(TmcSolo.maps_plan("", true, false, true) == "none", "a game that downloads maps when picked does not ask to download them all")
 	_check(TmcSolo.maps_plan(TmcSolo.ANSWER_YES, true, false, true) == "mount", "a yes still downloads them all")

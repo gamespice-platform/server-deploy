@@ -34,6 +34,14 @@ A player signed into the desktop app should join as themselves, which a TICKET s
 - **Nothing publishes it**: the command ends with `adb install -r build/android/tmc.apk` (or Xcode and TestFlight for an IPA) instead of a publish command.
 - **Verified 2026-11-17** on a Linux build box with Godot 4.7.2 and Temurin 17: the export installed the pinned SDK, made the debug keystore and wrote a 76 MB APK (`net.dotgames.tmc`, sdk 24, target 36, native-code `arm64-v8a`, signed). It carries `assets/addons.lock` and no non-dot addon, `host/` or `maps/imported/`. `--platform ios` refused with exit 3. Not yet installed on a phone, and iOS has not been run on a Mac.
 
+## The macOS archive and the upload cap
+
+Cloudflare answers 413 to a request body over 104857600 bytes (100 MiB, measured 2026-12-22), and the site's build API takes one PUT per archive, with no parts. The universal engine alone is about 56 MB of it, so macOS is the platform that reaches the cap: every build from 12-01 to 12-22 was refused behind a warning.
+
+- **`tools/publish-native-shell.sh` refuses an archive over the cap**, publishes the other platforms and ends red. `SHELL_UPLOAD_CAP` changes the number if the host's does. `export-native` warns at the build.
+- **The macOS preset exports scripts as tokens (`script_export_mode=1`), not zstd-compressed tokens.** The archive is bzip2, which packs plain tokens smaller than files already compressed one by one. Same bytecode, same checks. An `export_presets.cfg` made before 2026-12-22 keeps `2`: change it there.
+- **What the desktop pck ships is not the place to save**: `tools/shell_pck_check.sh` requires its surfaces and ambience.
+
 ## Two engine facts, set in `project.godot`
 
 - **A universal or arm64 macOS export is refused while `textures/vram_compression/import_etc2_astc` is off.** This project has no VRAM-compressed textures, so turning it on reimports nothing; the alternative was an x86_64-only build under a `MACOS_UNIVERSAL` column.

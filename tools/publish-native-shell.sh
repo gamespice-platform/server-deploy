@@ -48,6 +48,10 @@ rows=(
 # uploaded, then "The archive is not in storage"). begin tells the site to re-issue the PUT only
 # when it still misses the object; finalize is idempotent. A 409 that survives every pass fails.
 TRIES=${SHELL_FINALIZE_TRIES:-4}; DELAY=${SHELL_FINALIZE_DELAY:-20}
+# Cloudflare, in front of the storage host, answers 413 to a request body over 100 MiB (measured 2026-12-22: 104857600 passes,
+# one byte more does not) and the API has no upload in parts. An archive over it is not sent. macOS is the last row, so the
+# other two are out by then; the run still ends red, or a missing macOS build looks published (it did, 12-01 to 12-22).
+CAP=${SHELL_UPLOAD_CAP:-104857600}; failed=0
 codef=$(mktemp)
 post() { # JSON body -> response body on stdout; fails on a non-2xx ($codef holds which)
     local code
@@ -56,8 +60,8 @@ post() { # JSON body -> response body on stdout; fails on a non-2xx ($codef hold
     echo "$code" > "$codef"   # post runs in a $(...) subshell, so the code travels by file
     case "$code" in 2??) cat "$resp" ;; *) echo "HTTP $code: $(cat "$resp" 2>/dev/null)" >&2; return 1 ;; esac
 }
-# One begin -> PUT -> finalize cycle. Returns 0 done, 1 finalize answered 409 or 503 (retry; 503 = storage did not answer), 2 skip
-# (macOS upload failed); any other failure exits.
+# One begin -> PUT -> finalize cycle. Returns 0 done, 1 finalize answered 409 or 503 (retry; 503 = storage did not answer), 2 the
+# upload failed; any other failure exits.
 cycle() { # platform file base
     local platform=$1 file=$2 base=$3 begun url hh line fin
     begun=$(post "$(jq -c '.action="begin"' <<<"$base")") || exit 1
@@ -66,11 +70,7 @@ cycle() { # platform file base
         hh=()
         while IFS= read -r line; do hh+=(-H "$line"); done < <(jq -r '.put.headers|to_entries[]|"\(.key): \(.value)"' <<<"$begun")
         # --retry covers a dropped connection or a 5xx while the node is busy; the PUT of an immutable key is idempotent.
-        curl -sS -f --retry 3 --retry-delay 5 --retry-all-errors --max-time 1800 -X PUT "${hh[@]}" --upload-file "$file" -o /dev/null "$url" || {
-            # Cloudflare caps one upload near 100 MB and the macOS zip is bigger; the other platforms are already out.
-            [ "$platform" = MACOS_UNIVERSAL ] && { echo "::warning::macOS upload failed (size cap?); linux and windows were published" >&2; return 2; }
-            exit 1
-        }
+        curl -sS -f --retry 3 --retry-delay 5 --retry-all-errors --max-time 1800 -X PUT "${hh[@]}" --upload-file "$file" -o /dev/null "$url" || return 2
     else
         echo "  already in storage, skipping the upload"
     fi
@@ -80,7 +80,12 @@ cycle() { # platform file base
 for row in "${rows[@]}"; do
     IFS='|' read -r platform file entry <<<"$row"
     [ -f "$file" ] || { echo "missing $file" >&2; exit 1; }
-    size=$(stat -c %s "$file"); sha=$(sha256sum "$file" | cut -d' ' -f1)
+    size=$(stat -c %s "$file")
+    if [ "$size" -gt "$CAP" ]; then
+        echo "::error::$platform not published: $(basename "$file") is $size bytes, $((size - CAP)) over the $CAP one upload may carry" >&2
+        failed=1; continue
+    fi
+    sha=$(sha256sum "$file" | cut -d' ' -f1)
     base=$(jq -n --arg app "$APP" --arg p "$platform" --arg v "$VERSION" --arg e "$entry" \
         --arg n "$NOTES" --arg a "$ARGS" --arg name "$(basename "$file")" --argjson size "$size" --arg sha "$sha" \
         '{app:$app,platform:$p,version:$v,format:"ZIP",entry:$e,args:($a|split(",")),minClientVersion:null,
@@ -89,9 +94,11 @@ for row in "${rows[@]}"; do
     n=1
     while :; do
         rc=0; cycle "$platform" "$file" "$base" || rc=$?
+        [ "$rc" = 2 ] && { echo "::error::$platform not published: the upload of $(basename "$file") failed" >&2; failed=1; }
         [ "$rc" != 1 ] && break
         [ "$n" -lt "$TRIES" ] || { echo "native build API still answers 409 after $TRIES passes" >&2; exit 1; }
         echo "  finalize found the archive missing from storage; pass $n of $TRIES, begin again in $((DELAY * n)) s"
         sleep $((DELAY * n)); n=$((n + 1))
     done
 done
+exit "$failed"

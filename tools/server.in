@@ -2091,8 +2091,8 @@ do_export_native() {
         [ "$target" = "macos" ] || check_shell_gs_only "$PROJECT/$outdir/$binary"
 
         if [ "$target" = "macos" ]; then
-            # Godot's zip is deflate; the site's upload path caps one request near 100 MB and the universal binary plus the
-            # pack made 107 MB. bzip2 inside the same .zip is smaller and the app's unzip (zip crate: deflate, bzip2) reads
+            # Godot's zip is deflate; Cloudflare refuses a request body over 100 MiB and the universal binary plus the
+            # pack made more. bzip2 inside the same .zip is smaller and the app's unzip (zip crate: deflate, bzip2) reads
             # it; kept only when it is actually smaller. 2026-11-23: the cap still refused the 103 MiB deflate zip.
             if ! python3 - "$PROJECT/$outdir/$binary" "$PROJECT/$archive" <<'MACOS_BZ2_PY'
 import os, shutil, sys, zipfile
@@ -2117,6 +2117,11 @@ MACOS_BZ2_PY
                 warn "could not repack the macOS zip with bzip2; shipping Godot's deflate zip"
                 cp "$PROJECT/$outdir/$binary" "$PROJECT/$archive"
             fi
+            # Said at the build, not first at the upload; tools/publish-native-shell.sh is what refuses.
+            local mac_size
+            mac_size="$(wc -c < "$PROJECT/$archive")"
+            [ "$mac_size" -le 104857600 ] \
+                || warn "$archive is $mac_size bytes: over the 104857600 one upload may carry, so it cannot be published"
         else
             zip_dir "$PROJECT/$outdir" "$PROJECT/$archive"
         fi

@@ -453,7 +453,7 @@ func _solo_slice_keys(content_id: String, wanted: String, desc: Dictionary) -> A
 	return slice_keys
 
 
-## What the solo start fetches of the game's map packs before the game is shown: nothing, unless the player asked for a start map (`?map=`, `--solo-map`) that has a pack of its own, and then only that one-map pack, so the link opens on the map it names. The rest is [TmcSoloMaps]' job once the game is up, so the loading screen never waits for the bulk packs. One that will not fetch is a map nobody can change to, not a game that will not start.
+## What the solo start fetches of the game's map packs before the game is shown: nothing, unless the player asked for a start map (`?map=`, `--solo-map`) that a map pack has, and then only its one-map pack, or the bulk pack when it has none, so the link opens on the map it names. The rest is [TmcSoloMaps]' job once the game is up, so the loading screen never waits for the bulk packs. One that will not fetch is a map nobody can change to, not a game that will not start.
 func _add_solo_map_packs(session: TmcSoloSession, content_id: String) -> void:
 	for key in await shell._solo_packs._solo_start_map_packs(content_id):
 		var maps = await shell._solo_packs._ensure_solo_pack(key, true, TmcSolo.map_groups(GSPlatform.is_web(), shell._solo_map))

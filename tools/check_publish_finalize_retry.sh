@@ -70,4 +70,21 @@ echo 1 > "$T/fin409"; : > "$T/puts"
 out=$(FAKE_CODE=503 nrun) || true
 [ "$(echo "$out" | command grep -c 'published u')" = 3 ] && ok "native: a 503 is retried too" || bad "native 503: $out"
 
+# An archive over the upload cap is never sent, the ones under it still go out, and the run is red.
+echo 0 > "$T/fin409"; : > "$T/puts"; head -c 200 /dev/zero > "$T/nb/tmc-macos.zip"; rc=0
+out=$(SHELL_UPLOAD_CAP=199 nrun) || rc=$?
+[ "$rc" != 0 ] && [ "$(echo "$out" | command grep -c 'published u')" = 2 ] && [ "$(wc -l < "$T/puts")" = 2 ] \
+    && echo "$out" | command grep -q '::error::MACOS_UNIVERSAL not published: tmc-macos.zip is 200 bytes, 1 over the 199' \
+    && ok "native: an archive over the cap is refused, the others publish, the run fails" || bad "native over the cap (rc $rc): $out"
+: > "$T/puts"; rc=0
+out=$(SHELL_UPLOAD_CAP=200 nrun) || rc=$?
+[ "$rc" = 0 ] && [ "$(wc -l < "$T/puts")" = 3 ] && ok "native: one exactly at the cap is sent" || bad "native at the cap (rc $rc): $out"
+
+# A refused PUT (413) of the last archive fails the run too, after the other two.
+sed -i 's|^if \[ "$method" = PUT \].*|if [ "$method" = PUT ]; then echo put >> "$FAKE_DIR/puts"; [ "$(wc -l < "$FAKE_DIR/puts")" -lt 3 ]; exit; fi|' "$T/bin/curl"
+: > "$T/puts"; rc=0
+out=$(nrun) || rc=$?
+[ "$rc" != 0 ] && [ "$(echo "$out" | command grep -c 'published u')" = 2 ] && echo "$out" | command grep -q '::error::MACOS_UNIVERSAL not published: the upload' \
+    && ok "native: a refused macOS upload fails the run after the other two" || bad "native refused upload (rc $rc): $out"
+
 exit $((fail > 0))

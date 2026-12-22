@@ -27,18 +27,32 @@ func _resolve_solo_key(key: String) -> GSResult:
 	return latest
 
 
-## The map packs a launch fetches before the game is shown: only the start map's one-map pack (see [method TmcSolo.per_map_key]), when a start map was asked for and has one. Empty otherwise; the bulk packs are [TmcSoloMaps]'.
+## The map packs a launch fetches before the game is shown, when a start map was asked for: its one-map pack (see [method TmcSolo.per_map_key]), else the bulk pack that lists it. Empty with no start map, or one no pack has; the rest is [TmcSoloMaps]'.
 func _solo_start_map_packs(content_id: String) -> PackedStringArray:
 	if shell._solo_map_packs_memo is PackedStringArray:
 		return shell._solo_map_packs_memo
 	var out := PackedStringArray()
 	for key in TmcSolo.map_packs(content_id):
 		var one := TmcSolo.per_map_key(key, shell._solo_map)
-		if one != "" and (await _resolve_solo_key(one)).ok:
+		if one == "":
+			continue
+		if (await _resolve_solo_key(one)).ok:
 			GSLog.info(shell.CHANNEL, "fetching only the start map's pack", {"map": shell._solo_map, "pack": one, "instead_of": key})
 			out.append(one)
+		elif await _bulk_pack_has_map(key, shell._solo_map):
+			GSLog.info(shell.CHANNEL, "the start map has no pack of its own; fetching the full map pack", {"map": shell._solo_map, "pack": key})
+			out.append(key)
 	shell._solo_map_packs_memo = out
 	return out
+
+
+## Whether the map pack [param key] lists [param map], read from its manifest: no pack is downloaded to find out.
+func _bulk_pack_has_map(key: String, map: String) -> bool:
+	var latest: GSResult = await _resolve_solo_key(key)
+	if not latest.ok:
+		return false
+	var resolved: GSResult = await shell._cloud.resolve_manifest(StringName(str(latest.value["id"])), str(latest.value["version"]))
+	return resolved.ok and TmcSolo.pack_provides_map((resolved.value as GSCloudManifest).provides, map)
 
 
 ## The Workshop sync for a solo launch, before its overlay is decided: a game whose `provides.json` states `accepts` has its subscribed packs planned and registered with the launch job (mounted after [method _prefetch_solo] downloads them, by [method GSCloudWorkshop.mount_pending]). The value is the summary's `addons` (gs-cloud 28), the subscribed addon packs for [method _solo_overlay]; empty for any other game.

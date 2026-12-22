@@ -491,3 +491,8 @@ static func provided_maps(provides: Dictionary, pack_key: String) -> Array:
 			"key": per_map_key(pack_key, id),
 		})
 	return out
+
+
+## Whether the map pack whose `provides.json` is [param provides] lists [param map]: what lets a start map with no one-map pack come from its bulk pack.
+static func pack_provides_map(provides: Dictionary, map: String) -> bool:
+	return provided_maps(provides, "").any(func(row: Dictionary) -> bool: return row["id"] == map)
