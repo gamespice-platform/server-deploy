@@ -286,9 +286,9 @@ usage() {
                         lists (reported as sv_web_build). Empty, the default, is
                         the site's newest compatible shell, with no restart needed.
     --addons-announce all|game
-                        Which addons joining clients are told to fetch: all (the
-                        default) is every installed game's; game is the current
-                        game's, and a game change announces the next one's.
+                        Which addons joining clients are told to fetch: game (the
+                        default) is the current game's, and a game change
+                        announces the next one's; all is every installed game's.
     --cache-bytes N     Ceiling on the content cache: bytes, or with K, M, G or T
                         (20G). 0, the default, is unlimited; a server mounts
                         every map it offers and never evicts a mounted one.

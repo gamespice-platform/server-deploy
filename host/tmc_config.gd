@@ -195,9 +195,9 @@ var initial_map: String = ""
 var games_allow: PackedStringArray = PackedStringArray()
 
 ## Which addons joining clients are told about: `addons_announce` in server.yml, `--addons-announce`, TMC_ADDONS_ANNOUNCE. One of [constant ADDONS_ANNOUNCE_MODES]; anything else refuses boot
-## ([method check_addons_announce]). `all`, the default and the old behaviour, announces every installed game's addons; `game` announces the framework's and the
-## current game's, and a game change announces the next game's before its content is sent (see `TmcHost._announce_change`). [url=docs/addon-packs.md]addon packs[/url]
-var addons_announce: String = ADDONS_ANNOUNCE_ALL
+## ([method check_addons_announce]). `game`, the default, announces the framework's and the current game's; `all` announces every installed game's (about 900 MB on a
+## server with every game); under `game` a game change announces the next game's before its content is sent (see `TmcHost._announce_change`). [url=docs/addon-packs.md]addon packs[/url]
+var addons_announce: String = ADDONS_ANNOUNCE_GAME
 
 ## The content cache's ceiling as written: `cache_bytes` in server.yml, `--cache-bytes`, TMC_CACHE_BYTES. Empty or 0 is unlimited, the server default; checked
 ## at boot by [method TmcCloudLimit.parse], which refuses anything that is not a byte count. A server mounts every map it offers and a mounted map's

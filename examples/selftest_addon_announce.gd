@@ -120,7 +120,7 @@ func _addon_announce_scope(out: Array) -> void:
 	_check(TmcAddonSet.added(next, told).is_empty() and TmcAddonSet.added(told, [{"dir": "gs_core", "version": "0.1.31"}]).size() == 1, "a narrower set adds nothing; a new version of a told addon does")
 	_check(TmcConfig.check_addons_announce("all").ok and TmcConfig.check_addons_announce("game").ok, "addons_announce takes all and game")
 	_check(not TmcConfig.check_addons_announce("gam").ok and not TmcConfig.check_addons_announce("").ok, "any other addons_announce refuses boot")
-	_check(TmcConfig.HOST_KEYS.has("addons_announce") and TmcConfig.new().addons_announce == TmcConfig.ADDONS_ANNOUNCE_ALL, "addons_announce is a server.yml host key, all by default")
+	_check(TmcConfig.HOST_KEYS.has("addons_announce") and TmcConfig.new().addons_announce == TmcConfig.ADDONS_ANNOUNCE_GAME, "addons_announce is a server.yml host key, the current game's by default")
 	_check(TmcAddonGroups.ANNOUNCE_KIND == &"tmc.addons", "the mid-session announce has its envelope kind")
 
 

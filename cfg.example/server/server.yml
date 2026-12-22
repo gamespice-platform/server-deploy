@@ -255,10 +255,10 @@ net_max_update_rate: 0
 #   - gamemann/gs-trail
 #   - gamemann/gs-radio
 
-# Which addons joining players are told to fetch: all (default, every installed game's) or game (the framework's
-# plus the current game's requires.json; a voted game's are announced when the vote passes). Anything else refuses
+# Which addons joining players are told to fetch: game (default: the framework's plus the current game's
+# requires.json; a voted game's are announced when the vote passes) or all (every installed game's). Anything else refuses
 # boot. --addons-announce or TMC_ADDONS_ANNOUNCE do the same. See docs/addon-packs.md.
-# addons_announce: all
+# addons_announce: game
 
 # Ceiling on the content cache (data/content_cache): bytes, or 20G / 512M. 0, the default, is unlimited. A server mounts
 # every map it offers and can never evict a mounted one, so a ceiling below their total fails maps with code=quota

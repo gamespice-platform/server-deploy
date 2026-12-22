@@ -66,7 +66,7 @@ The ballot, countdown and result reach chat through `announce_fn`, and also go o
 
 ## A voted game's addons arrive when the vote passes
 
-With `addons_announce: game` a joining player fetches only the current game's addons. When a vote picks a game that needs others, the host announces them to every client before the change reaches it, and each shell fetches them and rejoins into the new game ([addon-packs.md](addon-packs.md#only-the-current-games-addons)). With the default `all` every installed game's addons are fetched at join and nothing happens at the vote.
+With `addons_announce: game`, the default, a joining player fetches only the current game's addons. When a vote picks a game that needs others, the host announces them to every client before the change reaches it, and each shell fetches them and rejoins into the new game ([addon-packs.md](addon-packs.md#only-the-current-games-addons)). With `all` every installed game's addons are fetched at join and nothing happens at the vote.
 
 ## Template changes do not reach existing deployments
 
