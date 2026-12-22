@@ -14,7 +14,7 @@ entries:
   - repo: gs-auth
     pin: v0.1.19
   - repo: gs-bot
-    pin: v0.1.52
+    pin: v0.1.53
   - repo: gs-bot-record
     pin: v0.1.7
   - repo: gs-browser
@@ -26,11 +26,11 @@ entries:
   - repo: gs-cloud
     pin: v0.1.80
   - repo: gs-combat
-    pin: v0.1.30
+    pin: v0.1.31
   - repo: gs-console
     pin: v0.1.16
   - repo: gs-core
-    pin: v0.1.79
+    pin: v0.1.80
   - repo: gs-economy
     pin: v0.1.9
   - repo: gs-effects
@@ -44,7 +44,7 @@ entries:
   - repo: gs-fx
     pin: v0.3.19
   - repo: gs-game
-    pin: v0.1.87
+    pin: v0.1.88
   - repo: gs-input
     pin: v0.2.1
   - repo: gs-inventory
@@ -54,7 +54,7 @@ entries:
   - repo: gs-lighting
     pin: v0.1.17
   - repo: gs-loadout
-    pin: v0.1.23
+    pin: v0.1.24
   - repo: gs-locale
     pin: v0.1.9
   - repo: gs-log
@@ -134,7 +134,7 @@ entries:
   - repo: gs-team
     pin: v0.1.13
   - repo: gs-timer
-    pin: v0.1.19
+    pin: v0.1.20
   - repo: gs-ui
     pin: v0.3.13
   - repo: gs-user
@@ -148,7 +148,7 @@ entries:
   - repo: gs-vote
     pin: v0.1.20
   - repo: gs-weapon
-    pin: v0.1.82
+    pin: v0.1.83
   - repo: gs-weather
     pin: v0.1.6
   - repo: gs-workbench
