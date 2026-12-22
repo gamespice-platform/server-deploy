@@ -1,12 +1,15 @@
 # Trails: an image ribbon that follows a player. Players buy them with points on the site or in the game's
 # Trails menu page; this server checks every wear request against what the site says the player owns.
 #
-# Needs the gs-trail addon: add `- repo: gs-trail` to cfg/content/addons.yml, run setup, restart.
-# Off until trail_enabled is true.
-trail_enabled: false
+# On whenever the gs-trail addon is installed (the shipped cfg/content/addons.yml lists it). The site's trail
+# catalog is read at start, so every trail sold there can be worn here with nothing to publish on this server.
+trail_enabled: true
 
-# The published trail pack players download before joining, as <id>@<version> (gs-cloud). Empty: no pack,
-# so only trails already in this build are drawn.
+# Seconds between reads of that catalog; 0 reads it at start and when a player asks for an unknown trail.
+trail_catalog_refresh: 300.0
+
+# The published trail pack players download before joining, as <id>@<version> (gs-cloud). Only for
+# trails kept in trail_store_dir: the site's own trails need no pack. Empty: no pack.
 trail_pack: ""
 
 # The pack's source directory (trails.json and the images). Empty means data/trails/.
@@ -14,7 +17,7 @@ trail_store_dir: ""
 
 # The site that sells trails. Empty means the site this server is enrolled with, using that credential
 # (data/listing.json). Naming another site needs trail_api_key_file: a FILE holding its server API key (one
-# line; never in the environment or on the command line). With no site, only free and group trails can be worn.
+# line; never in the environment or on the command line). With no site, only free and group trails of trail_store_dir can be worn.
 trail_site_url: ""
 trail_api_key_file: cfg/trail.key
 trail_entitlements_path: /api/integration/v1/trails/entitlements

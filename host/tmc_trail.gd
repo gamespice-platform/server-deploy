@@ -1,7 +1,7 @@
 class_name TmcTrail
 extends Node
 
-## GameSpice Trail on the server, when the addon is linked and `trail.yml` turns it on: who wears what, checked against the site's purchases, carried on a GameSpice Server envelope kind so no game's netcode changes. Never fatal.
+## GameSpice Trail on the server, when the addon is linked, unless `trail.yml` turns it off: the site's trail catalog, who wears what, checked against the site's purchases, carried on a GameSpice Server envelope kind so no game's netcode changes. Never fatal.
 ## The addon is reached through the global class list, as [TmcRadio] does, so this project parses without it.
 
 const CHANNEL := "tmc.trail"
@@ -13,7 +13,14 @@ const KEYS := {
 	"trail_enabled": TYPE_BOOL, "trail_pack": TYPE_STRING, "trail_store_dir": TYPE_STRING,
 	"trail_site_url": TYPE_STRING, "trail_api_key_file": TYPE_STRING,
 	"trail_entitlements_path": TYPE_STRING, "trail_equip_cooldown": TYPE_FLOAT,
+	"trail_catalog_refresh": TYPE_FLOAT,
 }
+## Seconds between reads of the site's catalog when trail.yml names none.
+const CATALOG_REFRESH := 300.0
+## An unknown trail id asks the site for its catalog again at most this often, whoever asks.
+const CATALOG_MIN_MS := 10000
+
+signal _catalog_read
 
 var registry: RefCounted = null
 var relay: RefCounted = null
@@ -26,6 +33,8 @@ var _cfg: Dictionary = {}
 var _sessions: Dictionary = {}
 ## peer id -> {ids: PackedStringArray, at: msec}
 var _owned: Dictionary = {}
+var _catalog_at := -CATALOG_MIN_MS
+var _reading := false
 
 
 static func script_named(class_name_: String) -> Script:
@@ -54,10 +63,10 @@ static func apply_config(config: TmcConfig, tree: Dictionary) -> GSResult:
 ## [param site] is the enrolled server's site credential, used when trail.yml names no site of its own; null without one.
 static func install(host: Node, p_server: GSServer, config: TmcConfig, data_dir: String, site: GSAuthConfig = null) -> TmcTrail:
 	var cfg: Dictionary = config.trail
-	if not TmcConfig._truthy(cfg.get("trail_enabled", false)):
+	if not TmcConfig._truthy(cfg.get("trail_enabled", true)):
 		return null
 	if not available():
-		GSLog.warn(CHANNEL, "trail_enabled is on but gs-trail is not in this build; add `- repo: gs-trail` to cfg/content/addons.yml and run setup", {})
+		GSLog.info(CHANNEL, "no trails: gs-trail is not in this build; add `- repo: gs-trail` to cfg/content/addons.yml and run setup", {})
 		return null
 	var node := TmcTrail.new()
 	node.name = "Trails"
@@ -125,6 +134,44 @@ func _make_backend(site: GSAuthConfig) -> void:
 	var path := str(_cfg.get("trail_entitlements_path", ""))
 	if not path.is_empty():
 		backend.entitlements_path = path
+	var every := float(_cfg.get("trail_catalog_refresh", CATALOG_REFRESH))
+	if every > 0.0:
+		var timer := Timer.new()
+		timer.name = "CatalogRefresh"
+		timer.wait_time = maxf(every, CATALOG_MIN_MS / 1000.0)
+		timer.autostart = true
+		timer.timeout.connect(_read_catalog)
+		add_child(timer)
+	_read_catalog.call_deferred()
+
+
+## Takes the site's catalog into [member registry], so every trail sold there can be worn here; the server holds no image, a client downloads the ones it sees. One read at a time: a second caller waits for the first.
+func _read_catalog() -> void:
+	if backend == null or not registry.has_method(&"set_catalog"):
+		return
+	if _reading:
+		await _catalog_read
+		return
+	_reading = true
+	_catalog_at = Time.get_ticks_msec()
+	var res: GSResult = await backend.server_catalog()
+	_reading = false
+	if res.ok:
+		var held: int = registry.set_catalog(res.value["trails"])
+		GSLog.debug(CHANNEL, "trail catalog read", {"trails": held})
+		for peer: int in relay.peers():
+			var _dropped: bool = relay.revalidate(peer)
+	else:
+		GSLog.warn(CHANNEL, "trail catalog unavailable", {"why": str(res.error)})
+	_catalog_read.emit()
+
+
+## Reads the catalog again when [param id] is not in it: a trail put on sale a moment ago.
+func _know(id: String) -> void:
+	if id.is_empty() or registry.get_def(id) != null:
+		return
+	if _reading or Time.get_ticks_msec() - _catalog_at >= CATALOG_MIN_MS:
+		await _read_catalog()
 
 
 func _advertise() -> GSResult:
@@ -147,6 +194,7 @@ func _wear_chosen(session: GSClientSession) -> void:
 	var peer := session.peer_id
 	await _refresh(peer, "")
 	var id := str((_owned.get(peer, {}) as Dictionary).get("equipped", ""))
+	await _know(id)
 	if id.is_empty() or _sessions.get(peer) != session or not String(relay.equip.worn(peer)).is_empty():
 		return
 	if relay.allows(peer, id):
@@ -176,8 +224,9 @@ static func player_key(session: GSClientSession) -> String:
 	return uid.trim_prefix("tmc:") if uid.begins_with("tmc:") else ""
 
 
-## Before a refusal: asks the site what [param peer] owns, at most every 2 s, so a trail bought a moment ago can be worn.
-func _refresh(peer: int, _id: String) -> void:
+## Before a refusal: asks the site for a trail this server does not know and what [param peer] owns, at most every 2 s, so a trail bought a moment ago can be worn.
+func _refresh(peer: int, id: String) -> void:
+	await _know(id)
 	var s: GSClientSession = _sessions.get(peer)
 	var player := player_key(s)
 	if backend == null or player.is_empty():

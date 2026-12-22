@@ -1,7 +1,7 @@
 class_name TmcTrailLink
 extends Node
 
-## The shell's half of GameSpice Trail: fetches the server's trail pack before the join, carries wear requests on the link's envelope, draws ribbons on figures and adds a Trails page to the game's menu.
+## The shell's half of GameSpice Trail: fetches the server's trail pack before the join, carries wear requests on the link's envelope, draws ribbons on figures (downloading a catalog trail's image the first time it is seen) and adds a Trails page to the game's menu.
 ## Every GameSpice Trail and GameSpice Game class is reached by name, so a shell built without GameSpice Trail parses and simply has no trails.
 
 const CHANNEL := "tmc.trail"
@@ -51,6 +51,11 @@ func _ready() -> void:
 	if avatars != null and _has_static(avatars, &"figure_of"):
 		_figure_fn = Callable(avatars, &"figure_of")
 	client.node_for = func(actor: int) -> Node: return _figure_fn.call(actor) if _figure_fn.is_valid() else null
+	if &"image_fn" in client:
+		var http := GSHttp.new()
+		http.name = "TrailImages"
+		add_child(http)
+		client.image_fn = func(url: String, max_bytes: int) -> GSResult: return await http.get_bytes(url, {}, max_bytes)
 	client.changed.connect(func(_actor: int, _id: String) -> void:
 		var screen: Object = _screen.get_ref() if _screen != null else null
 		if screen != null:
