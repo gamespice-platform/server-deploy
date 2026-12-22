@@ -10,11 +10,11 @@ entries:
   - repo: gs-animation
     pin: v0.2.3
   - repo: gs-audio
-    pin: v0.1.26
+    pin: v0.1.28
   - repo: gs-auth
     pin: v0.1.19
   - repo: gs-bot
-    pin: v0.1.53
+    pin: v0.1.54
   - repo: gs-bot-record
     pin: v0.1.7
   - repo: gs-browser
@@ -72,7 +72,7 @@ entries:
   - repo: gs-moderation
     pin: v0.1.9
   - repo: gs-net
-    pin: v0.1.51
+    pin: v0.1.52
   - repo: gs-npc
     pin: v0.1.32
   - repo: gs-npc-ai
