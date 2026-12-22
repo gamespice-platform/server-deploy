@@ -2188,7 +2188,8 @@ apply_physics_thread() {
     eng="$(cfg_value "$(abs "$CONFIG_DIR")/server/server.yml" sv_physics_engine)"
     [ -n "$eng" ] || eng="$(cfg_value "$(abs "$CONFIG_DIR")/server.yml" sv_physics_engine)"
     [ -n "$eng" ] || eng="${TMC_PHYSICS_ENGINE:-godot}"
-    case "$eng" in jolt|Jolt|JoltPhysics3D) eng=JoltPhysics3D ;; godot|default|GodotPhysics3D|"") eng="" ;; *) warn "sv_physics_engine '$eng' unknown (godot or jolt); using godot"; eng="" ;; esac
+    # The setting is the server's registered name, with a space; Godot takes an unknown one for the default without a word.
+    case "$eng" in jolt|Jolt|JoltPhysics|JoltPhysics3D|"Jolt Physics") eng="Jolt Physics" ;; godot|default|GodotPhysics3D|"") eng="" ;; *) warn "sv_physics_engine '$eng' unknown (godot or jolt); using godot"; eng="" ;; esac
     if [ -e "$f" ] && ! head -1 "$f" | grep -q "TMC_PHYSICS_THREAD"; then
         { [ "$want" = 1 ] || [ -n "$eng" ]; } && warn "sv_physics_thread/sv_physics_engine are set but $f is not ours; edit it by hand (physics/3d/run_on_separate_thread, physics/3d/physics_engine)"
         return 0

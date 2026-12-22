@@ -245,8 +245,8 @@ net_max_update_rate: 0
 # sv_physics_thread: 0
 
 # Physics engine: godot (default) or jolt. Read by ./server, which writes override.cfg before the engine
-# starts (the engine reads physics/3d/physics_engine once). Jolt passed the gs-player-controller, gs-physics,
-# gs-combat, game-fatal-contact and game-zombie-zone suites; see docs/operator-config.md. TMC_PHYSICS_ENGINE=jolt does the same.
+# starts (the engine reads physics/3d/physics_engine once). Test your game under jolt before using it live;
+# see docs/operator-config.md. TMC_PHYSICS_ENGINE=jolt does the same.
 # sv_physics_engine: godot
 
 # Addons to install and announce, by id: owner/repo or owner/repo@version (no version = addons.lock's).

@@ -24,9 +24,13 @@ rm "$T/cfg/server/server.yml"; echo "[mine]" > "$T/override.cfg"
 TMC_PHYSICS_THREAD=1 run;             chk "an operator's own override.cfg is left alone" '[ "$(cat "$T/override.cfg")" = "[mine]" ]'
 rm -f "$T/override.cfg"
 echo "sv_physics_engine: jolt" > "$T/cfg/server/server.yml"
-run;                                  chk "engine jolt: engine written, no thread line" 'grep -q "^3d/physics_engine=\"JoltPhysics3D\"" "$T/override.cfg" && ! grep -q run_on_separate "$T/override.cfg"'
+run;                                  chk "engine jolt: engine written, no thread line" 'grep -q "^3d/physics_engine=\"Jolt Physics\"" "$T/override.cfg" && ! grep -q run_on_separate "$T/override.cfg"'
 printf 'sv_physics_engine: jolt\nsv_physics_thread: 1\n' > "$T/cfg/server/server.yml"
-run;                                  chk "engine and thread together" 'grep -q JoltPhysics3D "$T/override.cfg" && grep -q "^3d/run_on_separate_thread=true" "$T/override.cfg"'
+run;                                  chk "engine and thread together" 'grep -q "Jolt Physics" "$T/override.cfg" && grep -q "^3d/run_on_separate_thread=true" "$T/override.cfg"'
+for v in '"Jolt Physics"' JoltPhysics3D; do
+  rm -f "$T/override.cfg"; echo "sv_physics_engine: $v" > "$T/cfg/server/server.yml"
+  run;                                chk "engine $v: written under the name Godot registers" 'grep -q "^3d/physics_engine=\"Jolt Physics\"" "$T/override.cfg"'
+done
 echo "sv_physics_engine: godot" > "$T/cfg/server/server.yml"
 run;                                  chk "engine godot: our file removed" '[ ! -e "$T/override.cfg" ]'
 rm "$T/cfg/server/server.yml"
