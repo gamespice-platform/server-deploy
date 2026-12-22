@@ -137,7 +137,7 @@ func _look() -> bool:
 		print("  worn here: %s" % str(_trail_link.client.worn))
 		for actor: int in _trail_link.client.worn:
 			var f := GSGameClientAvatars.figure_of(actor)
-			var e: Node = GSTrailClient.emitter_of(f) if f != null else null
+			var e: Node = _emitter_of(f) if f != null else null
 			print("  %d figure %s, %s" % [actor, f, e.describe() if e != null and e.has_method("describe") else e])
 		var game: Object = GSRegistry.get_service(GSGameClientAvatars.SERVICE)
 		var actions: GSGameAvatarActionClient = game.get("avatar_actions") if is_instance_valid(game) else null
@@ -157,10 +157,16 @@ func _wearer(me: int, own: bool) -> int:
 		if (actor == me) != own:
 			continue
 		var figure := GSGameClientAvatars.figure_of(actor)
-		var emitter := GSTrailClient.emitter_of(figure) if figure != null else null
+		var emitter := _emitter_of(figure) if figure != null else null
 		if emitter != null and emitter.point_count() >= POINTS:
 			return actor
 	return 0
+
+
+## The ribbon on a figure, or null. Read from the meta so this runs on the gs-trail that addons.lock pins.
+func _emitter_of(figure: Node) -> Node:
+	var at: Variant = figure.get_meta(GSTrailClient.EMITTER_META) if figure.has_meta(GSTrailClient.EMITTER_META) else null
+	return at as Node if is_instance_valid(at) and not (at as Node).is_queued_for_deletion() else null
 
 
 func _picture(peer: int, me: int) -> void:
@@ -178,7 +184,7 @@ func _picture(peer: int, me: int) -> void:
 	while Time.get_ticks_msec() < until:
 		await RenderingServer.frame_post_draw
 		var figure := GSGameClientAvatars.figure_of(peer)
-		var emitter := GSTrailClient.emitter_of(figure) if figure != null else null
+		var emitter := _emitter_of(figure) if figure != null else null
 		if emitter == null or not figure.is_inside_tree():
 			continue
 		if cam == null:
