@@ -142,17 +142,20 @@ async function launch(ctx, game) {
     // and the content index) runs behind it, slowed by the map load that follows. Closing inside that save lost 19 of surf_mesa's 92
     // objects and the index, and the second launch re-fetched them (airdrift, 2026-12-13). Wait (bounded) until every save gs_web.js 2
     // numbered has committed, as a player who stays in the game would; a page without the counters (older gs-core) is not waited on.
+    // An evaluate that times out (the page is busy warming up, 2 s frames) is NOT "no counters": read again. Taking it for that closed
+    // the first launch with 231 of 342 object writes pending, and the second re-fetched them (mg-wipeout, 2026-12-22).
     const idb = async () => {
       const f = page.frames().find(x => x !== page.mainFrame());
       return f ? Promise.race([f.evaluate(() => { const g = window.gsWeb; return g && typeof g.idbSyncStarted === 'number'
-        ? { started: g.idbSyncStarted, done: g.idbSyncDone, failed: g.idbSyncFailed, lastMs: g.idbSyncLastMs, objPending: g.objPutPending ?? '?' } : null; }).catch(() => null),
-      new Promise(r => setTimeout(() => r(null), 5000))]) : null;
+        ? { started: g.idbSyncStarted, done: g.idbSyncDone, failed: g.idbSyncFailed, lastMs: g.idbSyncLastMs, objPending: g.objPutPending ?? 0 } : null; }).catch(() => undefined),
+      new Promise(r => setTimeout(() => r(undefined), 5000))]) : undefined;
     };
     const saveT0 = Date.now(), saveEnd = saveT0 + 120000;
+    const busy = s => s === undefined || (s !== null && (s.done < s.started || s.objPending > 0));
     let st = await idb();
-    while (st && st.done < st.started && Date.now() < saveEnd) { await page.waitForTimeout(500); st = await idb(); }
+    while (busy(st) && !crashed && Date.now() < saveEnd) { await page.waitForTimeout(500); st = await idb(); }
     if (st) log(`[info] smoke: browser storage saves started=${st.started} done=${st.done} failed=${st.failed} last_ms=${st.lastMs} obj_put_pending=${st.objPending} waited_ms=${Date.now() - saveT0}`);
-    if (st && st.done < st.started) log('[warn] smoke: a browser storage save was still running after 120 s');
+    if (busy(st)) log(`[warn] smoke: ${st ? 'a browser storage save was still running' : 'the page never answered for its storage saves'} after 120 s`);
   }
   return { ready, size };
   }
