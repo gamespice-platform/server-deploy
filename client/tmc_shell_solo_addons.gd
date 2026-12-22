@@ -98,7 +98,36 @@ func _collect_solo_announce(content_id: String, needs: Dictionary, subscribed: A
 		elif one.has("announce"):
 			announce.append(one["announce"])
 	unpublished = unpublished
+	var plan := GSCloudAddonSet.read_plan()
+	if not announce.is_empty() and GSCloudAddonSet.mounted_this_boot(plan):
+		for entry: Dictionary in still_needed(plan, needs, subscribed, announce):
+			announce.append(entry)
+			if str(entry.get("source", "")) == SUBSCRIPTION_SOURCE:
+				from_subscription[entry["dir"]] = str(entry.get("id", ""))
 	return {"announce": announce, "from_subscription": from_subscription, "unpublished": unpublished}
+
+
+## The addons of the mounted overlay ([param plan]) this game also needs, to announce beside the missing ones ([param announce]): the
+## next overlay replaces the mounted one, and [method GSCloudAddonSet.plan_for] keeps no pack it is not told about. Without them a game that
+## needs two packs, opened after a game that needs one of them, restarted into one and then the other for ever (Zombie Zone, 2026-12-22).
+static func still_needed(plan: Dictionary, needs: Dictionary, subscribed: Array, announce: Array) -> Array:
+	var asked := {}
+	for entry: Dictionary in announce:
+		asked[entry.get("dir", "")] = true
+	var used := {}
+	for dir: String in needs:
+		used[GSCloudLegacyRequirements.modern_name(dir)] = true
+	for entry: Variant in subscribed:
+		if entry is Dictionary:
+			used[GSCloudLegacyRequirements.modern_name(str((entry as Dictionary).get("dir", "")))] = true
+	var out: Array = []
+	var mounted: Variant = plan.get("addons", {})
+	if mounted is Dictionary:
+		for dir: Variant in mounted:
+			var held: Variant = (mounted as Dictionary)[dir]
+			if held is Dictionary and not asked.has(dir) and used.has(GSCloudLegacyRequirements.modern_name(str(dir))):
+				out.append((held as Dictionary).merged({"dir": dir}, true))
+	return out
 
 
 ## What one missing game addon needs: `{announce}` (what to fetch), `{unpublished}` (why it cannot be had) or `{}` (not published; logged).

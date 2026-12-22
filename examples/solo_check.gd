@@ -4,7 +4,7 @@ extends Node
 ## `game.yml` reader against the host's, the shell's map list against the stock server one, and the
 ## session a game reads its map packs from. godot --headless --path .
 
-const CHECKS := 105
+const CHECKS := 109
 
 ## Every game repository, beside this project or in games/: the repositories of cfg/content/games.yml (shipped content-lists/games.yml).
 
@@ -38,6 +38,7 @@ func _ready() -> void:
 	await _test_offline_pin()
 	_test_sim_child_args()
 	_test_client_refusal()
+	_test_still_needed()
 	await _test_solo_press_refusal()
 	await _test_launch_identity_name()
 	await _test_gather()
@@ -425,6 +426,20 @@ func _test_client_refusal() -> void:
 	_check(checked.find("return first[\"refused\"]") > 0 and checked.find("return first[\"refused\"]") < checked.find("_prefetch_solo.bind(content_id, wanted, true)")
 		and checked.find("_solo_overlay.bind(") > 0,
 		"a refused game fetches nothing; the overlay and the game's packs download side by side after the refusal check")
+	_done()
+
+
+func _test_still_needed() -> void:
+	_section("a game that needs two packs keeps the one another game already mounted")
+	var held := {"repo": "zee-weapons", "id": "gamemann/zee-weapons", "version": "1.0.0"}
+	var plan := {"addons": {"zee_weapons": held, "other_game": {"repo": "other", "id": "gamemann/other", "version": "2.0.0"}}}
+	var missing := [{"dir": "zz_modern_weapons", "repo": "zz", "id": "gamemann/zz", "version": "1.0.0"}]
+	var kept := TmcShellSoloAddons.still_needed(plan, {"zee_weapons": 1, "zz_modern_weapons": 1}, [], missing)
+	_check(kept.size() == 1 and kept[0]["dir"] == "zee_weapons" and kept[0]["id"] == held["id"] and kept[0]["version"] == "1.0.0",
+		"the mounted pack this game needs is announced beside the missing one, another game's pack is not", str(kept))
+	_check(TmcShellSoloAddons.still_needed(plan, {"zee_weapons": 1}, [], [{"dir": "zee_weapons"}]).is_empty(), "a pack already announced is not announced twice")
+	_check(TmcShellSoloAddons.still_needed(plan, {}, [{"dir": "other_game"}], missing).size() == 1, "a mounted pack the player subscribed to is kept too")
+	_check(TmcShellSoloAddons.still_needed({}, {"zee_weapons": 1}, [], missing).is_empty(), "no mounted overlay adds nothing")
 	_done()
 
 
