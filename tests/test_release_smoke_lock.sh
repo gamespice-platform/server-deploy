@@ -18,6 +18,7 @@ lock="$(sha256sum < "$R/addons.lock" | cut -d' ' -f1)"
 cat > "$T/gpu.sh" <<'F'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$FAKE_GPU_CALLS"
+echo "${GPU_ADAPTIVE:-unset}" > "$FAKE_GPU_CALLS.mode"
 echo "release_smoke: 1/1 games pass"
 F
 chmod +x "$T/gpu.sh"
@@ -29,6 +30,7 @@ inputs() { printf 'lock\t%s\ninputs\tdeadbeef\n%s' "$1" "$2" > "$R/web/build/she
 inputs "$lock" ""
 eq "the candidate's own export passes" "$(run)" 0
 eq "  and the GPU smoke ran" "$(wc -l < "$T/calls")" 1
+eq "  with the box to itself (no suites beside its Chrome)" "$(cat "$T/calls.mode")" 0
 
 inputs "$lock" $'addons\toff-lock\n'
 eq "an off-lock export fails" "$(run)" 1

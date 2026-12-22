@@ -77,6 +77,9 @@ wait_s=${GPU_CDP_WAIT:-1800} deadline=$(( $(date +%s) + ${GPU_CDP_WAIT:-1800} ))
 echo "release_smoke: ${sha:0:12}: waiting for a GPU box with no suite running (staging02, then staging; up to ${wait_s} s; log $log)"
 # cdp-run waits for a box with no suite, then takes the box lock with flock -n; a shot or import holding the lock (not a suite) makes
 # it give up at once with 75 (2026-11-28: three runs lost the laptop that way within a minute). Retry those until the wait runs out.
+# GPU_ADAPTIVE=0: the whole box, not just its GPU. In adaptive mode the smoke's Chrome shares a box with up to 16 CPU suites, and the
+# 240 s launch bound then measures them: first launches ran past it at load 15 on 12 threads (2026-12-22).
+export GPU_ADAPTIVE=0
 while :; do
   export GPU_CDP_WAIT=$(( deadline - $(date +%s) )); [ "$GPU_CDP_WAIT" -gt 0 ] || GPU_CDP_WAIT=1
   timeout "${RELEASE_SMOKE_TIMEOUT:-7200}" "$GPU" cdp-run --serve "$port" -- node "$HERE/release_smoke.mjs" --host-port "$port" "${pass[@]}" 2>&1 | tee -a "$log" | grep -E "^(PASS|FAIL|   |release_smoke|gpu\.sh)"
