@@ -4,7 +4,7 @@ extends Node
 ## `game.yml` reader against the host's, the shell's map list against the stock server one, and the
 ## session a game reads its map packs from. godot --headless --path .
 
-const CHECKS := 102
+const CHECKS := 105
 
 ## Every game repository, beside this project or in games/: the repositories of cfg/content/games.yml (shipped content-lists/games.yml).
 
@@ -96,6 +96,14 @@ func _test_ids() -> void:
 		"a web solo launch takes the start map's group of a map pack")
 	_check(TmcSolo.map_groups(true, "").is_empty() and TmcSolo.map_groups(true, "../x").is_empty(),
 		"a web solo launch with no start map (or a bad one) takes only the ungrouped files")
+	var own := '{"map-zm_a": ["lightmaps/zm_a.res"], "map-zm_b": ["lightmaps/zm_b.res"], "map-surf_c": ["maps/surf_c.json"], "x/": "late"}'
+	_check(TmcSolo.own_groups(true, "zm_a", own) == PackedStringArray(["map-zm_a", "map-surf_c", "late"]),
+		"a web solo launch leaves the other maps' baked light in the game's own pack out, and nothing the host reads", str(TmcSolo.own_groups(true, "zm_a", own)))
+	_check(TmcSolo.own_groups(true, "", own) == PackedStringArray(["map-surf_c", "late"]) and TmcSolo.own_groups(true, "", '{"map-a": ["lightmaps/a.res"]}') == PackedStringArray(["map-"]),
+		"and every map's when no start map is named, never an empty list (that is the whole pack)")
+	_check(TmcSolo.own_groups(false, "zm_a", own) == PackedStringArray(["*"]) and TmcSolo.own_groups(true, "zm_a", "") == PackedStringArray(["*"])
+			and TmcSolo.own_groups(true, "zm_a", '{"voices": ["v/*"]}') == PackedStringArray(["*"]) and TmcSolo.own_groups(true, "zm_a", "nope") == PackedStringArray(["*"]),
+		"natively, and for a pack with no per-map groups, everything")
 
 	_done()
 

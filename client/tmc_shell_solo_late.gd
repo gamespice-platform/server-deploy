@@ -4,6 +4,8 @@ extends RefCounted
 ## A web solo game starts on the addon groups it names as early, and the rest of its addons arrive after the game's gate opens: the 227 MiB weapons overlay was downloaded whole before the game started (~45 s cold), though the first seconds of play draw only the default loadout.
 ## A game opts in with `web_early_groups.json` in its pack, `{"<addon dir>": ["<group>", ...]}`; the files of the groups named, and every file in no group, go in the overlay the game starts on.
 ## [method GSCloudAddonSet.late_pack] fetches, packs (a few ms a frame) and mounts the rest once the gate is open. A browser only; a game without the file is unchanged.
+## An optional string beside the lists, `"late_with": "<addon dir>"`, names the addon the late groups are drawn through: without that addon nothing would draw them, so they are not fetched
+## (Playlot's fc-weapons guns are drawn on zee-gs-weapons' rigs; a player without that pack was sent 430 MB nobody could see).
 
 ## The file in the game's pack that names the early groups.
 const EARLY_FILE := "web_early_groups.json"
@@ -13,6 +15,11 @@ const START_ANYWAY_SEC := 20.0
 
 var shell: Node = null
 
+## The key in [constant EARLY_FILE] naming the addon the late groups need; a string, so a shell that predates it skips it as no list.
+const LATE_WITH := "late_with"
+
+## The addon dir the current game's late groups are drawn through; empty when they are always wanted.
+var _late_with := ""
 ## The top-up is under way or done: a second call finds it so.
 var _started := false
 
@@ -41,8 +48,23 @@ static func groups_in(text: String) -> PackedStringArray:
 	return out
 
 
+## The addon dir [param text] says its late groups are drawn through ([constant LATE_WITH]), or empty.
+static func late_with_in(text: String) -> String:
+	var json := JSON.new()
+	if json.parse(text) != OK or not (json.data is Dictionary):
+		return ""
+	var value: Variant = (json.data as Dictionary).get(LATE_WITH, "")
+	return value if value is String else ""
+
+
+## Whether the late groups can be drawn: no addon is named, the overlay's [param addons] hold it, or this shell carries it.
+static func late_wanted(late_with: String, addons: Dictionary) -> bool:
+	return late_with == "" or addons.has(late_with) or DirAccess.dir_exists_absolute("res://addons/" + late_with)
+
+
 ## The groups the game's overlay should hold on this platform: empty (every group, the default) off the web, or when the game names none.
 func early_groups(content_id: String, version: String) -> PackedStringArray:
+	_late_with = ""
 	if not GSPlatform.is_web() or bool(ProjectSettings.get_setting("tmc/solo/web_late_groups_off", false)):
 		return PackedStringArray()
 	var game: GSResult = await shell._cloud.resolve_manifest(StringName(content_id), version)
@@ -51,7 +73,9 @@ func early_groups(content_id: String, version: String) -> PackedStringArray:
 	var read: GSResult = await shell._cloud.read_pack_file(game.value as GSCloudManifest, EARLY_FILE)
 	if not read.ok:
 		return PackedStringArray()
-	return groups_in((read.value as PackedByteArray).get_string_from_utf8())
+	var text := (read.value as PackedByteArray).get_string_from_utf8()
+	_late_with = late_with_in(text)
+	return groups_in(text)
 
 
 ## Whether the running overlay left groups out, and which addons it holds: the plan, or an empty dictionary when nothing is late.
@@ -88,6 +112,10 @@ func _start(plan: Dictionary) -> void:
 	if _started:
 		return
 	_started = true
+	if not late_wanted(_late_with, plan["addons"] as Dictionary):
+		GSCloudAddonSet.mark_late_pending(false)
+		GSLog.info(shell.CHANNEL, "late addon groups not fetched: nothing here draws them", {"without": _late_with})
+		return
 	var addons := GSCloudAddonSet.new(shell._cloud)
 	addons.groups = PackedStringArray(plan.get("groups", []))
 	var began := Time.get_ticks_msec()

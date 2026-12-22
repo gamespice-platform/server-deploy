@@ -3,7 +3,7 @@ extends Node
 ## The addons a solo game needs: what its requires files name, which of them this shell carries, whether a published pack holds the one a game needs,
 ## and the overlay decision (blocked behind Retry, mounted without a restart). godot --headless --path .
 
-const CHECKS := 52
+const CHECKS := 54
 
 var _passed := 0
 var _failed := 0
@@ -56,6 +56,13 @@ func _test_requires_reader() -> void:
 	_check(late.groups_in('{"a": ["*", "x"]}') == PackedStringArray(["*"]) and late.groups_in("nope").is_empty()
 			and late.groups_in('{"a": "x"}').is_empty(),
 		"a star means every group; anything else names none")
+	var playlot := '{"fc_weapons": ["weapon-frag"], "late_with": "zee_weapons"}'
+	_check(late.groups_in(playlot) == PackedStringArray(["weapon-frag"]) and late.late_with_in(playlot) == "zee_weapons"
+			and late.late_with_in('{"a": ["x"]}') == "" and late.late_with_in('{"late_with": ["x"]}') == "" and late.late_with_in("nope") == "",
+		"the addon the late groups are drawn through is read beside the early groups")
+	_check(late.late_wanted("", {}) and late.late_wanted("no_such_addon", {"no_such_addon": {}}) and late.late_wanted("gs_core", {})
+			and not late.late_wanted("no_such_addon", {"fc_weapons": {}}),
+		"late groups are fetched unless the addon that draws them is neither in the overlay nor in the shell")
 	# The game reads the late flag as it registers its weapons in _ready: marked after the scene is added, every late weapon
 	# had already warned that its model was not in the pack (the 2026-12-10 release smoke).
 	var start := FileAccess.get_file_as_string("res://client/tmc_shell_solo.gd")

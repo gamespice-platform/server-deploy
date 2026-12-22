@@ -418,6 +418,38 @@ static func map_groups(web: bool, map: String) -> PackedStringArray:
 	return PackedStringArray([map]) if valid_map(map) else PackedStringArray()
 
 
+## The download groups a solo launch asks of the game's own pack, from [param groups_json] (the pack's `groups.json`, "" when it has none).
+## Natively, and for a pack with no baked light by map, every group. On the web every group but the other maps' baked light: the
+## game's client tops the next map's up when it draws it, as it does on an online join. A `map-<id>` group with anything outside
+## `lightmaps/` stays: the solo host reads those (Fatal Contact's bot rides) before its client asks. Never empty: a pack asked
+## for no group is fetched whole.
+static func own_groups(web: bool, map: String, groups_json: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var left_out := false
+	if web and groups_json != "":
+		var json := JSON.new()
+		if json.parse(groups_json) != OK or not (json.data is Dictionary):
+			return PackedStringArray(["*"])
+		var doc := json.data as Dictionary
+		for key: String in doc:
+			var group: String = key if doc[key] is Array else str(doc[key])
+			var baked: bool = group.begins_with(MAP_GROUP) and doc[key] is Array \
+					and (doc[key] as Array).all(func(rule: Variant) -> bool: return str(rule).begins_with("lightmaps/"))
+			if baked and group != MAP_GROUP + map:
+				left_out = true
+			elif not out.has(group):
+				out.append(group)
+	if not left_out:
+		return PackedStringArray(["*"])
+	if out.is_empty():
+		out.append(MAP_GROUP)
+	return out
+
+
+## What a game's own per-map download groups start with (`map-dm_atrium`).
+const MAP_GROUP := "map-"
+
+
 ## `<id>@<version>` split, version "" when there is none.
 static func split_key(key: String) -> Dictionary:
 	var at := key.rfind("@")

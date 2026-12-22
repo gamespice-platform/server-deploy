@@ -320,9 +320,12 @@ func _fetch_solo_packs(content_id: String, wanted: String) -> GSResult:
 		return GSResult.fail(GSError.CODE_CANCELLED, "The download was stopped.")
 	shell._cloud.job_begin_unpack()
 
-	# "*" asks for every download group (GameSpice Cloud 22): a solo host serves any map. Older GameSpice Cloud reads it as
-	# a group no file has, which is what an empty list already fetched there.
-	var got: GSResult = await shell._cloud.ensure(StringName(content_id), wanted, PackedStringArray(["*"]))
+	# "*" asks for every download group (GameSpice Cloud 22); a browser leaves out the other maps' (TmcSolo.own_groups).
+	var groups := PackedStringArray(["*"])
+	var resolved: GSResult = await shell._cloud.resolve_manifest(StringName(content_id), wanted)
+	if resolved.ok:
+		groups = await shell._solo_packs._own_groups(resolved.value as GSCloudManifest)
+	var got: GSResult = await shell._cloud.ensure(StringName(content_id), wanted, groups)
 	if not got.ok:
 		return got
 

@@ -82,10 +82,10 @@ func _prefetch_solo(content_id: String, version: String, early: bool = false) ->
 	if not game.ok:
 		return
 	var manifest := game.value as GSCloudManifest
-	var all_groups := PackedStringArray(["*"]) # solo has no server to say which map, so total every group
+	var all_groups := PackedStringArray(["*"]) # a game's dependencies are taken whole: a solo host serves any map
 	var takes_groups := GSAddonApi.build_level("gs_cloud") >= 23
 	if takes_groups:
-		await shell._cloud.job_register_manifest(manifest, all_groups)
+		await shell._cloud.job_register_manifest(manifest, await _own_groups(manifest))
 	else:
 		await shell._cloud.job_register_manifest(manifest)
 
@@ -114,6 +114,16 @@ func _prefetch_solo(content_id: String, version: String, early: bool = false) ->
 		await shell._cloud.job_download(true)
 	else:
 		await shell._cloud.job_download()
+
+
+## The download groups of the game's own pack [param manifest] this launch asks for ([method TmcSolo.own_groups]).
+func _own_groups(manifest: GSCloudManifest) -> PackedStringArray:
+	var text := ""
+	if GSPlatform.is_web() and manifest.files.any(func(f: GSCloudFile) -> bool: return f.path == "groups.json"):
+		var read: GSResult = await shell._cloud.read_pack_file(manifest, "groups.json")
+		if read.ok:
+			text = (read.value as PackedByteArray).get_string_from_utf8()
+	return TmcSolo.own_groups(GSPlatform.is_web(), str(shell._solo_map), text)
 
 
 ## `{id, version}` for each valid key of [param keys], a missing version resolved to the newest; a key that will not resolve is left out.
