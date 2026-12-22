@@ -44,7 +44,7 @@ entries:
   - repo: gs-fx
     pin: v0.3.19
   - repo: gs-game
-    pin: v0.1.83
+    pin: v0.1.85
   - repo: gs-input
     pin: v0.2.1
   - repo: gs-inventory
@@ -96,7 +96,7 @@ entries:
   - repo: gs-player-class
     pin: v0.1.12
   - repo: gs-player-controller
-    pin: v0.4.33
+    pin: v0.4.34
   - repo: gs-procedural-generation
     pin: v0.1.7
   - repo: gs-profile
@@ -134,9 +134,9 @@ entries:
   - repo: gs-team
     pin: v0.1.13
   - repo: gs-timer
-    pin: v0.1.17
+    pin: v0.1.18
   - repo: gs-ui
-    pin: v0.3.12
+    pin: v0.3.13
   - repo: gs-user
     pin: v0.1.9
   - repo: gs-user-avatar
@@ -148,7 +148,7 @@ entries:
   - repo: gs-vote
     pin: v0.1.20
   - repo: gs-weapon
-    pin: v0.1.79
+    pin: v0.1.80
   - repo: gs-weather
     pin: v0.1.6
   - repo: gs-workbench
