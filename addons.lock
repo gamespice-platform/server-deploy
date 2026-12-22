@@ -18,7 +18,7 @@ gs-core	v0.1.80
 gs-economy	v0.1.9
 gs-effects	v0.1.12
 gs-entity	v0.1.12
-gs-flashlight	v0.1.7
+gs-flashlight	v0.1.8
 gs-friends	v0.1.9
 gs-fx	v0.3.19
 gs-game	v0.1.89
@@ -59,7 +59,7 @@ gs-server	v0.1.39
 gs-server-query	v0.1.12
 gs-server-security	v0.1.10
 gs-settings	v0.1.10
-gs-sim	v0.2.53
+gs-sim	v0.2.54
 gs-spawn	v0.2.8
 gs-spectate	v0.1.14
 gs-sql	v0.1.9
@@ -67,13 +67,13 @@ gs-stats	v0.1.26
 gs-team	v0.1.13
 gs-timer	v0.1.20
 gs-trail	v0.1.8
-gs-ui	v0.3.13
+gs-ui	v0.3.14
 gs-user	v0.1.9
 gs-user-avatar	v0.1.14
 gs-vehicle	v0.1.13
 gs-voice	v0.1.15
 gs-vote	v0.1.20
-gs-weapon	v0.1.84
+gs-weapon	v0.1.86
 gs-weather	v0.1.6
 gs-workbench	v0.3.7
 natural-disasters	v0.1.5

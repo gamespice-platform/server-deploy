@@ -40,7 +40,7 @@ entries:
   - repo: gs-friends
     pin: v0.1.9
   - repo: gs-flashlight
-    pin: v0.1.7
+    pin: v0.1.8
   - repo: gs-fx
     pin: v0.3.19
   - repo: gs-game
@@ -122,7 +122,7 @@ entries:
   - repo: gs-settings
     pin: v0.1.10
   - repo: gs-sim
-    pin: v0.2.53
+    pin: v0.2.54
   - repo: gs-spawn
     pin: v0.2.8
   - repo: gs-spectate
@@ -136,7 +136,7 @@ entries:
   - repo: gs-timer
     pin: v0.1.20
   - repo: gs-ui
-    pin: v0.3.13
+    pin: v0.3.14
   - repo: gs-user
     pin: v0.1.9
   - repo: gs-user-avatar
@@ -148,7 +148,7 @@ entries:
   - repo: gs-vote
     pin: v0.1.20
   - repo: gs-weapon
-    pin: v0.1.84
+    pin: v0.1.86
   - repo: gs-weather
     pin: v0.1.6
   - repo: gs-workbench
