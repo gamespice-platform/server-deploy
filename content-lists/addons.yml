@@ -14,7 +14,7 @@ entries:
   - repo: gs-auth
     pin: v0.1.19
   - repo: gs-bot
-    pin: v0.1.54
+    pin: v0.1.55
   - repo: gs-bot-record
     pin: v0.1.7
   - repo: gs-browser
@@ -72,7 +72,7 @@ entries:
   - repo: gs-moderation
     pin: v0.1.9
   - repo: gs-net
-    pin: v0.1.52
+    pin: v0.1.53
   - repo: gs-npc
     pin: v0.1.32
   - repo: gs-npc-ai
