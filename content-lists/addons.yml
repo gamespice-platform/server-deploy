@@ -24,7 +24,7 @@ entries:
   - repo: gs-chat
     pin: v0.1.11
   - repo: gs-cloud
-    pin: v0.1.80
+    pin: v0.1.81
   - repo: gs-combat
     pin: v0.1.32
   - repo: gs-console
@@ -60,7 +60,7 @@ entries:
   - repo: gs-log
     pin: v0.1.11
   - repo: gs-map
-    pin: v0.1.120
+    pin: v0.1.121
   - repo: gs-match
     pin: v0.1.11
   - repo: gs-matchmaking
@@ -74,7 +74,7 @@ entries:
   - repo: gs-net
     pin: v0.1.55
   - repo: gs-npc
-    pin: v0.1.32
+    pin: v0.1.33
   - repo: gs-npc-ai
     pin: v0.1.19
   - repo: gs-npc-ai-director
