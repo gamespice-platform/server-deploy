@@ -11,10 +11,10 @@ gs-bot-record	v0.1.7
 gs-browser	v0.1.13
 gs-camera	v0.2.2
 gs-chat	v0.1.11
-gs-cloud	v0.1.81
+gs-cloud	v0.1.82
 gs-combat	v0.1.32
 gs-console	v0.1.16
-gs-core	v0.1.80
+gs-core	v0.1.81
 gs-economy	v0.1.9
 gs-effects	v0.1.12
 gs-entity	v0.1.12
@@ -54,8 +54,8 @@ gs-profiler	v0.1.9
 gs-props	v0.1.19
 gs-radio	v0.1.6
 gs-replay	v0.1.26
-gs-save	v0.2.2
-gs-server	v0.1.39
+gs-save	v0.2.3
+gs-server	v0.1.40
 gs-server-query	v0.1.12
 gs-server-security	v0.1.10
 gs-settings	v0.1.10

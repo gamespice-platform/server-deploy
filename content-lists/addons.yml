@@ -24,13 +24,13 @@ entries:
   - repo: gs-chat
     pin: v0.1.11
   - repo: gs-cloud
-    pin: v0.1.81
+    pin: v0.1.82
   - repo: gs-combat
     pin: v0.1.32
   - repo: gs-console
     pin: v0.1.16
   - repo: gs-core
-    pin: v0.1.80
+    pin: v0.1.81
   - repo: gs-economy
     pin: v0.1.9
   - repo: gs-effects
@@ -110,11 +110,11 @@ entries:
   - repo: gs-trail
     pin: v0.1.8
   - repo: gs-save
-    pin: v0.2.2
+    pin: v0.2.3
   - repo: gs-replay
     pin: v0.1.26
   - repo: gs-server
-    pin: v0.1.39
+    pin: v0.1.40
   - repo: gs-server-query
     pin: v0.1.12
   - repo: gs-server-security
