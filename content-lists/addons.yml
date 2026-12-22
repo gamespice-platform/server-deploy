@@ -134,7 +134,7 @@ entries:
   - repo: gs-team
     pin: v0.1.13
   - repo: gs-timer
-    pin: v0.1.18
+    pin: v0.1.19
   - repo: gs-ui
     pin: v0.3.13
   - repo: gs-user
