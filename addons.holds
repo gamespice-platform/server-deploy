@@ -1,3 +1,2 @@
 # Addons kept at a tag through every "tools/addons-lock.sh write" (lock-lag-release.sh included): repo<TAB>tag<TAB>reason.
 # Delete the line to release the hold.
-gs-audio	v0.1.26	v0.1.27 calls GSLoadGate.master_mute_held(); release once a gs-core tag with API 67 has a green Release
