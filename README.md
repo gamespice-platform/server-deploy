@@ -3,7 +3,7 @@ Everything a server owner needs to run a game on the [**GameSpice**](https://gam
 ## Install / Getting started
 
 ```bash
-git clone https://github.com/gamespice-platform/server-deploy && cd server-deploy
+git clone https://github.com/gamespice-platform/server-deploy gs-server-deploy && cd gs-server-deploy
 ./setup.sh                      # fetches a Godot runtime, links the addons, writes ./server
 ./server --games fatalcontact   # installs the game if needed, then starts the server
 ./server --help                 # every command and option

@@ -643,6 +643,7 @@ timeout 600 "$GODOT" --headless --path . res://examples/game_vote_rounds.tscn < 
 echo
 echo "parties, bookings and party chat"
 if have_packs buses; then "$GODOT" --headless --path . res://examples/party_live.tscn < /dev/null || fails=$((fails + 1)); fi
+"$GODOT" --headless --path . res://examples/rating_live.tscn < /dev/null || fails=$((fails + 1))
 
 # The admin menu and the loading screen. The first suite is both halves against stand-ins
 # and needs nothing; the second is the real shell on a real socket -- /admin from chat, a

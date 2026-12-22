@@ -154,7 +154,8 @@ sv_tags: [tmc]
 # nginx forwards a WebSocket but CANNOT forward UDP -- so a query listener sharing
 # that setting is listening where nothing can ask it, and a tracker cannot tell that
 # from a server that is down. `*` puts the query port, and only the query port, on
-# every interface. RCON deliberately does not follow it.
+# every interface. RCON deliberately does not follow it. A site in docker on this same
+# machine needs the LAN address here instead: see docs/enrollment.md.
 a2s_enabled: true
 query_bind_ip: "*"
 

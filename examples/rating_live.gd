@@ -1,0 +1,156 @@
+extends Node
+
+## Matchmade results reach the ratings: a real GSMatchmaker, a real GSMatch and TmcRating,
+## with a fake site. Exits non-zero on any failure.
+
+const DATA := "user://tmc_rating_live"
+const KEY_A := "aaaaaaaaaaaaaaaa"
+const KEY_B := "bbbbbbbbbbbbbbbb"
+const PLAYLIST := &"duel"
+
+const CHECKS := 9
+
+var _passed := 0
+var _failed := 0
+
+
+## The site's three rating routes, as far as the client can tell.
+class FakeBackbone extends RefCounted:
+	var posted: Array = []
+
+	func get_integration(_path: String, _query: Dictionary = {}) -> GSResult:
+		return GSResult.success({"ok": true, "ratings": {}})
+
+	func post_integration(path: String, body: Dictionary) -> GSResult:
+		posted.append({"path": path, "body": body})
+		var ratings := {}
+		if path == "rating/submit":
+			ratings[KEY_B] = {"rating": 1900.0, "deviation": 90.0, "volatility": 0.06}
+		return GSResult.success({"ok": true, "ratings": ratings})
+
+
+var _site := FakeBackbone.new()
+var _matchmaker: GSMatchmaker = null
+var _ratings: TmcRating = null
+
+
+func _ready() -> void:
+	GSLog.set_level(GSLog.Level.ERROR)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	print("gs-server-deploy: ratings")
+	GSPaths.remove_tree(DATA)
+
+	_matchmaker = GSMatchmaker.new()
+	_matchmaker.config = GSMatchmakingConfig.new()
+	_matchmaker.config.ratings_file = DATA + "/ratings.json"
+	_matchmaker.playlists.append(GSMmPlaylist.of(PLAYLIST, 2, 1))
+	var started := _matchmaker.setup()
+	_check(started.ok, "the matchmaker starts", str(started.error))
+	add_child(_matchmaker)
+
+	_ratings = TmcRating.new()
+	add_child(_ratings)
+	_ratings.setup(_matchmaker, _site)
+	await get_tree().process_frame
+	_check(_paths() == ["rating/define"], "the queues are declared to the site", str(_paths()))
+
+	_site.posted.clear()
+	_play("keyed", "tmc:" + KEY_A, "tmc:" + KEY_B, false)
+	await get_tree().process_frame
+	_check(_paths() == ["rating/submit"], "a finished match is submitted", str(_paths()))
+
+	var body: Dictionary = _site.posted[0]["body"] if not _site.posted.is_empty() else {}
+	var sides: Array = body.get("sides", [])
+	var places: Array = body.get("placements", [])
+	var winner_place := -1
+	for i in sides.size():
+		if str(sides[i][0]["player"]) == KEY_B:
+			winner_place = int(places[i])
+	_check(winner_place == 0 and places.size() == 2 and places.has(1),
+		"by scoped key, the winner placed first", str(body))
+	_check(is_equal_approx(_matchmaker.store.fetch("tmc:" + KEY_B, PLAYLIST).rating, 1900.0),
+		"the site's answer is what this server holds", "")
+
+	_site.posted.clear()
+	_play("guest", "u7", "tmc:" + KEY_B, false)
+	await get_tree().process_frame
+	_check(_paths().is_empty(), "a match with a guest is not submitted", str(_paths()))
+	_check(_matchmaker.store.has_rating("u7", PLAYLIST), "but is rated on this server", "")
+
+	_site.posted.clear()
+	_play("late", "tmc:" + KEY_A, "u8", true)
+	await get_tree().process_frame
+	_check(_paths().is_empty(), "a game already under way is not the queue's match", str(_paths()))
+	_check(not _matchmaker.store.has_rating("u8", PLAYLIST), "and rates nobody", "")
+
+	_matchmaker.free()
+	_ratings.free()
+	GSPaths.remove_tree(DATA)
+
+	print("")
+	print("%d passed, %d failed" % [_passed, _failed])
+	if _passed + _failed != CHECKS:
+		print("ERROR: %d checks ran, %d expected." % [_passed + _failed, CHECKS])
+		_failed += 1
+	get_tree().quit(1 if _failed > 0 else 0)
+
+
+## A 1v1 team game to one kill, which player 2 gets. [param late]: the queue calls the match
+## ready after the game's round has started.
+func _play(id: String, first: String, second: String, late: bool) -> void:
+	var game := GSMatch.new()
+	game.rules = GSMatchRules.team_deathmatch(1)
+	game.rules.warmup_sec = 0.1
+	game.rules.countdown_sec = 0.1
+	game.rules.min_players = 2
+	game.config = GSMatchConfig.new()
+	game.config.tick_rate = 10
+	game.config.auto_start = false
+	game.config.log_transitions = false
+	game.config.idle_seconds = 0.0
+	var manager := GSTeamManager.new()
+	manager.teams = GSTeam.standard_pair()
+	game.teams = manager
+	game.add_child(manager)
+	add_child(game)
+
+	var m := GSMmMatch.new()
+	m.id = id
+	m.playlist = PLAYLIST
+	for player in [first, second]:
+		m.sides.append([GSMmTicket.solo(player, PLAYLIST, GSMmRating.new(), {}, 0.0)])
+	var keys := {first: "1", second: "2"}
+
+	game.add_player("1", "Ada", 0, 1)
+	game.add_player("2", "Bo", 0, 2)
+
+	if not late:
+		_ratings.track(m, keys)
+
+	game.start(0)
+	var tick := 0
+	while game.state != GSMatch.State.LIVE and tick < 100:
+		tick += 1
+		game.tick(tick)
+
+	if late:
+		_ratings.track(m, keys)
+
+	game.report_kill("2", "1", &"rifle", tick + 1)
+	game.free()
+
+
+func _paths() -> Array:
+	return _site.posted.map(func(p: Dictionary) -> String: return p["path"])
+
+
+func _check(ok: bool, what: String, detail: String) -> void:
+	if ok:
+		_passed += 1
+		print("  ok    %s" % what)
+	else:
+		_failed += 1
+		print("  FAIL  %s  %s" % [what, detail])

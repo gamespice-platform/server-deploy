@@ -30,6 +30,9 @@ var reservations: GSPartyReservations = null
 ## The queue. Null unless `mm_enabled`.
 var matchmaker: GSMatchmaker = null
 
+## Files match results. Null with the matchmaker.
+var ratings: TmcRating = null
+
 var _config: TmcConfig = null
 
 ## userid -> Time.get_ticks_msec() of their last claim.
@@ -65,6 +68,12 @@ static func install(
 
 	if config.mm_enabled:
 		node._build_matchmaker(data_dir)
+
+		if node.matchmaker != null:
+			node.ratings = TmcRating.new()
+			node.ratings.name = "Ratings"
+			node.add_child(node.ratings)
+			node.ratings.setup(node.matchmaker, backbone)
 
 	node._register_commands()
 
@@ -378,6 +387,9 @@ func _on_spawned(session: GSClientSession) -> void:
 	if reservations != null:
 		reservations.note_arrival(uid)
 
+	if ratings != null:
+		ratings.refresh(_player_id(session))
+
 	if tracker != null and not tracker.parties.is_empty():
 		tracker.player_joined({"name": session.display_name, "uid": uid})
 
@@ -681,10 +693,13 @@ func _cmd_mm_status(ctx: GSCmdContext) -> void:
 
 
 ## A session's id in the queue. The account uid when there is one, because a rating
-## belongs to a person; `u<userid>` for a guest, whose rating belongs to nobody.
+## belongs to a person (`backbone:` for an account, `tmc:<scoped key>` for one this server
+## introspected); `u<userid>` for a guest, whose rating belongs to nobody.
 func _player_id(session: GSClientSession) -> String:
 	var uid := session.uid()
-	return uid if uid.begins_with("backbone:") else "u%d" % session.userid
+	if uid.begins_with("backbone:") or uid.begins_with(TmcRating.KEY_PREFIX):
+		return uid
+	return "u%d" % session.userid
 
 
 func _ticket_id(session: GSClientSession) -> String:
@@ -768,6 +783,13 @@ func _on_match_found(m: GSMmMatch, _deadline: float) -> void:
 func _on_match_ready(m: GSMmMatch) -> void:
 	var where := str(m.allocation.get("address", ""))
 	_tell(m.player_ids(), "Your match is ready%s." % ((" on %s" % where) if where != "" else ""))
+
+	var players := {}
+	for id in m.player_ids():
+		var session := _session_for(id)
+		if session != null:
+			players[id] = str(session.userid)
+	ratings.track(m, players)
 
 
 func _on_match_cancelled(m: GSMmMatch, reason: String, _requeued: PackedStringArray) -> void:

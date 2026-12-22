@@ -31,6 +31,8 @@ var _http: GSHttp
 var _secret := ""
 var _expires_ms := 0
 var _cvar: GSConVar
+## Whether the no-answer hint has been logged; the site is asked many times.
+var _hinted := false
 
 
 ## Whether this boot should enroll: no token in the listing file, and not turned off.
@@ -161,7 +163,13 @@ func _complete_once() -> void:
 	var token := str(body.get("token", ""))
 
 	if token == "":
-		GSLog.debug(CHANNEL, "the site has not seen the challenge yet", {"why": body.get("code", "")})
+		var code := str(body.get("code", ""))
+		GSLog.debug(CHANNEL, "the site has not seen the challenge yet", {"why": code})
+		if code == "no_answer" and not _hinted:
+			_hinted = true
+			GSLog.warn(CHANNEL, "the site got no answer from this server's query port; still asking", {
+				"fix": "open the UDP port. If the site runs in docker on this same machine, set query_bind_ip to the LAN address: a wildcard bind answers from the docker gateway and the reply is dropped",
+			})
 		return
 
 	var wrote := _write_token(token)

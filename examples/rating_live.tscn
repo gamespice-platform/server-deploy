@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://examples/rating_live.gd" id="1"]
+
+[node name="RatingLive" type="Node"]
+script = ExtResource("1")

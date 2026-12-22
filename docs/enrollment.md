@@ -21,6 +21,16 @@ The challenge is public once published, so it completes nothing alone; the secre
 - **Only a command-line boot enrolls** (`enroll_with_site`, set by `_run`, not under `--selftest`). The suites embed the host through `start()` with fixture data and would otherwise each ask the production site who they are. `TMC_ENROLL=off` turns it off.
 - **`TmcReport` defaults its config's strategy to `introspect`.** The listing borrows `GSAuthConfig` for its URL and token, and the default `ticket` strategy demands a `server_id` and key, so a file holding only a token (what enrollment writes) was refused.
 
+## The site and the server on one machine (docker)
+
+A site in a container on a docker bridge, asking a server on the same host at the host's LAN address, gets no answer while `query_bind_ip` is `*`. The reply to a UDP query leaves from whatever address the route back picks, which for a container is the bridge gateway (`172.x.0.1`), and the site drops a reply from an address it did not ask. Godot's UDP sockets cannot choose the source per reply, so bind the one the site asks:
+
+```yaml
+query_bind_ip: "192.168.1.10"   # the address the site has for this server; native (ENet) play and A2S/DQP follow it
+```
+
+or `TMC_QUERY_BIND=192.168.1.10`. If `net_enet_bind_ip` is set, set it to the same address. The port then stops answering on `127.0.0.1`, so anything that queries it locally has to use that address too. The boot log says `the site got no answer from this server's query port` when this (or a closed UDP port) is happening.
+
 ## The same credential gives ticket mode its id and key
 
 In `ticket` mode with no `server_id` or key file (the shipped `auth.yml`), `_hand_backbone_to_auth` hands the listing's client to the auth server, which asks `integration/v1/me` for its own server id, and fetches the issuer's public keys from `<backbone_url>/api/app/v1/auth/ticket-keys` over verified HTTPS. Both land in `data/ticket_trust.json`, so the next boot verifies tickets before the site answers; a cache written for another `backbone_url` is ignored. The keys are refetched every six hours and when a ticket names an unknown `kid` (at most once a minute). Never from a client and never from a game server being dialled: the URL is this server's own configured site. gs-auth's [tickets](https://github.com/gamespice-platform/auth/blob/main/docs/tickets.md#the-backbones-own-issuer-by-dialled-address) has the mechanism; website-city's `docs/api/connect-tickets.md` the threat model.

@@ -7,7 +7,7 @@ The long-form reference for gs-server-deploy: guided install, layout, configurat
 **For a server operator**: you run a game server for players and want it to stay up through upgrades. **For a developer**: you want to see your game running in a server and browser. The rest of this file is the reference; this block is all most people need.
 
 ```bash
-git clone https://github.com/gamespice-platform/server-deploy && cd gs-server-deploy
+git clone https://github.com/gamespice-platform/server-deploy gs-server-deploy && cd gs-server-deploy
 ./setup.sh              # fetches a Godot runtime, links the addons, writes ./server
 ./server --games fatalcontact  # installs the game if needed, then starts the server
 ./server --help         # every command and option
