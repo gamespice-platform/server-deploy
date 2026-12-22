@@ -71,6 +71,20 @@ Each of these is operator- or shell-level: a game should not have to know about 
 `host/tmc_trail.gd` (`TmcTrail.install`, after `TmcRadio`) on the server and `client/tmc_trail_link.gd` (`TmcTrailLink`) in the shell, from `cfg/addon/gs_trail/trail.yml`; games carry no trail code. `- repo: gs-trail` in `cfg/content/addons.yml` (and `addons.lock`) brings the addon; `trail_enabled: true` loads the trail set from `trail_store_dir` (default `data/trails/`), builds a `GSTrailRelay`, registers it as `gs_trail_relay`, and serves the `gs.trail` envelope kind.
 
 - **Classes by name**, as for the radio: a build without gs-trail parses, and enabled without the addon is one WARN.
-- **Ownership is the site's.** Groups come from the player's session; bought trails from `GET <trail_site_url><trail_entitlements_path>?user=<userid>` with the key in `trail_api_key_file` (a file only). A request the cached list would refuse refetches first, at most every 2 s, so a trail bought a moment ago can be worn.
+- **Ownership is the site's.** Groups come from the player's session; bought trails from `GET /api/integration/v1/trails/entitlements?player=<scoped key>` on the site this server is enrolled with, using its listing credential (`trail_site_url` plus `trail_api_key_file` name another site). The trail a player chose on the site is put on when they spawn, if this server's set has it. A request the cached list would refuse refetches first, at most every 2 s, so a trail bought a moment ago can be worn.
 - **The pack**: `trail_pack: <id>@<version>` is advertised as the notify cvar `sv_trail_pack`; the shell's `GSGamePrejoin` fetches it before the socket opens (a failure is a warning, never a failed join).
 - **The shell** adds a Trails page to every game's menu once `GSGameClient` publishes itself (GameSpice Game API 34), with buy, equip and the upload form. It uses the site's store when the shell knows the site, else a local stub. Ribbons go on the figures `GSGameClientAvatars.figure_of` names. Needs a shell build carrying GameSpice Trail. `examples/trail_wiring.tscn` checks the install.
+
+## Scores
+
+`host/tmc_score.gd` (`TmcScore`) writes each playing session's score before the site reports (`TmcReport`, `TmcParty`) read it: the `score` or `points` field the game puts on the Tab board, else the player's record on the running `GSMatch` scoreboard, filed under the userid or `u<userid>`. A game with neither reports 0.
+
+## Site bans
+
+`host/tmc_bans.gd` (`TmcBans.install`, right after the listing) needs no settings: a server holding a site credential (`data/listing.json`) shares the running game's bans, mutes and gags with the site through `/api/integration/v1/moderation`.
+
+- **The local list stays.** The game's own store is wrapped in `GSPunishmentStoreLayered`; with the site unreachable, the local records and what the site last said stay in force.
+- **When**: a read 2 s after a signed-in player spawns and every 60 s. Anybody then banned is removed, and is refused from then on.
+- **Subjects**: the session uid `tmc:<key>` is the site's `backbone:<key>`. Address and guest records stay local.
+- **Site penalties** (`site-<n>`) are lifted on the site; lifting one here is refused.
+- A game whose moderation already uses a REST store is left alone, as is a build without the layered store.

@@ -664,9 +664,7 @@ func _enroll_and_report() -> void:
 	if enroll != null and not enroll.done:
 		enroll.enrolled.connect(_on_enrolled_late.bind(listing_path), CONNECT_ONE_SHOT)
 
-	listing = TmcReport.install(self, server, content, listing_path)
-
-	_hand_backbone_to_auth()
+	_use_listing(listing_path)
 
 
 ## Everything that wants the first game already running: the vote, parties, the replay ring, radio, trail, the admin menu and the loading screen.
@@ -702,7 +700,7 @@ func _install_services() -> void:
 	GSRegistry.register(&"bot_record_config", config.bot_record)
 
 	radio = TmcRadio.install(self, server, config, _absolute(_data_dir))
-	trail = TmcTrail.install(self, server, config, _absolute(_data_dir))
+	trail = TmcTrail.install(self, server, config, _absolute(_data_dir), TmcReport.site_of(listing))
 
 	# After the first game, so the menu's first look at the console sees the game's own
 	# commands -- though it looks again on every page, which is what keeps it right across
@@ -763,6 +761,13 @@ func _hand_backbone_to_auth() -> void:
 		GSLog.info(CHANNEL, "sign-ins are verified by the site, as this server")
 
 
+## The listing, and what its credential serves: the sign-in check, the site's bans and the bought trails.
+func _use_listing(listing_path: String) -> void:
+	listing = TmcReport.install(self, server, content, listing_path)
+	_hand_backbone_to_auth()
+	TmcReport.share_site(self, server, listing, trail)
+
+
 ## The site issued a credential after the boot stopped waiting for it. The listing and the sign-in check take it now, so the next member joins as themselves;
 ## the party tracker and a game's avatar reads pick it up at the next restart and game change, and rebuilding those under live players is not worth a credential that arrives seconds late once in a server's life.
 func _on_enrolled_late(_token: String, listing_path: String) -> void:
@@ -772,8 +777,7 @@ func _on_enrolled_late(_token: String, listing_path: String) -> void:
 	if listing != null:
 		listing.queue_free()
 
-	listing = TmcReport.install(self, server, content, listing_path)
-	_hand_backbone_to_auth()
+	_use_listing(listing_path)
 	GSLog.info(CHANNEL, "the site's credential is in use; parties start with the next restart")
 
 

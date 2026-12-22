@@ -8,7 +8,7 @@ const KEY_A := "aaaaaaaaaaaaaaaa"
 const KEY_B := "bbbbbbbbbbbbbbbb"
 const PLAYLIST := &"duel"
 
-const CHECKS := 9
+const CHECKS := 15
 
 var _passed := 0
 var _failed := 0
@@ -86,6 +86,13 @@ func _run() -> void:
 	_check(_paths().is_empty(), "a game already under way is not the queue's match", str(_paths()))
 	_check(not _matchmaker.store.has_rating("u8", PLAYLIST), "and rates nobody", "")
 
+	_site.posted.clear()
+	_play("seats", "tmc:" + KEY_A, "tmc:" + KEY_B, false, "u")
+	await get_tree().process_frame
+	_check(_paths() == ["rating/submit"], "a game that keys its board u<userid> is rated too", str(_paths()))
+
+	_check_scores()
+
 	_matchmaker.free()
 	_ratings.free()
 	GSPaths.remove_tree(DATA)
@@ -98,9 +105,35 @@ func _run() -> void:
 	get_tree().quit(1 if _failed > 0 else 0)
 
 
+## The number the roster and party reports send, from the game's points or its scoreboard.
+func _check_scores() -> void:
+	var server := GSServer.new()
+	var session := GSClientSession.new()
+	session.userid = 2
+	_check(TmcScore.of(server, session) == 0, "no game, no score", "")
+
+	var game := GSMatch.new()
+	game.rules = GSMatchRules.team_deathmatch(1)
+	game.config = GSMatchConfig.new()
+	game.config.auto_start = false
+	add_child(game)
+	game.scoreboard.record_for("u2", "Bo").score = 7
+	_check(TmcScore.of(server, session) == 7, "the running match's u<userid> record", str(TmcScore.of(server, session)))
+	game.scoreboard.record_for("2", "Bo").score = 9
+	_check(TmcScore.of(server, session) == 9, "and its <userid> record", str(TmcScore.of(server, session)))
+
+	server.scoreboard_fields = func(_s: Object) -> Dictionary: return {"points": 42}
+	_check(TmcScore.of(server, session) == 42, "the game's own points come first", str(TmcScore.of(server, session)))
+	server.scoreboard_fields = func(_s: Object) -> Dictionary: return {"points": 5_000_000}
+	_check(TmcScore.of(server, session) == TmcScore.LIMIT, "within what the site takes", str(TmcScore.of(server, session)))
+
+	game.free()
+	server.free()
+
+
 ## A 1v1 team game to one kill, which player 2 gets. [param late]: the queue calls the match
-## ready after the game's round has started.
-func _play(id: String, first: String, second: String, late: bool) -> void:
+## ready after the game's round has started. [param prefix]: how the game spells a userid.
+func _play(id: String, first: String, second: String, late: bool, prefix := "") -> void:
 	var game := GSMatch.new()
 	game.rules = GSMatchRules.team_deathmatch(1)
 	game.rules.warmup_sec = 0.1
@@ -122,10 +155,10 @@ func _play(id: String, first: String, second: String, late: bool) -> void:
 	m.playlist = PLAYLIST
 	for player in [first, second]:
 		m.sides.append([GSMmTicket.solo(player, PLAYLIST, GSMmRating.new(), {}, 0.0)])
-	var keys := {first: "1", second: "2"}
+	var keys := {first: 1, second: 2}
 
-	game.add_player("1", "Ada", 0, 1)
-	game.add_player("2", "Bo", 0, 2)
+	game.add_player(prefix + "1", "Ada", 0, 1)
+	game.add_player(prefix + "2", "Bo", 0, 2)
 
 	if not late:
 		_ratings.track(m, keys)
@@ -139,7 +172,7 @@ func _play(id: String, first: String, second: String, late: bool) -> void:
 	if late:
 		_ratings.track(m, keys)
 
-	game.report_kill("2", "1", &"rifle", tick + 1)
+	game.report_kill(prefix + "2", prefix + "1", &"rifle", tick + 1)
 	game.free()
 
 

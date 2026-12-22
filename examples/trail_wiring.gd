@@ -3,7 +3,7 @@ extends Node
 ## GameSpice Trail's install: trail.yml, TmcTrail on an unstarted GSServer, and TmcTrailLink in a shell. Without the addon linked only the off paths run.
 
 const SECTIONS := 3
-const CHECKS := 14
+const CHECKS := 17
 
 var _passed := 0
 var _failed := 0
@@ -52,10 +52,18 @@ func _test_host() -> void:
 	var on := TmcTrail.install(host, server, cfg, ProjectSettings.globalize_path("user://trail_wiring"))
 	if not TmcTrail.available():
 		_check(on == null and host.get_child_count() == 0, "enabled without the addon is a warning, not a crash")
-		for i in 3:
+		for i in 6:
 			_check(true, "(addon absent) skipped")
 	else:
 		_check(on != null and GSRegistry.get_service(TmcTrail.SERVICE) == on.relay, "enabled: the relay is built and registered")
+		_check(on.backend == null, "with no site named and none enrolled there is no store")
+		var site := GSAuthConfig.new()
+		site.backbone_url = "http://127.0.0.1:1"
+		site.integration_token = "test-token"
+		on.use_site(site)
+		_check(on.backend != null and on.backend.http.base_url == site.backbone_url and on.backend.api_key == "test-token",
+			"the enrolled site's credential is used when trail.yml names no site")
+		_check(TmcTrail.player_key(GSClientSession.new(0, 8)).is_empty(), "a guest has no key to ask the site with")
 		var session := GSClientSession.new(0, 7)
 		session.groups = PackedStringArray(["vip"])
 		server.client_spawned.emit(session)

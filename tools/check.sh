@@ -660,6 +660,9 @@ if have_packs buses; then "$GODOT" --headless --path . res://examples/admin_live
 echo
 echo "gs-trail's install (addon linked or not)"
 "$GODOT" --headless --path . res://examples/trail_wiring.tscn || fails=$((fails + 1))
+echo
+echo "the site's bans over a game's own (store present or not)"
+"$GODOT" --headless --path . res://examples/bans_wiring.tscn || fails=$((fails + 1))
 if [ -n "$cfg_aside" ]; then mv "$cfg_aside" cfg; cfg_aside=""; fi
 
 # The other half: a real GSServer, a real listener, the default game loaded and a module in

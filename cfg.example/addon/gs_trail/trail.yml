@@ -12,11 +12,12 @@ trail_pack: ""
 # The pack's source directory (trails.json and the images). Empty means data/trails/.
 trail_store_dir: ""
 
-# The site that sells trails, and a FILE holding its server API key (one line; never in the environment or
-# on the command line). Without both, only free and group trails can be worn.
+# The site that sells trails. Empty means the site this server is enrolled with, using that credential
+# (data/listing.json). Naming another site needs trail_api_key_file: a FILE holding its server API key (one
+# line; never in the environment or on the command line). With no site, only free and group trails can be worn.
 trail_site_url: ""
 trail_api_key_file: cfg/trail.key
-trail_entitlements_path: /api/trails/entitlements
+trail_entitlements_path: /api/integration/v1/trails/entitlements
 
 # Seconds between one player's wear requests.
 trail_equip_cooldown: 2.0

@@ -31,6 +31,22 @@ static func install(
 	return node
 
 
+## The site this server is enrolled with; null without a credential.
+static func site_of(listing: TmcReport) -> GSAuthConfig:
+	return listing.backbone.config if listing != null and listing.backbone != null else null
+
+
+## Hands the site to the services that read it: bans ([TmcBans]) and, once installed, trails.
+static func share_site(host: Node, p_server: GSServer, listing: TmcReport, trail: TmcTrail) -> void:
+	var site := site_of(listing)
+	if site == null:
+		return
+	if not host.has_node(TmcBans.NODE):
+		TmcBans.install(host, p_server, site)
+	if trail != null:
+		trail.use_site(site)
+
+
 func _build() -> void:
 	_config = GSAuthConfig.new()
 	# The listing borrows GameSpice Auth's config for its backbone URL and token and never authenticates a
@@ -99,6 +115,7 @@ func stats_report() -> Dictionary:
 
 
 func roster_report() -> Array:
+	TmcScore.sync(_server)
 	return _server.to_roster_report()
 
 

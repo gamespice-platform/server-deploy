@@ -33,7 +33,7 @@ var matchmaker: GSMatchmaker = null
 ## Null without a backbone client.
 var backbone: GSMmBackbone = null
 
-## {id, playlist, players: {player id: scoreboard key}, started}
+## {id, playlist, players: {player id: userid}, started}
 var _open: Array[Dictionary] = []
 
 
@@ -65,7 +65,7 @@ func _exit_tree() -> void:
 
 
 ## A match the queue called ready. [param players] maps each player id to the key the game
-## knows them by (the userid as a string).
+## knows them by (the userid).
 func track(m: GSMmMatch, players: Dictionary) -> void:
 	if players.size() != m.player_ids().size():
 		return  # somebody is not on this server, so it is not being played here
@@ -152,7 +152,7 @@ func _rate(entry: Dictionary, game: GSMatch, winner: int) -> void:
 	var leavers := PackedStringArray()
 
 	for id in players:
-		var record := game.scoreboard.find(str(players[id]))
+		var record := TmcScore.record_of(game.scoreboard, int(players[id]))
 
 		if record == null or (game.rules.team_based and record.team <= 0):
 			GSLog.info(CHANNEL, "a matched player did not play; not rated", {"match": entry["id"]})

@@ -369,6 +369,7 @@ func _chat_router() -> Object:
 
 func _players() -> Array:
 	var out := []
+	TmcScore.sync(server)
 
 	for session in server.playing_sessions():
 		out.append({
@@ -788,7 +789,7 @@ func _on_match_ready(m: GSMmMatch) -> void:
 	for id in m.player_ids():
 		var session := _session_for(id)
 		if session != null:
-			players[id] = str(session.userid)
+			players[id] = session.userid
 	ratings.track(m, players)
 
 
