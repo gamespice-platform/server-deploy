@@ -78,7 +78,7 @@ entries:
   - repo: gs-npc-ai
     pin: v0.1.19
   - repo: gs-npc-ai-director
-    pin: v0.1.16
+    pin: v0.1.17
   - repo: gs-objective
     pin: v0.1.12
   - repo: gs-party
