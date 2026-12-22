@@ -39,12 +39,14 @@ if [ "$publish" = 1 ]; then
     grep -q '^SHELL_PUBLISH_TOKEN=.' "$env_file" 2>/dev/null || [ -n "${SHELL_PUBLISH_TOKEN:-}" ] ||
         { echo "error: no SHELL_PUBLISH_TOKEN in $env_file or the environment (the dev site's SHELL_PUBLISH key)" >&2; exit 1; }
     case $api_site in *moddingcommunity.com*) echo "error: refusing the production site for a dev shell" >&2; exit 1 ;; esac
-    zip=$(mktemp -d)/shell.zip
+    zipdir=$(mktemp -d)
+    trap 'rm -rf "$zipdir"' EXIT  # a failed upload must not leave a 46 MB zip in tmpfs
+    zip=$zipdir/shell.zip
     # content/ is the games' packs; a shell build is the engine and client only.
     (cd web/build && zip -qr "$zip" . -x 'content/*')
     tools/publish-web-shell.sh --zip "$zip" --env "$env_file" --api "$api_site" --origin "$origin" --build "$build" \
         --app "$app" --notes "dev shell, tmc-dev key" | grep -v '^INSERT\|^SELECT\|^FROM\|^ON CONFLICT\|^       '
-    rm -rf "$(dirname "$zip")"
+    rm -rf "$zipdir"
     code=$(curl -s -o /dev/null -w '%{http_code}' "$origin/$app/$build/$entry")
     [ "$code" = 200 ] || { echo "error: $origin/$app/$build/$entry answers $code after the upload" >&2; exit 1; }
 fi
