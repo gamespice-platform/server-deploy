@@ -44,7 +44,7 @@ entries:
   - repo: gs-fx
     pin: v0.3.19
   - repo: gs-game
-    pin: v0.1.88
+    pin: v0.1.89
   - repo: gs-input
     pin: v0.2.1
   - repo: gs-inventory
@@ -72,7 +72,7 @@ entries:
   - repo: gs-moderation
     pin: v0.1.9
   - repo: gs-net
-    pin: v0.1.53
+    pin: v0.1.54
   - repo: gs-npc
     pin: v0.1.32
   - repo: gs-npc-ai
@@ -88,7 +88,7 @@ entries:
   - repo: gs-physics
     pin: v0.1.13
   - repo: gs-platform
-    pin: v0.1.13
+    pin: v0.1.14
   - repo: gs-player
     pin: v0.1.8
   - repo: gs-player-char
