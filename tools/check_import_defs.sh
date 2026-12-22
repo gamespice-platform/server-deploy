@@ -28,6 +28,9 @@ while [ $# -gt 0 ]; do
     esac
 done
 echo "$url $body" >>"$LOG"
+case "$url" in */integration/v1/me)
+    echo "{\"ok\":true,\"target\":{\"kind\":\"${KIND:-app}\",\"id\":42}}" >"$out"; printf 200; exit 0 ;;
+esac
 echo "ARGV: $*" >>"$LOG"
 case "$stdin" in *SECRET-TOKEN-123*) echo STDIN_HAS_TOKEN >>"$LOG" ;; esac
 echo '{"ok":true,"applied":false,"plan":{"create":[1,2],"warnings":["w1"]}}' >"$out"
@@ -41,6 +44,8 @@ out="$(bash "$TOOL" --game-dir "$W/game" --data "$W/data" --dry-run 2>&1)"; rc=$
 grep -q 'https://site.invalid/api/integration/v1/stats/defs-import ' "$W/log" && ok "stats route hit with the listing.json backbone_url" || bad "stats route missing"
 grep -q '/api/integration/v1/listing/import ' "$W/log" && ok "listing route hit" || bad "listing route missing"
 [ "$(grep -c 'defs-import \|listing/import ' "$W/log")" -eq 2 ] && ok "absent files skipped (2 posts)" || bad "wrong number of posts"
+grep -q 'stats/defs-import .*"game":42' "$W/log" && ok "\"game\" filled from the token's app" || bad "no \"game\" from the token"
+[ "$(grep -c '/integration/v1/me ' "$W/log")" -eq 1 ] && ok "the app id is asked once" || bad "me asked the wrong number of times"
 grep -q '"apply":false' "$W/log" && ok "--dry-run sends apply:false" || bad "dry run did not send apply:false"
 grep -q STDIN_HAS_TOKEN "$W/log" && ok "token reached curl on stdin" || bad "token not on stdin"
 grep -q 'SECRET-TOKEN' "$W/log" && bad "token leaked into argv or body" || ok "token not in argv"
@@ -49,6 +54,15 @@ echo "$out" | grep -q SECRET && bad "token printed" || ok "token not printed"
 : >"$W/log"
 bash "$TOOL" --game-dir "$W/game" --data "$W/data" >/dev/null 2>&1
 grep -q '"apply":true' "$W/log" && ok "real run sends apply:true" || bad "real run did not send apply:true"
+
+# --game wins over the token; a server token without it fails the defs file but still sends the listing.
+: >"$W/log"
+bash "$TOOL" --game-dir "$W/game" --data "$W/data" --game 7 >/dev/null 2>&1
+grep -q 'stats/defs-import .*"game":7' "$W/log" && ! grep -q '/v1/me ' "$W/log" && ok "--game sets \"game\" without asking" || bad "--game not used"
+: >"$W/log"
+out="$(KIND=server bash "$TOOL" --game-dir "$W/game" --data "$W/data" 2>&1)"; rc=$?
+[ "$rc" -eq 1 ] && echo "$out" | grep -q -- '--game' && ! grep -q 'stats/defs-import ' "$W/log" && grep -q 'listing/import ' "$W/log" \
+    && ok "server token: defs refused with the --game hint, listing still sent" || bad "server token handling (exit $rc): $out"
 
 bash "$TOOL" --game-dir "$W/game" --data "$W/nodata" >/dev/null 2>&1; rc=$?
 [ "$rc" -eq 2 ] && ok "missing token refused" || bad "missing token exit $rc"

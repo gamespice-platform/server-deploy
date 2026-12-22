@@ -227,7 +227,8 @@ usage() {
                         content/packs/. `run` does this when the lock exists; TMC_NO_LOCK=1 skips it.
     import-defs         Post a game's deployment/*.json (stat, achievement, leaderboard defs and
                         game-listing) to the site with the integration token in data/listing.json.
-                        --game-dir DIR (required), --dry-run (validate only), --url, --token-file.
+                        --game-dir DIR (required), --dry-run (validate only), --url, --token-file,
+                        --game APPID (default: the app the token belongs to).
     export-web          Build the browser client into web/build, plus the
                         loader website-city uploads. Takes --base and --zip.
     export-native       Build the native client the desktop app installs, into

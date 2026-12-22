@@ -232,7 +232,7 @@ The YAML reader is a deliberately small subset and refuses everything else with 
 ./server games                what is in content/
 ./server install-games        fetch the games in --games from the content origin
 ./server index                publish the catalogue a server installs FROM
-./server import-defs --game-dir DIR [--dry-run]
+./server import-defs --game-dir DIR [--dry-run] [--game APPID]
                               post the game's deployment/*.json (stat, achievement, leaderboard defs, game listing) to the site
 ./server export-web           build the browser client
 ./server export-native        build the native client, for every desktop platform
@@ -247,6 +247,8 @@ The YAML reader is a deliberately small subset and refuses everything else with 
 Exit codes are meaningful, so a supervisor can tell a misconfiguration from a crash: `2` usage, `3` no runtime, `4` no project, `5` bad config, `6` port in use, `7` bad content.
 
 `import-defs` reads the integration token from `data/listing.json` (or `--token-file`) and hands it to curl on stdin, never argv. `--dry-run` asks the site to validate and report its plan without writing. The achievement, leaderboard and listing routes need a credential scoped to the game; the server-scoped enrollment token only covers stats.
+
+The stat, achievement and leaderboard routes require `"game": <app id>` in the file. The committed files leave it out (the id differs between sites), so the script adds it: `--game`, else the file's own value, else the app the token is scoped to (`GET /api/integration/v1/me`). A server-scoped token cannot name the app, so give `--game` with it.
 
 `tools/game_listing.py GAME_DIR...` writes a game's `deployment/game-listing.json` from its `game.yml` (pack id = `content_id`) and README; it keeps an existing file, `--check` verifies, `--force` rewrites. `tools/check_game_listing.sh` tests it.
 
