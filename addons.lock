@@ -4,7 +4,7 @@ fc-weapons	v1.4.101
 gs-2d	v0.1.11
 gs-achievements	v0.1.17
 gs-animation	v0.2.3
-gs-audio	v0.1.26
+gs-audio	v0.1.27
 gs-auth	v0.1.19
 gs-bot	v0.1.52
 gs-bot-record	v0.1.7
@@ -12,7 +12,7 @@ gs-browser	v0.1.13
 gs-camera	v0.2.2
 gs-chat	v0.1.11
 gs-cloud	v0.1.80
-gs-combat	v0.1.29
+gs-combat	v0.1.30
 gs-console	v0.1.16
 gs-core	v0.1.79
 gs-economy	v0.1.9
@@ -21,12 +21,12 @@ gs-entity	v0.1.12
 gs-flashlight	v0.1.7
 gs-friends	v0.1.9
 gs-fx	v0.3.19
-gs-game	v0.1.86
+gs-game	v0.1.87
 gs-input	v0.2.1
 gs-inventory	v0.1.9
 gs-leaderboard	v0.3.7
 gs-lighting	v0.1.17
-gs-loadout	v0.1.22
+gs-loadout	v0.1.23
 gs-locale	v0.1.9
 gs-log	v0.1.11
 gs-map	v0.1.119
@@ -45,9 +45,9 @@ gs-peer-to-peer	v0.1.7
 gs-physics	v0.1.13
 gs-platform	v0.1.13
 gs-player	v0.1.8
-gs-player-char	v0.1.115
+gs-player-char	v0.1.116
 gs-player-class	v0.1.12
-gs-player-controller	v0.4.35
+gs-player-controller	v0.4.36
 gs-procedural-generation	v0.1.7
 gs-profile	v0.1.27
 gs-profiler	v0.1.9
@@ -73,7 +73,7 @@ gs-user-avatar	v0.1.14
 gs-vehicle	v0.1.13
 gs-voice	v0.1.15
 gs-vote	v0.1.20
-gs-weapon	v0.1.81
+gs-weapon	v0.1.82
 gs-weather	v0.1.6
 gs-workbench	v0.3.7
 natural-disasters	v0.1.5
