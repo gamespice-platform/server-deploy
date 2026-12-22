@@ -4,6 +4,7 @@
 #
 #   tools/addons-lock.sh write           newest release tag (v*) of every addon
 #   tools/addons-lock.sh write v0.1.2    that tag for all of them
+#   addons.holds (repo<TAB>tag<TAB>reason) keeps an addon at that tag through every write; delete the line to release it
 #   tools/addons-lock.sh check-pins      content-lists/addons.yml pins equal the lock, and the locked trees agree (offline)
 #   tools/addons-lock.sh check-pins --fetch   the same, fetching each locked tag (depth 1) the box lacks into a cache
 #   tools/addons-lock.sh check           the linked addons are at the lock, and clean
@@ -41,6 +42,13 @@ url_of() {
 }
 
 YML="$ROOT/content-lists/addons.yml"
+HOLDS="$ROOT/addons.holds"
+
+# held_tag REPO: the tag addons.holds keeps it at, or nothing.
+held_tag() {
+    [ -f "$HOLDS" ] || return 0
+    awk -v r="$1" '$1 == r { print $2; exit }' "$HOLDS"
+}
 
 # repo<TAB>pin of the shipped yml, for the entries that have one. setup.sh prefers these
 # pins over the lock, so the two must say the same thing.
@@ -67,7 +75,7 @@ green_tag() {
 }
 
 cmd_write() {
-    local pin="${1:-}" repo tag failed=() tmp
+    local pin="${1:-}" repo tag held failed=() tmp
     tmp="$(mktemp "$ROOT/.addons.lock.XXXXXX")"
     # mktemp makes 0600 and the mv below keeps it, which left the lock unreadable to every other user (publish_gate run
     # as core refused "Permission denied", 2026-12-11). The new lock gets the old one's mode, else a plain umask file's.
@@ -79,8 +87,12 @@ cmd_write() {
     } > "$tmp"
 
     for repo in "${REPOS[@]}"; do
-        if [ -n "$pin" ]; then
-            tag="$(git ls-remote --tags --refs "$(url_of "$repo")" "refs/tags/$pin" 2>/dev/null \
+        held="$(held_tag "$repo")"
+        if [ -n "$held" ]; then
+            echo "  HOLD  $repo stays at $held (addons.holds)" >&2
+        fi
+        if [ -n "${held:-$pin}" ]; then
+            tag="$(git ls-remote --tags --refs "$(url_of "$repo")" "refs/tags/${held:-$pin}" 2>/dev/null \
                 | awk '{ sub("refs/tags/", "", $2); print $2 }')"
         else
             # Highest version, not most recent: sort -V puts v0.10.0 after v0.9.0.
@@ -141,6 +153,21 @@ pins_agree() {
     return "$ok"
 }
 
+# A held addon locked at anything else (a hand edit) fails: releasing it is deleting its addons.holds line.
+holds_agree() {
+    [ -f "$HOLDS" ] || return 0
+    local repo htag rest ref ok=0
+    while read -r repo htag rest; do
+        case "$repo" in ''|'#'*) continue ;; esac
+        ref="$(awk -v r="$repo" '$1 == r { print $2 }' "$LOCK")"
+        if [ "$ref" != "$htag" ]; then
+            echo "  !!    $repo: addons.holds keeps it at ${htag:-nothing}, addons.lock says ${ref:-nothing}; run write, or delete the hold"
+            ok=1
+        fi
+    done < "$HOLDS"
+    return "$ok"
+}
+
 # [b]The locked trees agree with each other.[/b] 2026-11-30: the lock held gs-game v0.1.69, which names
 # GSLoadBudget (gs-core API 56), next to gs-core v0.1.66 (API 55); check-pins compared only the yml pins, passed,
 # and the shell smoke failed 14/14. tools/lock_trees_check.py reads each locked tag's git objects (never a
@@ -190,6 +217,7 @@ cmd_check_pins() {
         fetch_lock_trees || rc=2
     fi
     pins_agree || rc=1
+    holds_agree || rc=1
     trees_agree; rt=$?
     [ "$rt" -eq 0 ] || rc="$rt"
     [ "$rc" -eq 0 ] && echo "every yml pin matches addons.lock, and the locked trees here agree"

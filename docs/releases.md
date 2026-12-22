@@ -69,6 +69,8 @@ An older shell ignores notice topics and `data` it does not know, so a server ah
 
 ## `addons.lock`
 
+**Holding an addon back**: add `repo<TAB>tag<TAB>reason` to `addons.holds`. Every `addons-lock.sh write` (the hourly `lock-lag-release.sh` too) keeps that tag, even over an explicit pin, and `check-pins` fails a lock that differs. **Delete the line to release it**: a hold never expires on its own.
+
 `addons.lock` names a ref (a release tag) per addon repository. `setup.sh` clones at it and moves its own clones there on `--update`, which the egg passes on every reinstall. Before the lock, every install took each addon's `main` on the day while the shells were exported whenever, and a server ahead of the shell refused the join.
 
 - **Only what `setup.sh` owns is ever moved**: a fresh clone, or a clone under `addons/.repos/`. A developer's sibling checkout or a shared `--addons-dir` is never detached onto a tag. On a developer box the lock is a statement, not an action.
