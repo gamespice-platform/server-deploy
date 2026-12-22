@@ -30,7 +30,7 @@ static func _raw(server: GSServer, session: GSClientSession) -> int:
 				if value is int or value is float:
 					return int(value)
 
-	var game := GSRegistry.get_service(GSMatch.SERVICE) as GSMatch
+	var game := TmcMatch.current()
 	if game != null and game.scoreboard != null:
 		var record := record_of(game.scoreboard, session.userid)
 		if record != null:
@@ -41,5 +41,6 @@ static func _raw(server: GSServer, session: GSClientSession) -> int:
 
 ## Writes every playing session's score, before a report reads it.
 static func sync(server: GSServer) -> void:
+	TmcMatch.follow(server.get_tree())
 	for session in server.playing_sessions():
 		session.score = of(server, session)

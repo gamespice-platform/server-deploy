@@ -52,16 +52,16 @@ func setup(p_matchmaker: GSMatchmaker, client: Object) -> void:
 		timer.timeout.connect(_flush)
 		add_child(timer)
 
-	GSRegistry.signals().service_registered.connect(_on_service_registered)
-	var running := GSRegistry.get_service(GSMatch.SERVICE) as GSMatch
+	TmcMatch.follow(get_tree())
+	get_tree().node_added.connect(_on_node_added)
+	var running := TmcMatch.current()
 	if running != null:
 		_watch(running)
 
 
 func _exit_tree() -> void:
-	var bus := GSRegistry.signals()
-	if bus.service_registered.is_connected(_on_service_registered):
-		bus.service_registered.disconnect(_on_service_registered)
+	if get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.disconnect(_on_node_added)
 
 
 ## A match the queue called ready. [param players] maps each player id to the key the game
@@ -106,9 +106,9 @@ func _flush() -> void:
 		await backbone.flush()
 
 
-func _on_service_registered(_service: StringName, instance: Object) -> void:
-	if instance is GSMatch:
-		_watch(instance as GSMatch)
+func _on_node_added(node: Node) -> void:
+	if node is GSMatch:
+		_watch(node as GSMatch)
 
 
 func _watch(game: GSMatch) -> void:

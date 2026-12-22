@@ -113,6 +113,7 @@ func _check_scores() -> void:
 	_check(TmcScore.of(server, session) == 0, "no game, no score", "")
 
 	var game := GSMatch.new()
+	game.register_service = false  # as every game builds it
 	game.rules = GSMatchRules.team_deathmatch(1)
 	game.config = GSMatchConfig.new()
 	game.config.auto_start = false
@@ -135,6 +136,7 @@ func _check_scores() -> void:
 ## ready after the game's round has started. [param prefix]: how the game spells a userid.
 func _play(id: String, first: String, second: String, late: bool, prefix := "") -> void:
 	var game := GSMatch.new()
+	game.register_service = false  # as every game builds it
 	game.rules = GSMatchRules.team_deathmatch(1)
 	game.rules.warmup_sec = 0.1
 	game.rules.countdown_sec = 0.1
