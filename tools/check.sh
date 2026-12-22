@@ -616,6 +616,13 @@ echo "solo play's pieces"
 timeout 300 "$GODOT" --headless --path . res://examples/solo_check.tscn < /dev/null || fails=$((fails + 1))
 timeout 300 "$GODOT" --headless --path . res://examples/solo_addons_check.tscn < /dev/null || fails=$((fails + 1))
 
+# What a player downloads before a game is playable the first time (a browser once fetched 912 MiB), from the
+# published packs against tools/first_join_budgets.json. Skips when the content host is not reachable.
+echo
+echo "the first join's download"
+python3 tools/first_join_budget.py --selftest || fails=$((fails + 1))
+timeout 300 python3 tools/first_join_budget.py || fails=$((fails + 1))
+
 # The kept latest.json of solo play (client/tmc_solo_pointers.gd): fresh window, offline fallback, damaged file.
 echo
 echo "solo play's kept pointers"

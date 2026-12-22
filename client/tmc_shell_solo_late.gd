@@ -6,6 +6,7 @@ extends RefCounted
 ## [method GSCloudAddonSet.late_pack] fetches, packs (a few ms a frame) and mounts the rest once the gate is open. A browser only; a game without the file is unchanged.
 ## An optional string beside the lists, `"late_with": "<addon dir>"`, names the addon the late groups are drawn through: without that addon nothing would draw them, so they are not fetched
 ## (Playlot's fc-weapons guns are drawn on zee-gs-weapons' rigs; a player without that pack was sent 430 MB nobody could see).
+## A game whose early list is every weapon it hands out writes `"late_with": "none"`: no addon has that name, so the rest never comes.
 
 ## The file in the game's pack that names the early groups.
 const EARLY_FILE := "web_early_groups.json"

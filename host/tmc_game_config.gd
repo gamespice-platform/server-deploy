@@ -687,8 +687,11 @@ func _maps_to_clients(descriptor: GSGameDescriptor) -> void:
 	for key in into:
 		have[_content_id(key)] = true
 
+	# A suggested weapons pack is an addon the server announces by group; as a dependency every player would fetch all of it.
+	for e in GSCloudSuggested.from_entries(PackedStringArray(descriptor.metadata.get("suggested", []))):
+		have[str(e["id"])] = have.has(str(e["id"])) or (mode == "client" and str(e["group"]) == "weapons")
 	for key in descriptor.maps:
-		if not have.has(_content_id(key)):
+		if not have.get(_content_id(key), false):
 			into.append(key)
 			have[_content_id(key)] = true
 

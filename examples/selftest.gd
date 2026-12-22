@@ -11,7 +11,7 @@ const RoundsWithoutMatch := preload("res://examples/fixtures/rounds_without_matc
 
 const Host := preload("res://host/tmc_host.gd")
 
-const CHECKS := 656
+const CHECKS := 657
 
 ## Where the replay section writes. Emptied at the start of every run, so a clip left by the
 ## last one cannot satisfy a check about this one (docs/testing.md, "a suite that writes to
@@ -1417,6 +1417,14 @@ defaults:
 		and lazy_game.dependencies.is_empty() and lazy_game.server_dependencies.is_empty(),
 		"maps_delivery: client fetches maps before load for everybody, server for the server, lazy on a change",
 		"%s / %s" % [client_game.dependencies, server_game.server_dependencies])
+
+	var gun_game := _owner_game("owner/game-x", owner_deps)
+	gun_game.metadata["maps_delivery"] = "client"
+	gun_game.metadata["suggested"] = ["maps=me/more", "weapons=me/guns!"]
+	delivered.resolved = {"me/more": "2", "me/guns": "7"}
+	delivered.apply(gun_game)
+	_check(gun_game.dependencies.has("me/more@2") and not gun_game.dependencies.has("me/guns@7"),
+		"a suggested weapons pack is not sent whole to every player", str(gun_game.dependencies))
 
 	var stray := _game_config("games:\n  nothing-here:\n    max_players: 2\n")
 	stray.apply_all(content)

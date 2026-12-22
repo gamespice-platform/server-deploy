@@ -176,7 +176,7 @@ games:
   mg-wipeout:
     maps:
       add:
-        - gamemann/mg-wipeout-maps        # every course and final arena, one pack
+        - gamemann/mg-wipeout-maps        # every course and final arena, one pack; a player fetches the course in play
 
   mg-dangerous-delivery:
     maps:
@@ -196,4 +196,4 @@ games:
   game-playlot:
     maps:
       add:
-        - gamemann/playlot-maps            # the custom sandbox maps; sent to every player too
+        - gamemann/playlot-maps            # the custom sandbox maps; a player fetches the map in play

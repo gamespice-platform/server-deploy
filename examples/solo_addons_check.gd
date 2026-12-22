@@ -61,7 +61,7 @@ func _test_requires_reader() -> void:
 			and late.late_with_in('{"a": ["x"]}') == "" and late.late_with_in('{"late_with": ["x"]}') == "" and late.late_with_in("nope") == "",
 		"the addon the late groups are drawn through is read beside the early groups")
 	_check(late.late_wanted("", {}) and late.late_wanted("no_such_addon", {"no_such_addon": {}}) and late.late_wanted("gs_core", {})
-			and not late.late_wanted("no_such_addon", {"fc_weapons": {}}),
+			and not late.late_wanted("no_such_addon", {"fc_weapons": {}}) and not late.late_wanted("none", {"zee_weapons": {}}),
 		"late groups are fetched unless the addon that draws them is neither in the overlay nor in the shell")
 	# The game reads the late flag as it registers its weapons in _ready: marked after the scene is added, every late weapon
 	# had already warned that its model was not in the pack (the 2026-12-10 release smoke).

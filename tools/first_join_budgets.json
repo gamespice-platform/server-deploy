@@ -1,0 +1,58 @@
+{
+	"gamemann/game-airdrift": {
+		"native": 5.2,
+		"web": 5.2
+	},
+	"gamemann/game-deathrun": {
+		"native": 210.1,
+		"web": 210.1
+	},
+	"gamemann/game-fatal-contact": {
+		"native": 502.6,
+		"web": 502.6
+	},
+	"gamemann/game-hide-n-seek": {
+		"native": 39.6,
+		"web": 39.6
+	},
+	"gamemann/game-hungario": {
+		"native": 3.4,
+		"web": 3.4
+	},
+	"gamemann/game-murder-mystery": {
+		"native": 18.6,
+		"web": 18.6
+	},
+	"gamemann/game-playlot": {
+		"native": 2263.9,
+		"web": 2263.9
+	},
+	"gamemann/game-prop-hunt": {
+		"native": 271.2,
+		"web": 271.2
+	},
+	"gamemann/game-zombie-zone": {
+		"native": 773.9,
+		"web": 773.9
+	},
+	"gamemann/mg-buses-from-hell": {
+		"native": 3.6,
+		"web": 3.6
+	},
+	"gamemann/mg-dangerous-delivery": {
+		"native": 4.7,
+		"web": 4.7
+	},
+	"gamemann/mg-look-at-me": {
+		"native": 137.8,
+		"web": 137.8
+	},
+	"gamemann/mg-smash-copter": {
+		"native": 145.9,
+		"web": 145.9
+	},
+	"gamemann/mg-wipeout": {
+		"native": 293.7,
+		"web": 293.7
+	}
+}
