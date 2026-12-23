@@ -1,19 +1,19 @@
 {
-    "about": "Start menu (client/tmc_shell_start.gd): a game slug (--game, ?game=) to its name and the content id solo runs. An empty content id has no solo pack. Backgrounds: client/backgrounds/<slug>.jpg.",
+    "about": "Start menu (client/tmc_shell_start.gd): a game slug (--game, ?game=) to its name and the content id solo runs. An empty content id has no solo pack. `settings` is the game's settings namespace, `bots` its solo bot default (absent: no bot option). Backgrounds: client/backgrounds/<slug>.jpg. Credits: client/credits/<slug>.json, a copy of the game's game/credits.json.",
     "games": {
-        "game-airdrift": {"name": "Airdrift", "content": ""},
-        "game-hungario": {"name": "Hungario", "content": "gamemann/game-hungario"},
-        "mg-buses-from-hell": {"name": "Buses from Hell", "content": "gamemann/mg-buses-from-hell"},
-        "mg-look-at-me": {"name": "Look at Me", "content": "gamemann/mg-look-at-me"},
-        "mg-smash-copter": {"name": "Smash Copter", "content": "gamemann/mg-smash-copter"},
-        "game-fatal-contact": {"name": "Fatal Contact", "content": ""},
-        "mg-wipeout": {"name": "Wipeout", "content": "gamemann/mg-wipeout"},
-        "mg-dangerous-delivery": {"name": "Dangerous Delivery", "content": "gamemann/mg-dangerous-delivery"},
-        "game-deathrun": {"name": "Deathrun", "content": "gamemann/game-deathrun"},
-        "game-prop-hunt": {"name": "Prop Hunt", "content": "gamemann/game-prop-hunt"},
-        "game-playlot": {"name": "Playlot", "content": "gamemann/game-playlot"},
-        "game-hide-n-seek": {"name": "Hide n Seek", "content": "gamemann/game-hide-n-seek"},
-        "game-zombie-zone": {"name": "Zombie Zone", "content": "gamemann/game-zombie-zone"},
-        "game-murder-mystery": {"name": "Murder Mystery", "content": "gamemann/game-murder-mystery"}
+        "game-airdrift": {"name": "Airdrift", "content": "", "settings": "game_airdrift", "settings_dir": "user://g2g_settings"},
+        "game-hungario": {"name": "Hungario", "content": "gamemann/game-hungario", "settings": "game_hungario"},
+        "mg-buses-from-hell": {"name": "Buses from Hell", "content": "gamemann/mg-buses-from-hell", "settings": "buses_from_hell", "bots": 1},
+        "mg-look-at-me": {"name": "Look at Me", "content": "gamemann/mg-look-at-me", "settings": "look_at_me"},
+        "mg-smash-copter": {"name": "Smash Copter", "content": "gamemann/mg-smash-copter", "settings": "smash_copter", "bots": 3},
+        "game-fatal-contact": {"name": "Fatal Contact", "content": "", "settings": "game_fatal_contact", "bots": 3},
+        "mg-wipeout": {"name": "Wipeout", "content": "gamemann/mg-wipeout", "settings": "wipeout", "bots": 8},
+        "mg-dangerous-delivery": {"name": "Dangerous Delivery", "content": "gamemann/mg-dangerous-delivery", "settings": "dangerous_delivery"},
+        "game-deathrun": {"name": "Deathrun", "content": "gamemann/game-deathrun", "settings": "deathrun", "bots": 3},
+        "game-prop-hunt": {"name": "Prop Hunt", "content": "gamemann/game-prop-hunt", "settings": "prophunt", "bots": 5},
+        "game-playlot": {"name": "Playlot", "content": "gamemann/game-playlot", "settings": "game_playlot"},
+        "game-hide-n-seek": {"name": "Hide n Seek", "content": "gamemann/game-hide-n-seek", "settings": "hideseek", "bots": 6},
+        "game-zombie-zone": {"name": "Zombie Zone", "content": "gamemann/game-zombie-zone", "settings": "zombiezone", "bots": 3},
+        "game-murder-mystery": {"name": "Murder Mystery", "content": "gamemann/game-murder-mystery", "settings": "murder", "bots": 6}
     }
 }

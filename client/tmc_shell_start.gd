@@ -6,6 +6,13 @@ extends RefCounted
 const MENU_PATH := "res://addons/gs_menu/start/gs_start_menu.gd"
 const TABLE := "res://client/start.json"
 const BACKGROUNDS := "res://client/backgrounds/%s.jpg"
+const CREDITS := "res://client/credits/%s.json"
+const STYLE_PATH := "res://addons/gs_menu/start/gs_start_style.gd"
+## Read in this order; only a checkout has them (the exports leave `cfg/content` out).
+const OVERRIDES: PackedStringArray = [
+	"res://cfg/server/content/overrides.yml", "res://cfg.example/server/content/overrides.yml"]
+## Fatal Contact's one-map packs are named for their map with this in front.
+const MAP_PACK_PREFIX := "fc-surf-dm-maps-"
 const TOKEN_FILE := "user://gs_auth_tokens.dat"
 const PASSWORD_FILE := "user://selfhost_password"
 const JOIN_TRIES := 24
@@ -23,6 +30,8 @@ var _join_transport: String = ""
 var _server_pid: int = -1
 var _games: Dictionary = {}
 var _signing_in: bool = false
+var _maps: Array = []
+var _solo_bots: int = -1
 
 
 func _init(owner_shell: Node) -> void:
@@ -56,8 +65,10 @@ func open() -> void:
 	shell._menu.visibility_changed.connect(_follow)
 	shell.tree_exiting.connect(_stop_server)
 	_follow()
+	_maps = _listed_maps(_slug())
 	_refresh()
 	_resume_session()
+	_fetch_pack_maps(_slug())
 
 
 ## The password a menu join asked for, for that address only; also pins its transport.
@@ -85,7 +96,9 @@ func _refresh() -> void:
 		for key: String in _games:
 			choices.append({"value": key, "label": str((_games[key] as Dictionary).get("name", key))})
 		options.append({"key": "game", "label": "Game", "type": "choice", "default": "game-playlot", "choices": choices})
-	options.append({"key": "bot_quota", "label": "Bots (self-host)", "type": "int", "default": 8, "choices": []})
+	if slug == "" or entry.has("bots"):
+		options.append({"key": "bot_quota", "label": "Bots", "type": "int",
+			"default": int(entry.get("bots", 8)), "min": 0, "choices": []})
 
 	var background: Texture2D = null
 	for art: String in [slug, "default"]:
@@ -98,19 +111,114 @@ func _refresh() -> void:
 		if auth_file is Dictionary:
 			api_base = str((auth_file as Dictionary).get("backbone_url", ""))
 
-	menu.call(&"setup", {
+	var context := {
 		"game_id": slug,
 		"game_name": str(entry.get("name", "GameSpice")),
 		"api_base": api_base,
 		"auth": shell._auth,
 		"background": background,
 		"is_web": GSPlatform.is_web(),
-		"maps": [],
-		"settings_namespace": slug if slug != "" else "tmc_shell",
+		"maps": _maps,
+		"settings_namespace": str(entry.get("settings", "tmc_shell")),
 		"default_port": 6070,
 		"default_web_port": 6065,
 		"play_options": options,
-	})
+	}
+	if entry.has("settings_dir"):
+		context["settings_directory"] = str(entry["settings_dir"])
+	if slug != "":
+		context["credits"] = [CREDITS % slug]
+	menu.call(&"setup", context)
+
+
+## The map rows a server checkout names for [param slug], led by "" (the game's own default). An
+## entry that is a whole map pack is left to [method _fetch_pack_maps], which reads what it holds.
+func _listed_maps(slug: String) -> Array:
+	var out: Array = []
+	var content := str((_games.get(slug, {}) as Dictionary).get("content", ""))
+	var bulk := TmcSolo.map_packs(content)
+	for path: String in OVERRIDES:
+		if not FileAccess.file_exists(path):
+			continue
+		var in_game := false
+		var in_maps := false
+		for line: String in FileAccess.get_file_as_string(path).split("\n"):
+			var text := line.get_slice("#", 0).rstrip(" \r\t")
+			var depth := text.length() - text.lstrip(" ").length()
+			text = text.strip_edges()
+			if text == "":
+				continue
+			if depth <= 2:
+				in_game = text == slug + ":"
+				in_maps = false
+			elif in_game and depth == 4:
+				in_maps = text == "maps:"
+			elif in_maps and text.begins_with("- ") and not bulk.has(text.substr(2)):
+				var id := text.substr(2).get_slice("/", 1).trim_prefix(MAP_PACK_PREFIX)
+				out.append({"id": id, "name": id})
+		break
+	return _with_default(out)
+
+
+func _with_default(rows: Array) -> Array:
+	if not rows.is_empty() and str((rows[0] as Dictionary).get("id", "")) != "":
+		rows.push_front({"id": "", "name": "Default map"})
+	return rows
+
+
+## Adds the maps the game's published map packs hold (manifests only, nothing downloaded). The
+## play page builds its picker when first opened, so the shared context is updated in place.
+func _fetch_pack_maps(slug: String) -> void:
+	var content := str((_games.get(slug, {}) as Dictionary).get("content", ""))
+	var packs := TmcSolo.map_packs(content)
+	if packs.is_empty():
+		return
+	shell._ensure_cloud()
+	var seen: Dictionary = {}
+	for row: Dictionary in _maps:
+		seen[str(row["id"])] = true
+	var rows: Array = _maps.duplicate()
+	for key: String in packs:
+		var latest: GSResult = await shell._solo_packs._resolve_solo_key(key)
+		if not latest.ok:
+			continue
+		var resolved: GSResult = await shell._cloud.resolve_manifest(
+			StringName(str(latest.value["id"])), str(latest.value["version"]))
+		if not resolved.ok:
+			continue
+		for row: Dictionary in TmcSolo.provided_maps((resolved.value as GSCloudManifest).provides, key):
+			if not seen.has(str(row["id"])):
+				seen[str(row["id"])] = true
+				rows.append({"id": str(row["id"]), "name": str(row["name"])})
+	_maps = _with_default(rows)
+	var context: Dictionary = menu.get(&"context")
+	context["maps"] = _maps
+
+
+## A refusal the player sees on the play page as well as in the status line.
+func _refuse(message: String) -> void:
+	shell._say(message)
+	if not ResourceLoader.exists(STYLE_PATH):
+		return
+	for node: Node in menu.find_children("*", "", true, false):
+		if node.has_method(&"options") and node.get(&"_status") is Label:
+			(load(STYLE_PATH) as GDScript).call(&"set_status", node.get(&"_status"), message, "error")
+
+
+## The game reads its solo bot count from `offline_bots` in `_ready`; this is set as the node enters,
+## before that. Negative stops it.
+func _apply_solo_bots(count: int) -> void:
+	_solo_bots = count
+	var tree: SceneTree = shell.get_tree()
+	if count >= 0 and not tree.node_added.is_connected(_on_node_added):
+		tree.node_added.connect(_on_node_added)
+	elif count < 0 and tree.node_added.is_connected(_on_node_added):
+		tree.node_added.disconnect(_on_node_added)
+
+
+func _on_node_added(node: Node) -> void:
+	if &"offline_bots" in node:
+		node.set(&"offline_bots", _solo_bots)
 
 
 func _build_overlay(layer: Node) -> void:
@@ -159,6 +267,7 @@ func _on_exit() -> void:
 
 
 func _on_join(target: Dictionary) -> void:
+	_apply_solo_bots(-1)
 	var address := "%s:%d" % [str(target.get("host", "")), int(target.get("port", 0))]
 	_join_transport = str(target.get("transport", ""))
 	if _join_transport in ["ws", "wss"]:
@@ -174,14 +283,16 @@ func _on_solo(options: Dictionary) -> void:
 	var slug := _slug()
 	if slug == "":
 		slug = str(extra.get("game", ""))
+	_apply_solo_bots(-1)
 	if str(options.get("mode", "solo")) == "host":
 		_host(slug, options, extra)
 		return
 	# Solo runs in this process and opens no socket.
 	var content := str((_games.get(slug, {}) as Dictionary).get("content", ""))
 	if content == "":
-		shell._say("This game has no solo pack yet.")
+		_refuse("This game has no solo pack yet.")
 		return
+	_apply_solo_bots(int(extra.get("bot_quota", -1)))
 	shell._solo_flow._start_solo(content, "", str(options.get("map", "")))
 
 
@@ -189,7 +300,7 @@ func _on_solo(options: Dictionary) -> void:
 func _host(slug: String, options: Dictionary, extra: Dictionary) -> void:
 	var script := ProjectSettings.globalize_path("res://").path_join("server")
 	if OS.has_feature("windows") or GSPlatform.is_web() or not FileAccess.file_exists(script):
-		shell._say("Self-hosting needs the server package (./server from gs-server-deploy) on Linux or macOS.")
+		_refuse("Hosting is not in this build. Run ./server from gs-server-deploy on Linux or macOS, then join it from here.")
 		return
 	_stop_server()
 	var port := int(options.get("port", 6070))
