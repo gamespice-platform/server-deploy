@@ -264,7 +264,9 @@ func _test_self_mute() -> void:
 	box.self_mute = _mutes
 	_client_side.add_child(box)
 	box.submitted.connect(func(text: String, _c: StringName) -> void: _link.send_chat(text))
-	for typed in ["!sm", "/sm Switcher", "sm is a word here"]:
+	# The name the server lists, not the one asked for at connect: a returning guest keeps the
+	# name in the server's profile store, which outlives a run in user://.
+	for typed: String in ["!sm", "/sm " + str(row.get("name", "")), "sm is a word here"]:
 		box.open()
 		box.entry().text = typed
 		box.entry().text_submitted.emit(typed)
