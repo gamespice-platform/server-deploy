@@ -96,19 +96,18 @@ func advertise_groups() -> void:
 
 ## The entries clients are told about now. `all`: everything [method advertise] found. `game`: the framework's and what the current game needs,
 ## plus the game a change is going to; the whole set while either game's needs are unknown (no requires.json read yet, or a game with no pack).
+## Before the first game has loaded there is no current one, and it asks for nothing: the first game is a change like any other, so [method announce_change]
+## tells whoever joined early what it needs as soon as its pack mounts here. Counting it as unknown sent everyone who rejoined a restarting server every game's addons.
 func _announced_now() -> Array:
 	if host.config == null or host.config.addons_announce != TmcConfig.ADDONS_ANNOUNCE_GAME:
 		return announced_set
 
-	var games: Array = [host.server.games.current() if host.server.games != null else null]
-
-	if change_to != null:
-		games.append(change_to)
-
+	var current: GSGameDescriptor = host.server.games.current() if host.server.games != null else null
 	var needs: Array = []
 
-	for descriptor: Variant in games:
-		needs.append(_needs_of(descriptor))
+	for descriptor: GSGameDescriptor in [current, change_to]:
+		if descriptor != null:
+			needs.append(_needs_of(descriptor))
 
 	return TmcAddonSet.scoped(announced_set, TmcAddonSet.union_needs(needs))
 

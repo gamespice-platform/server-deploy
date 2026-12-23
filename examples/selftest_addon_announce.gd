@@ -122,6 +122,44 @@ func _addon_announce_scope(out: Array) -> void:
 	_check(not TmcConfig.check_addons_announce("gam").ok and not TmcConfig.check_addons_announce("").ok, "any other addons_announce refuses boot")
 	_check(TmcConfig.HOST_KEYS.has("addons_announce") and TmcConfig.new().addons_announce == TmcConfig.ADDONS_ANNOUNCE_GAME, "addons_announce is a server.yml host key, the current game's by default")
 	_check(TmcAddonGroups.ANNOUNCE_KIND == &"tmc.addons", "the mid-session announce has its envelope kind")
+	_addon_announce_at_boot(out)
+
+
+## What [TmcAddonAnnounce] reads of its host, for a server whose current game a test sets.
+class BootHost extends RefCounted:
+	var config := TmcConfig.new()
+	var server := self
+	var games := self
+	var content = null
+	var _pack_requires := {}
+	var _mounted_versions := {}
+	var loaded: GSGameDescriptor = null
+
+	func current() -> GSGameDescriptor:
+		return loaded
+
+
+## A client that joins while the server is still fetching its first game (a restart) is told the framework only, then the game's own addons once its pack is here.
+func _addon_announce_at_boot(out: Array) -> void:
+	var box := BootHost.new()
+	var announce := TmcAddonAnnounce.new(box)
+	announce.announced_set = out
+	_check(announce._announced_now().size() == 1, "before the first game loads only the framework's addons are announced", str(announce._announced_now()))
+	var first := GSGameDescriptor.new()
+	first.game_id = "gamemann/first"
+	first.content_id = "gamemann/first"
+	announce.change_to = first
+	box._mounted_versions["gamemann/first"] = "1.0.0"
+	_check(announce._announced_now().size() == out.size(), "a first game mounted without a requires.json is announced everything")
+	box._pack_requires["gamemann/first"] = {}
+	_check(announce._announced_now().size() == 1, "a first game that needs no game addon adds none while it loads")
+	box._pack_requires["gamemann/first"] = {"arena_weapons": 1}  # gs-rename: keep (legacy id, see audit_old_names.allow)
+	_check(announce._announced_now().size() == 2, "a first game's own addon is announced while it is still loading")
+	announce.change_to = null
+	box.loaded = first
+	_check(announce._announced_now().size() == 2, "and stays announced once it has loaded")
+	box.server = null
+	box.games = null
 
 
 ## Download groups: the game names them per dir, the shell unions what it is about to build.

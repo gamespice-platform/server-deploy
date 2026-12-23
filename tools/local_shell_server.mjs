@@ -116,7 +116,8 @@ function localPackServer({ id, dir }) {
       if (!p.startsWith(root + path.sep)) { res.writeHead(403); res.end(); return true; }
       fs.readFile(p, (e, d) => {
         if (e) { res.writeHead(404); res.end(); return; }
-        res.writeHead(200, { 'content-type': p.endsWith('.json') ? 'application/json' : 'application/octet-stream', 'cache-control': 'no-store' });
+        res.writeHead(200, { 'content-type': p.endsWith('.json') ? 'application/json' : 'application/octet-stream',
+          'cache-control': 'no-store', 'content-length': d.length }); // chunked, a pack part over 16 MB is refused by the native client
         res.end(d);
       });
       return true;
