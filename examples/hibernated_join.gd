@@ -22,6 +22,8 @@ var _failed := 0
 var _failures := PackedStringArray()
 var _host: Node = null
 var _shell: Node = null
+## The server's transport name when the game's link entered it: "" while nothing listens.
+var _listening_at_link: Variant = null
 
 
 func _ready() -> void:
@@ -96,6 +98,7 @@ func _boot() -> bool:
 	_host.auto_start = false
 	ServerWorld.add(self, _host)
 	_host.port_override = -1
+	_host.child_entered_tree.connect(_watch_server)
 	var started: GSResult = await _host.start(CONFIG, CONTENT, DATA)
 	if not _check(started.ok, "the host boots", str(started.error)):
 		return false
@@ -107,7 +110,20 @@ func _boot() -> bool:
 				and _server().games.phase == GSGameManager.Phase.IDLE,
 		60.0
 	)
-	return _check(loaded, "the server loaded %s" % GAME)
+	if not _check(loaded, "the server loaded %s" % GAME):
+		return false
+	# A client that connects while the first game loads is dropped on its own timeout: the server cannot poll.
+	_check(_listening_at_link == "", "nothing listened while the first game loaded", str(_listening_at_link))
+	return _check(str(_server().describe().get("transport", "")) != "", "and it listens once the host has booted")
+
+
+func _watch_server(node: Node) -> void:
+	if node is GSServer:
+		node.child_entered_tree.connect(
+			func(child: Node) -> void:
+				if child.name == &"Hungry" and _listening_at_link == null:
+					_listening_at_link = str((node as GSServer).describe().get("transport", "?"))
+		)
 
 
 ## The game's link, as the engine resolves a client's RPC: by path under the server node.

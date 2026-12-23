@@ -89,6 +89,8 @@ var _module_path := ""
 var _module_failed := false
 ## What this server tells clients about its addons ([TmcAddonAnnounce]).
 var addons: TmcAddonAnnounce = TmcAddonAnnounce.new(self)
+## Keeps the listener closed until the boot's blocking loads are done.
+var listener: TmcBootListener = TmcBootListener.new(self)
 
 
 func _ready() -> void:
@@ -496,7 +498,7 @@ func _boot() -> bool:
 		GSLog.warn(CHANNEL, "no game to load; the server will run empty", {
 			"content": _content_dir,
 		})
-		return true
+		return await listener.open()
 
 	wanted = _current_game_id(wanted)
 
@@ -530,7 +532,7 @@ func _boot() -> bool:
 	await _apply_initial_map()
 
 	_install_services()
-	return true
+	return await listener.open()
 
 
 ## [param wanted] under its current id: the same alias the installer applied to TMC_GAMES (TmcGameRef.RETIRED_IDS), so a panel whose TMC_GAME still says game-final-contact boots the game installed as game-fatal-contact.
@@ -567,6 +569,7 @@ func _build_server_node() -> bool:
 	server.config = config.server
 	server.config_file = ""
 	server.auto_boot = false
+	listener.defer()
 
 	if log_router != null:
 		# GameSpice Server duck-types this: a `GSLogSink` for a rotating file or a GameSpice Log
@@ -610,16 +613,7 @@ func _start_listener_and_admins() -> bool:
 	var booted: GSResult = await server.boot()
 
 	if not booted.ok:
-		# "Already in use" is the common one and a *port* failure, not a configuration one: treating it as a misconfiguration would stop retrying,
-		# and the usual cause is the previous instance not having exited yet.
-		var why := str(booted.error).to_lower()
-		var code := (
-			EXIT_PORT
-			if why.contains("bind") or why.contains("already in use")
-				or why.contains("listening")
-			else EXIT_CONFIG
-		)
-		_die(code, str(booted.error))
+		listener.die(str(booted.error))
 		return false
 
 	var source := TmcAdmins.from(config.groups, config.users)
@@ -1150,7 +1144,9 @@ func _on_game_loaded(_content_key: String) -> void:
 		return
 
 	addons.change_to = null
+	listener.module_loading = true
 	await _load_game_module()
+	listener.module_loading = false
 	addons.advertise_groups()
 	_attach_addon_entries()
 	_publish_requires()
