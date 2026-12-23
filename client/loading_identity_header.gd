@@ -27,14 +27,14 @@ func forget() -> void:
 ## Builds the icon and name row into [param box].
 func build_header(box: Control) -> void:
 	var identity := HBoxContainer.new()
-	identity.add_theme_constant_override("separation", 14)
+	identity.add_theme_constant_override("separation", 18)
 	identity.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(identity)
-	icon = logo(TmcGameIdentity.shell_icon(), 72.0)
+	icon = logo(TmcGameIdentity.shell_icon(), 60.0)
 	identity.add_child(icon)
 	label = Label.new()
-	label.add_theme_font_size_override("font_size", 36)
-	label.add_theme_font_override("font", TmcShellStyle.bold(0.8))
+	label.add_theme_font_size_override("font_size", 38)
+	label.add_theme_font_override("font", TmcLoadingLook.face(700))
 	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	identity.add_child(label)
 
@@ -82,7 +82,7 @@ func build_footer(root: Control) -> void:
 		var words := Label.new()
 		words.text = parts[i][1]
 		words.add_theme_font_size_override("font_size", 13)
-		words.add_theme_color_override("font_color", TmcShellStyle.MUTED)
+		words.add_theme_color_override("font_color", TmcLoadingLook.DIM)
 		footer.add_child(words)
 
 

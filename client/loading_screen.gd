@@ -872,99 +872,10 @@ static func decode_data(body: PackedByteArray) -> Variant:
 	return image
 
 
-## The corner label naming the music key.
-func _build_hint() -> void:
-	_hint = Label.new()
-	_hint.anchor_left = 1.0
-	_hint.anchor_right = 1.0
-	_hint.offset_left = -220.0
-	_hint.offset_right = -24.0
-	_hint.offset_top = 20.0
-	_hint.offset_bottom = 44.0
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_hint.modulate = Color(1, 1, 1, 0.6)
-	_root.add_child(_hint)
-	_update_hint()
-
-
+## The screen's nodes, drawn by [TmcLoadingLook].
 func _build_view() -> void:
-	_root = Control.new()
-	_root.name = "LoadingScreen"
-	_root.set_anchors_preset(Control.PRESET_FULL_RECT)  # offsets of a new Control are already 0
-	# Takes the mouse while it is up: a click on a screen that says "loading" is not a shot.
-	_root.mouse_filter = Control.MOUSE_FILTER_STOP
-	_root.theme = TmcShellStyle.theme()
-	add_child(_root)
-
-	_backdrop = ColorRect.new()
-	_backdrop.color = TmcShellStyle.BG
-	_full(_backdrop)
-	_root.add_child(_backdrop)
-
-	_image = TextureRect.new()
-	_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_full(_image)
-	_root.add_child(_image)
-
-	_root.add_child(_bottom_shade())
-
-	var bottom := MarginContainer.new()
-	bottom.anchor_right = 1.0
-	bottom.anchor_top = 1.0
-	bottom.anchor_bottom = 1.0
-	bottom.offset_top = -250.0
-	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	for side in ["left", "right"]:
-		bottom.add_theme_constant_override("margin_" + side, 40)
-	bottom.add_theme_constant_override("margin_bottom", 32)
-	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(bottom)
-	_block = bottom
-
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
-	box.alignment = BoxContainer.ALIGNMENT_END
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bottom.add_child(box)
-
-	_identity.build_header(box)
-
-	box.add_child(TmcShellStyle.eyebrow("Loading"))
-
-	_title = Label.new()
-	_title.add_theme_font_size_override("font_size", 30)
-	_title.add_theme_font_override("font", TmcShellStyle.bold(0.8))
-	box.add_child(_title)
-
-	_tip = Label.new()
-	_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_tip.add_theme_color_override("font_color", TmcShellStyle.MUTED)
-	box.add_child(_tip)
-
-	_status = Label.new()
-	_status.add_theme_font_size_override("font_size", 18)
-	box.add_child(_status)
-
-	_bar = ProgressBar.new()
-	_bar.show_percentage = false
-	_bar.custom_minimum_size = Vector2(0.0, 6.0)
-	_bar.add_theme_stylebox_override("fill", TmcShellStyle.flame_fill())
-	_bar.add_theme_stylebox_override("background", TmcShellStyle.track())
-	box.add_child(_bar)
-
-	_detail = Label.new()
-	_detail.add_theme_color_override("font_color", Color(TmcShellStyle.MUTED, 0.8))
-	box.add_child(_detail)
-
-	_build_hint()
-
-	# Which client this is, for a bug report that says "the loading screen" and nothing else.
-	_version = TmcShellVersion.add_corner_label(_root)
-	_powered_by = TmcPoweredBy.add_to(_root, site_url)
-	_identity.build_footer(_root)
-	_sync_identity()
+	TmcLoadingLook.build(self)
+	_update_hint()
 	_build_audio()
 
 
@@ -989,26 +900,6 @@ func set_hint_icon(tex: Texture2D) -> void:
 ## Refreshes the header for the game this screen is about.
 func _sync_identity() -> void:
 	_identity.sync(_game_id, _game_name)
-
-
-## The gradient over the picture that darkens it toward the text.
-func _bottom_shade() -> TextureRect:
-	# Darker toward the bottom, where the text is: a bright screenshot behind white text is
-	# white text nobody can read, and the owner's picture is not ours to choose.
-	var shade := TextureRect.new()
-	var gradient := Gradient.new()
-	gradient.set_color(0, Color(TmcShellStyle.BG, 0.05))
-	gradient.set_color(1, Color(TmcShellStyle.BG, 0.92))
-	var texture := GradientTexture2D.new()
-	texture.gradient = gradient
-	texture.fill_from = Vector2(0, 0.35)
-	texture.fill_to = Vector2(0, 1)
-	shade.texture = texture
-	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	shade.stretch_mode = TextureRect.STRETCH_SCALE
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_full(shade)
-	return shade
 
 
 func _build_audio() -> void:
