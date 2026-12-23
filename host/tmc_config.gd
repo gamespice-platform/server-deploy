@@ -97,6 +97,9 @@ var mm_playlists: Array[GSMmPlaylist] = []
 ## allocation and the players are told who they are playing with and nothing about where.
 var mm_servers: Dictionary = {}
 
+## Seconds an `mm_servers` entry is kept for a match not seen to end sooner. 0: until this server restarts.
+var mm_server_hold_sec: float = 3600.0
+
 ## `replay.yml`: every [GSReplayConfig] property written with a `replay_` prefix (`replay_ring_seconds: 120`). See [method _apply_replay] and [TmcReplay].
 ## `directory` starts empty, and empty means `<data>/replays`: the addon's `user://replays` is outside `data/`, the one directory a container mounts writable, so a clip written there is evidence nobody can find.
 var replay: GSReplayConfig = _replay_defaults()
@@ -677,7 +680,7 @@ func _apply_bot_record(tree: Dictionary) -> GSResult:
 	return GSResult.success(null)
 
 
-## `matchmaking.yml`: `mm_enabled`, `mm_region`, `mm_playlists`, `mm_servers`, and every
+## `matchmaking.yml`: `mm_enabled`, `mm_region`, `mm_playlists`, `mm_servers`, `mm_server_hold_sec`, and every
 ## [GSMatchmakingConfig] property by its `mm_` name.
 func _apply_matchmaking(tree: Dictionary) -> GSResult:
 	for key in tree.keys():
@@ -690,6 +693,11 @@ func _apply_matchmaking(tree: Dictionary) -> GSResult:
 				continue
 			"mm_region":
 				mm_region = String(value).strip_edges()
+				continue
+			"mm_server_hold_sec":
+				mm_server_hold_sec = str(value).to_float() if str(value).is_valid_float() else -1.0
+				if mm_server_hold_sec < 0.0:
+					unknown.append("matchmaking.yml: mm_server_hold_sec must be seconds, 0 or more")
 				continue
 			"mm_servers":
 				if value is Dictionary:

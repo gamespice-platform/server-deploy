@@ -43,3 +43,8 @@ mm_playlists:
 #     region: local
 #     playlists: [duel]
 mm_servers:
+
+# Seconds a server above is kept for the match put on it. Another server does not report
+# that its match is over, so make this longer than a match lasts. 0: until this server
+# restarts. A match played on this server gives its entry back when it ends.
+mm_server_hold_sec: 3600

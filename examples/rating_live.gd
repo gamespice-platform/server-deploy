@@ -8,7 +8,7 @@ const KEY_A := "aaaaaaaaaaaaaaaa"
 const KEY_B := "bbbbbbbbbbbbbbbb"
 const PLAYLIST := &"duel"
 
-const CHECKS := 15
+const CHECKS := 21
 
 var _passed := 0
 var _failed := 0
@@ -92,6 +92,7 @@ func _run() -> void:
 	_check(_paths() == ["rating/submit"], "a game that keys its board u<userid> is rated too", str(_paths()))
 
 	_check_scores()
+	await _check_queue_and_servers()
 
 	_matchmaker.free()
 	_ratings.free()
@@ -103,6 +104,51 @@ func _run() -> void:
 		print("ERROR: %d checks ran, %d expected." % [_passed + _failed, CHECKS])
 		_failed += 1
 	get_tree().quit(1 if _failed > 0 else 0)
+
+
+## Leaving takes a player off the ticket they are on, and a server comes back after its match.
+func _check_queue_and_servers() -> void:
+	var party := TmcParty.new()
+	party.server = GSServer.new()
+	party.matchmaker = _matchmaker
+	party._config = TmcConfig.new()
+	party._config.mm_server_hold_sec = 0.05
+	party._config.mm_region = "local"
+	party._config.mm_servers = {"one": "127.0.0.1:1"}
+	add_child(party)
+	var session := GSClientSession.new()
+	session.userid = 7
+	var queue := _matchmaker.queue_for(PLAYLIST)
+
+	# Queued with a party this server no longer tracks: no backbone, and another ticket id.
+	_matchmaker.enqueue("party-gone", PLAYLIST, PackedStringArray(["u7"]), [{"local": 20}])
+	_check(queue.ticket_of_player("u7") == "party-gone", "a party's ticket is queued", "")
+	party._on_left(session, "")
+	_check(queue.ticket_of_player("u7") == "", "and goes when its player disconnects", "")
+	_check(not party._leave_queue(session), "after which they are on none", "")
+
+	var list := TmcMmServers.of(party._config)
+	_matchmaker.allocator = list
+	_ratings.closed.connect(list.give_back)
+	var m := GSMmMatch.new()
+	m.id = "here"
+	m.playlist = PLAYLIST
+	m.region = "local"
+	list.allocate(m)
+	_play("here", "u7", "u9", false)
+	_check(list.free_count() == 1, "a match that ends here gives its server back", "")
+
+	m.id = "away"
+	list.allocate(m)
+	list.hold(m)
+	_check(list.free_count() == 0, "one played elsewhere keeps it", "")
+	await get_tree().create_timer(0.3).timeout
+	_check(list.free_count() == 1, "until its hold is over", "")
+
+	_matchmaker.allocator = null
+	party.matchmaker = null
+	party.server.free()
+	party.free()
 
 
 ## The number the roster and party reports send, from the game's points or its scoreboard.

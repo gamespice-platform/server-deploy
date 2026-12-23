@@ -14,6 +14,9 @@ extends Node
 ## put in the session uid ([code]tmc:<key>[/code]). A match with anybody without one (a
 ## guest) is rated locally only.
 
+## A tracked match was played to its end here, rated or not.
+signal closed(match_id: String)
+
 const CHANNEL := "tmc.rating"
 const KEY_PREFIX := "tmc:"
 ## Matched games waiting for their result; past this the oldest is forgotten. 0 = unlimited.
@@ -141,6 +144,7 @@ func _on_match_ended(winner: int, outcome: GSMatchRules.Outcome, game: GSMatch) 
 	for entry in waiting:
 		if entry["started"]:
 			_rate(entry, game, winner)
+			closed.emit(str(entry["id"]))
 		else:
 			_open.append(entry)
 

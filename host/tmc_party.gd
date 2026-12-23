@@ -74,6 +74,8 @@ static func install(
 			node.ratings.name = "Ratings"
 			node.add_child(node.ratings)
 			node.ratings.setup(node.matchmaker, backbone)
+			if node.matchmaker.allocator is TmcMmServers:
+				node.ratings.closed.connect((node.matchmaker.allocator as TmcMmServers).give_back)
 
 	node._register_commands()
 
@@ -199,18 +201,7 @@ func _build_matchmaker(data_dir: String) -> void:
 	for pl in _config.mm_playlists:
 		matchmaker.playlists.append(pl)
 
-	if not _config.mm_servers.is_empty():
-		var list := GSMmAllocatorList.new()
-
-		for id in _config.mm_servers.keys():
-			var row: Variant = _config.mm_servers[id]
-			var d: Dictionary = row if row is Dictionary else {"address": str(row)}
-			var allowed: Array = d.get("playlists", []) if d.get("playlists") is Array else []
-			list.add_server(
-				str(id), str(d.get("address", "")), str(d.get("region", _config.mm_region)), allowed
-			)
-
-		matchmaker.allocator = list
+	TmcMmServers.install(matchmaker, _config)
 
 	var started := matchmaker.setup()
 
@@ -402,6 +393,9 @@ func _on_left(session: GSClientSession, _reason: String) -> void:
 	if reservations != null:
 		reservations.note_departure(uid)
 
+	if matchmaker != null:
+		_leave_queue(session)
+
 	if tracker == null:
 		return
 
@@ -416,9 +410,6 @@ func _on_left(session: GSClientSession, _reason: String) -> void:
 			and not (reservations != null and reservations.current != null \
 				and reservations.current.party_id == pid):
 		tracker.untrack(pid)
-
-	if matchmaker != null:
-		matchmaker.cancel(_ticket_id(session))
 
 
 func _anyone_here_from(pid: String, leaving: GSClientSession) -> bool:
@@ -708,6 +699,18 @@ func _ticket_id(session: GSClientSession) -> String:
 	return "party-%s" % pid if pid != "" else "solo-%d" % session.userid
 
 
+## Cancels the ticket [param session] is on, whoever queued it; false when on none. Not by
+## [method _ticket_id]: a party joined or left since the ticket was made gives another id.
+func _leave_queue(session: GSClientSession) -> bool:
+	for pl in matchmaker.playlists:
+		var queue := matchmaker.queue_for(pl.id)
+		var ticket := queue.ticket_of_player(_player_id(session)) if queue != null else ""
+		if ticket != "":
+			return matchmaker.cancel(ticket)
+
+	return false
+
+
 func _session_for(player_id: String) -> GSClientSession:
 	for session in server.sessions():
 		if _player_id(session) == player_id:
@@ -748,7 +751,7 @@ func _cmd_mm_leave(ctx: GSCmdContext) -> void:
 	if ctx.session == null:
 		return
 
-	ctx.reply("Left the queue." if matchmaker.cancel(_ticket_id(ctx.session)) else "You are not queued.")
+	ctx.reply("Left the queue." if _leave_queue(ctx.session) else "You are not queued.")
 
 
 func _cmd_mm_accept(ctx: GSCmdContext) -> void:
