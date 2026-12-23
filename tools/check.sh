@@ -579,11 +579,21 @@ timeout 600 "$GODOT" --headless --path . res://examples/return_to_game.tscn < /d
 # (the dev "Node not found: Server/Hungry" log). Skips without dist/tmc/hungry.
 echo
 echo "joining a hibernated server"
-# The engine aborts at exit (heap corruption in shutdown, also in the dev server's log) after
-# the verdict: judge by the printed line, not the exit code.
-hj=$(timeout 300 "$GODOT" --headless --path . res://examples/hibernated_join.tscn < /dev/null 2>&1; true)
-echo "$hj" | grep -E "passed|SKIP|skip" || true
-echo "$hj" | grep -q " 0 failed\|[Ss]kip" || fails=$((fails + 1))
+# Judged by the exit code as well as the printed line. 134 after a clean verdict is one known
+# fault, named out loud and not counted: gs-game's GSGameWorkbench.bind_cvar_set leaves lambdas
+# on a runtime Hungario's statics keep to exit, and the engine then corrupts its heap freeing
+# them. Any other non-zero exit fails. Drop the 134 branch once addons.lock pins a gs-game
+# that connects a static method there.
+hj=$(timeout 300 "$GODOT" --headless --path . res://examples/hibernated_join.tscn < /dev/null 2>&1) && hj_rc=0 || hj_rc=$?
+echo "$hj" | grep -E "passed|FAIL|SKIP|skip" || true
+if ! echo "$hj" | grep -q " 0 failed\|[Ss]kip"; then
+    fails=$((fails + 1))
+elif [ "$hj_rc" = 134 ]; then
+    echo "  KNOWN  the engine aborted at exit (134): gs-game bind_cvar_set lambdas"
+elif [ "$hj_rc" != 0 ]; then
+    echo "  FAIL   every check passed but the process exited $hj_rc"
+    fails=$((fails + 1))
+fi
 
 # The game vote on the real shell's HUD. The director counts, gs-server carries a
 # GSNotice, the overlay draws and plays -- each tested on its own elsewhere, and this is

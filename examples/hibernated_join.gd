@@ -10,12 +10,15 @@ const CONFIG := "res://examples/fixtures/hibernated_join"
 const ServerWorld := preload("res://examples/server_world.gd")
 const RpcPathWatch := preload("res://examples/rpc_path_watch.gd")
 const CONTENT := "res://content"
-const DATA := "user://tmc_hibernated_join"
 const SHELL := "res://client/shell.tscn"
 const GAME := "hungry_classic"
 
 ## How far the game's link counters must move to count as traffic.
 const MIN_TRAFFIC := 10
+
+## One folder per process: every checkout shares `user://`, and a second run emptying one fixed
+## folder deleted the packs a first run had mounted ("Can't open pack-referenced file").
+var DATA := "user://tmc_hibernated_join_%d" % OS.get_process_id()
 
 var _passed := 0
 var _failed := 0
