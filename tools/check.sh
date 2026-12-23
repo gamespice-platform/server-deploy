@@ -617,6 +617,12 @@ echo
 echo "the shell's download watch"
 "$GODOT" --headless --path . res://examples/download_watch_check.tscn < /dev/null || fails=$((fails + 1))
 
+# The start menu (client/tmc_shell_start.gd) in the real shell, and the site registration's arguments
+# (host/tmc_register.gd). It names no script at parse time, so a broken one fails instead of hanging.
+echo
+echo "the shell's start menu"
+timeout 300 "$GODOT" --headless --path . res://examples/start_menu_shell.tscn < /dev/null || fails=$((fails + 1))
+
 # Solo play (client/tmc_solo.gd): what a page may name, the shell's game.yml reader against
 # TmcYaml on every game, client/solo.json against cfg.example/server/content/overrides.yml, and the session a
 # solo game reads its map packs and its way back from. Armed: an id check that accepts
