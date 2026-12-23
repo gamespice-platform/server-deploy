@@ -91,6 +91,43 @@ func _web_cvars_present() -> bool:
 		printerr("selftest FAILED: sv_pack_pins is not a NOTIFY cvar the query reports")
 		return false
 
+	return _pack_pins_parts(server)
+
+
+## 90 mounted packs are reported whole, in parts no longer than a rule the query sends uncut, and the parts go away with the packs.
+func _pack_pins_parts(server: GSServer) -> bool:
+	var mounted: Dictionary = host._mounted_versions
+	var many := mounted.duplicate()
+
+	for i in 90:
+		many["selftest-owner/pack-%02d" % i] = "1.%d.0" % i
+
+	host._mounted_versions = many
+	host._publish_pack_pins()
+	var header := server.console.find_cvar("sv_pack_pins").get_string()
+	var joined := ""
+	var count := 0
+	var sound := true
+
+	while server.console.find_cvar("sv_pack_pins_%d" % (count + 1)) != null:
+		count += 1
+		var part := server.console.find_cvar("sv_pack_pins_%d" % count)
+		sound = sound and part.has_flag(GSConVar.FLAG_NOTIFY) and part.get_string().to_utf8_buffer().size() <= 255
+		joined += part.get_string()
+
+	var pins: Variant = JSON.parse_string(joined)
+	sound = sound and count > 1 and header == "parts=%d chars=%d" % [count, joined.length()] \
+			and pins is Dictionary and pins.get("selftest-owner/pack-89") == "1.89.0"
+	host._mounted_versions = {}
+	host._publish_pack_pins()
+	var fewer := server.console.find_cvar("sv_pack_pins_%d" % count) == null
+	host._mounted_versions = mounted
+	host._publish_pack_pins()
+
+	if not sound or not fewer:
+		printerr("selftest FAILED: sv_pack_pins does not report 90 packs whole in %d parts (%s), or keeps a part it no longer needs" % [count, header])
+		return false
+
 	return true
 
 

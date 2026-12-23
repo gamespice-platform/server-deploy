@@ -97,6 +97,17 @@ func _test_addon_announce() -> void:
 	_check(pins is Dictionary and pins.get("ow/map_a") == "1.0.0" and pins.get("modcommunity/gs-core") == "9.9.9", "sv_pack_pins lists mounted packs, and what is mounted wins over the lock")
 	_check(pins is Dictionary and pins.get("gamespice-platform/core") == "0.1.30" and not pins.has("gamespice-platform/fc-weapons"), "sv_pack_pins also pins a gs-* addon's version under its new id")
 	_check(TmcAddonSet.pack_pins_json([], {}) == "", "nothing pinned reports nothing")
+	_check(TmcAddonSet.pack_pins_rules("") == PackedStringArray([""]) and TmcAddonSet.pack_pins_rules('{"a/b":"1"}') == PackedStringArray(['{"a/b":"1"}']), "a report that fits one rule stays plain JSON in sv_pack_pins")
+	var many := {}
+	for i in 85:
+		many["gamespice-platform/pack-%02d" % i] = "0.1.%d" % i
+	var json := TmcAddonSet.pack_pins_json([], many)
+	var rules := TmcAddonSet.pack_pins_rules(json)
+	var longest := 0
+	for rule in rules:
+		longest = maxi(longest, rule.to_utf8_buffer().size())
+	_check(longest <= 255 and rules[0] == "parts=%d chars=%d" % [rules.size() - 1, json.length()], "85 pinned packs are a header and parts the query sends uncut", "longest %d, %s" % [longest, rules[0]])
+	_check("".join(rules.slice(1)) == json and (JSON.parse_string("".join(rules.slice(1))) as Dictionary).size() == 85, "the parts join back to every pin")
 	_addon_download_groups(out)
 	_addon_announce_scope(out)
 	_done()

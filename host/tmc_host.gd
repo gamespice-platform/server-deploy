@@ -868,7 +868,7 @@ var _mounted_versions: Dictionary = {}
 
 ## Registers `sv_pack_pins`: compact JSON of content id to version for every pack this server runs at a pinned version -- the addons its lock names (`gamespice-platform/*` and their `modcommunity/gs-*` aliases)
 ## and each pack mounted from the site. The site's content-retention sweep reads it so it never deletes a map or addon version a live server is pinned to.
-## Always registered (NOTIFY, so the query reports it); empty until something is pinned.
+## Always registered (NOTIFY, so the query reports it); empty until something is pinned. A report too long for one rule goes on in `sv_pack_pins_1`, `_2`... (`TmcAddonSet.pack_pins_rules`).
 func _register_pack_pins() -> void:
 	if server == null or server.console == null:
 		return
@@ -889,7 +889,25 @@ func _publish_pack_pins() -> void:
 
 	# Every installed addon, not only the ones announced now: under `addons_announce: game` a vote can move to any game, and the sweep must spare its addons.
 	var announced: Variant = addons.announced_set if not addons.announced_set.is_empty() else server.get("addon_set")
-	cvar.set_value(TmcAddonSet.pack_pins_json(announced if announced is Array else [], _mounted_versions))
+	var rules := TmcAddonSet.pack_pins_rules(TmcAddonSet.pack_pins_json(announced if announced is Array else [], _mounted_versions))
+	cvar.set_value(rules[0])
+	var part := 1
+
+	while part < rules.size() or server.console.find_cvar("sv_pack_pins_%d" % part) != null:
+		var part_name := "sv_pack_pins_%d" % part
+
+		if part >= rules.size():
+			# The report got shorter: a part left over would be sent for nothing.
+			server.console.unregister_cvar(part_name)
+		else:
+			var part_cvar := server.console.find_cvar(part_name)
+
+			if part_cvar == null:
+				part_cvar = server.console.cvar(part_name, "", "Part %d of sv_pack_pins. Set by the host." % part, GSConVar.FLAG_NOTIFY)
+
+			part_cvar.set_value(rules[part])
+
+		part += 1
 
 
 ## One path segment, as the site checks it (website-city `IsReleaseId`): it becomes part of

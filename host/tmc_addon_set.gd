@@ -240,3 +240,24 @@ static func pack_pins_json(addon_set: Array, mounted: Dictionary) -> String:
 		return ""
 
 	return JSON.stringify(pins, "", true)
+
+
+## The most characters of the pins in one rule. gs-server-query cuts a rule's value at 255 bytes, so a longer report must travel as several rules.
+const PACK_PINS_PART_CHARS := 240
+
+
+## The `sv_pack_pins` report as rule values: first `sv_pack_pins` itself, then `sv_pack_pins_1`, `_2` and so on.
+## A report that fits one rule is that JSON alone. A longer one is `parts=<count> chars=<length>` and then the JSON in parts. The header is
+## deliberately not JSON, so a site that does not know it reads an unknown report (and deletes nothing), never an empty one.
+static func pack_pins_rules(json: String) -> PackedStringArray:
+	if json.length() <= PACK_PINS_PART_CHARS:
+		return PackedStringArray([json])
+
+	var parts := PackedStringArray()
+
+	for at in range(0, json.length(), PACK_PINS_PART_CHARS):
+		parts.append(json.substr(at, PACK_PINS_PART_CHARS))
+
+	var out := PackedStringArray(["parts=%d chars=%d" % [parts.size(), json.length()]])
+	out.append_array(parts)
+	return out
