@@ -30,7 +30,7 @@ var _warned_a2s := false
 
 
 ## The host's half: a registration client under [param owner] for [param server], idle until the cvar is on.
-static func attach(owner: Node, server: GSServer, auth: GSAuthClient, public_address: String) -> void:
+static func attach(owner: Node, server: GSServer, auth: GSAuthServer, public_address: String) -> void:
 	var register: Node = (load("res://host/tmc_register.gd") as GDScript).new()
 	register.name = "Register"
 	var site := auth.config.backbone_url if auth != null and auth.config != null else GSAuthConfig.new().backbone_url
