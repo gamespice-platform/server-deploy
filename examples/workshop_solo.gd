@@ -5,7 +5,7 @@ extends Node
 const WORK := "user://tmc_workshop_solo"
 const SHELL := "res://client/shell.tscn"
 const GAME := "gamemann/ws-game"
-const CHECKS := 98
+const CHECKS := 99
 const ACCEPTS := {"kinds": ["map", "script"], "map_kinds": ["sandbox"]}
 const ADDON_GAME := "gamemann/ws-addgame"
 const ADDON_ACCEPTS := {"kinds": ["map", "addon"], "map_kinds": ["sandbox"]}
@@ -426,6 +426,27 @@ func _test_suggested_after_start() -> void:
 	_check(yes and not no and _shell.find_children("*", "ConfirmationDialog", true, false).is_empty(),
 		"a late sync opens no dialog over the game: it goes on, except on a metered link")
 	_ws.device.set_suggested_mode("")
+
+	# Online, the rest of an addon's guns come in behind the game: only the screen that is already up may stay.
+	var kept := {}
+	for field: String in ["_has_spawned", "_solo_session"]:
+		kept[field] = _shell.get(field)
+	var menu := _shell.get("_menu") as CanvasItem
+	var menu_shown := menu.visible
+	_shell.set("_has_spawned", true)
+	_shell.set("_solo_session", null)
+	menu.visible = false
+	_shell.loading._reasons.clear()
+	_shell.loading._hide(false)
+	var covers: bool = _shell.call("_cover_may_block")
+	GSCloudAddonSet.mark_late_pending(true)
+	var covers_late: bool = _shell.call("_cover_may_block")
+	GSCloudAddonSet.mark_late_pending(false)
+	menu.visible = menu_shown
+	for field: String in kept:
+		_shell.set(field, kept[field])
+	_check(covers and not covers_late, "late addon groups never cover a live online game, a map fetch does",
+		"%s %s showing=%s" % [covers, covers_late, _shell.loading.is_showing()])
 
 	_ws.suggested = []
 	_done()

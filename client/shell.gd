@@ -1845,10 +1845,11 @@ static func late_suggested_mode(device_mode: String, args: PackedStringArray, gr
 	return mode
 
 
-## Whether a download that starts now may put the blocking loading cover over the game.
+## Whether a download that starts now may put the blocking loading cover over the game. An addon's late groups come in behind it, online too.
 func _cover_may_block() -> bool:
 	var live := _has_spawned and _menu != null and not _menu.visible
-	return TmcLoadingScreen.may_block_live_game(live, _solo_session != null, _late_sync)
+	var behind := _late_sync or (GSCloudAddonSet.late_pending() and loading != null and not loading.is_showing())
+	return TmcLoadingScreen.may_block_live_game(live, _solo_session != null, behind)
 
 
 func _on_workshop_progress(done: int, total: int, bytes_done: int, bytes_total: int, current: String) -> void:
