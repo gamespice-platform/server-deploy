@@ -5,7 +5,7 @@
 //     --only game-zombie-zone,playlot [--secs 420] [--build ID] [--json out.json]
 //   --server HOST:PORT     join that server instead of the solo games (its WebSocket is carried over the same port)
 //   --started REGEX        the console line that says the player is in (default: "solo game started", or the server's "spawned" line)
-//   --pack owner/repo=DIR  a local dry-run pack served as that id's latest version (tools/publish.sh --dry-run); needs --shell or
+//   --pack owner/repo=DIR[,...]  local dry-run packs served as those ids' latest versions (tools/publish.sh --dry-run); needs --shell or
 //                          --shell-origin, and turns the shell's signature requirement off for it
 // Every launch has an origin of its own (<n>.localhost), so nothing an earlier game stored is found.
 // Exit: 0 every launch got in, 1 one did not, 2 setup.
@@ -28,7 +28,7 @@ const only = opt('only', '').split(',').filter(Boolean);
 const server = opt('server', '');
 const started = new RegExp(opt('started', server ? 'local player spawned|joined the game|entered the world' : 'solo game started'));
 const outDir = opt('out', path.join(os.tmpdir(), 'first_join'));
-const [packId, packDir] = opt('pack', '').split('=');
+const packs = opt('pack', '').split(',').filter(Boolean).map(p => { const [id, dir] = p.split('='); return { id, dir }; });
 const games = server ? [server] : fs.readFileSync(path.join(here, 'release_games.txt'), 'utf8').split('\n')
   .map(l => l.trim()).filter(l => l && !l.startsWith('#')).filter(g => !only.length || only.some(o => g === o || g.endsWith('/' + o)));
 if (!games.length) { console.error('first_join: no games selected'); process.exit(2); }
@@ -48,7 +48,7 @@ const mib = n => (n / 1048576).toFixed(1);
 async function launch(game, n) {
   const q = server ? `?server=${encodeURIComponent(`ws://${n}.localhost:${port}/`)}` : `?solo=${encodeURIComponent(game)}`;
   const s = await serveShell({ dir, port, buildId, upstream: opt('content', 'https://content.gamespice.net'), givenUrl: `http://x/${q}`, coi: true,
-    shellUpstream: opt('shell-origin', ''), localPack: packId ? { id: packId, dir: packDir } : null, trustUnsigned: !!packId });
+    shellUpstream: opt('shell-origin', ''), localPack: packs, trustUnsigned: !!packs.length });
   const bytes = {}, t0 = Date.now(), lines = [];
   const at = () => (Date.now() - t0) / 1000;
   let last = Date.now();

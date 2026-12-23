@@ -3,7 +3,7 @@
 // that needs an addon overlay (FC: fc-weapons) could not fetch it and refused to start ("This game needs ..., which could not be
 // downloaded"), and the CDN sends no CORS header to another origin. Returns the server and the page URL for `givenUrl`'s query.
 // `parentHtml` serves that page to Host: localhost:<port> (see below). `coi` sends COOP/COEP on every response, as the site does, so the page is cross-origin isolated and embed.html picks the threaded engine.
-// `localPack` ({ id: 'owner/repo', dir }) serves one content id from a local dry-run build (`tools/publish.sh --dry-run --out DIR` in a
+// `localPack` ({ id: 'owner/repo', dir }, or a list of them) serves one content id from a local dry-run build (`tools/publish.sh --dry-run --out DIR` in a
 // game: DIR/manifest.json + objects/ + bundles/) as its latest version, so a bench measures a game change before it is published;
 // every other id is still proxied. A dry run is unsigned, so it needs `trustUnsigned`: the shell's index.pck is served with
 // client/content.json's require_signed_manifests off (tools/pck_patch.mjs; signed packs are still checked). Local benches only.
@@ -23,7 +23,7 @@ export async function serveShell({ dir, port, buildId, upstream, givenUrl, coi =
   const base = upstream.replace(/\/$/, '');
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png' };
   const prefix = `/godot/${buildId || 'local'}/`;
-  const local = localPack ? localPackServer(localPack) : null;
+  const locals = [localPack ?? []].flat().map(localPackServer);
   const pcks = new Map(); // upstream pck url -> Promise<Buffer> (patched once, served to every run)
   const srv = http.createServer((req, res) => {
     if (coi) {
@@ -41,7 +41,7 @@ export async function serveShell({ dir, port, buildId, upstream, givenUrl, coi =
     }
     // Content requests that fail are the first thing to read when a local pack does not mount ("could not download the manifest").
     if (u.pathname.startsWith('/content/')) res.on('finish', () => { if (res.statusCode >= 400) console.error(`content ${res.statusCode} ${u.pathname}`); });
-    if (local && local.serve(u.pathname, res)) return;
+    if (locals.some(l => l.serve(u.pathname, res))) return;
     if (u.pathname.startsWith('/content/')) {
       const lib = base.startsWith('https:') ? https : http;
       const up = lib.request(base + u.pathname + u.search, {
@@ -77,6 +77,7 @@ export async function serveShell({ dir, port, buildId, upstream, givenUrl, coi =
     if (!p.startsWith(path.resolve(dir))) { res.writeHead(403); res.end(); return; }
     fs.readFile(p, (e, d) => {
       if (e) { res.writeHead(404); res.end(); return; }
+      if (trustUnsigned && p.endsWith('.pck')) d = patchPckFile(d, 'client/content.json', unsignedContentJson(readPckFile(d, 'client/content.json')));
       res.writeHead(200, { 'content-type': types[path.extname(p)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
       res.end(d);
     });
