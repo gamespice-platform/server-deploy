@@ -236,3 +236,30 @@ static func _all_in(text: String, allowed: String) -> bool:
 		if not allowed.contains(c):
 			return false
 	return true
+
+
+## True when the operator wrote cfg/content/games.yml; the shipped list alone never changes how games rotate.
+static func has_games_list(config_dir: String) -> bool:
+	return FileAccess.file_exists("%s/content/games.yml" % config_dir) or FileAccess.file_exists("%s/server/content/games.yml" % config_dir)
+
+
+## Zero-config game order: the operator's games.yml order over the installed games, when there are several.
+## Null (keep what is there) for one game or an unreadable list; an unknown game in it is an ERROR and every game plays.
+static func order_for(server: GSServer, config_dir: String) -> TmcGameRotation:
+	var listed := load_list("games", config_dir)
+	if not listed.ok:
+		GSLog.error("tmc.host", "cfg/content/games.yml could not be read; every installed game plays", {"why": str(listed.error)})
+		return null
+	var installed := PackedStringArray()
+	for d: GSGameDescriptor in server.games.games:
+		var key := TmcGameRotation.key_of(d)
+		var short := key.get_slice("/", key.get_slice_count("/") - 1)
+		if not installed.has(short):
+			installed.append(short)
+	if installed.size() < 2:
+		return null
+	var order := game_order(listed.value, installed)
+	if not order.ok:
+		GSLog.error("tmc.host", "games.yml game order not applied; every installed game plays", {"why": str(order.error)})
+		return null
+	return TmcGameRotation.from_order(order.value)

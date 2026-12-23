@@ -138,6 +138,7 @@ OPT_WEB_LOADER="${TMC_WEB_LOADER:-}"
 OPT_WEB_BUILD="${TMC_WEB_BUILD:-}"
 OPT_ADDONS_ANNOUNCE="${TMC_ADDONS_ANNOUNCE:-}"
 OPT_CACHE_BYTES="${TMC_CACHE_BYTES:-}"
+OPT_REGISTER_TMC="${TMC_REGISTER_TMC:-}"
 AUTO_UPDATE="${TMC_AUTO_UPDATE:-when-needed}"
 CHANNEL="${TMC_CHANNEL:-latest}"
 
@@ -390,6 +391,7 @@ usage() {
     TMC_WEB_BUILD       --web-build           TMC_ADDONS_ANNOUNCE --addons-announce
     TMC_CHANNEL         --channel             (latest = the branch head, stable = newest v* release)
     TMC_CACHE_BYTES     --cache-bytes         (0 or empty = unlimited)
+    TMC_REGISTER_TMC    +sv_register_tmc    (1 lists this server in TMC's browser)
 
   So a TMC_PORT left in an environment file never hides an edit to the YAML: the
   file that sets net_port is used and the INFO line names it. deploy/env.example
@@ -665,6 +667,8 @@ for pair in "web:${TMC_ALLOW_WEB:-}" "desktop:${TMC_ALLOW_DESKTOP:-}" "mobile:${
     [ -n "$value" ] && PLATFORM_ARGS+=("+sv_allow_${pair%%:*}" "$value")
 done
 PASSTHROUGH=(${PLATFORM_ARGS[@]+"${PLATFORM_ARGS[@]}"} ${PASSTHROUGH[@]+"${PASSTHROUGH[@]}"})
+# A console line, so `sv_register_tmc` in server.yml does the same; this is the environment's spelling of it.
+[ -n "$OPT_REGISTER_TMC" ] && PASSTHROUGH+=("+sv_register_tmc" "$OPT_REGISTER_TMC")
 
 yield_to_file OPT_PORT net_port --port TMC_PORT
 yield_to_file OPT_BIND net_bind_ip --bind TMC_BIND

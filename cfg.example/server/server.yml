@@ -51,6 +51,11 @@ sv_background_grace: 300
 # Empty means anyone may join.
 sv_password: ""
 
+# List this server in TMC's server browser with nothing added by hand: the site sees
+# the public address it connects from, proves it over A2S, and drops the listing when
+# the heartbeat stops. Off unless set. TMC_REGISTER_TMC=1 or `+sv_register_tmc 1` also do it.
+# sv_register_tmc: 1
+
 # Which kinds of client may join. Cross-play is the default: browsers, the desktop
 # client and phones all speak the same protocol to this server. 0 refuses that kind at
 # the door with a sentence saying where to join from instead, and the site stops

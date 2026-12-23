@@ -4,6 +4,7 @@ extends Node
 ## The boot order is GameSpice Server's and load-bearing: console lines run inside `boot()` (the only window where `sv_tickrate` and the port can still be set), then the listener opens and locks,
 ## then games register, because [method GSGameManager.change_game] needs a known game, then the default game and its module load.
 
+const TmcRegister := preload("tmc_register.gd")
 const CHANNEL := "tmc.host"
 
 ## Exit codes, so a supervisor can tell a misconfiguration from a crash (the set `gsserve` uses): a server that cannot find its config
@@ -302,7 +303,7 @@ static func _absolute(path: String) -> String:
 
 
 ## Number flags laid over `config.server`, in this order. The other three ports are derived WRONG on a panel: RCON defaults to game port plus one and both query ports to the game port, but Pterodactyl hands out whatever allocations were free on that node, and a taken `port + 1` fails as "address in use" on a port nobody configured. Not secrets, so argv is fine, unlike `--rcon-password`. A2S before query, because `query_port` DERIVES FROM IT (`effective_query_port()` falls back to `effective_a2s_port()`): setting only `--a2s-port` moves both onto one socket, which the two protocols tell apart by their first four bytes; `--query-port` splits them.
-const SERVER_NUMBER_FLAGS := {"--port": "port", "--max-players": "max_players", "--rcon-port": "rcon_port", "--a2s-port": "a2s_port", "--query-port": "query_port"}
+const SERVER_NUMBER_FLAGS := {"--port": "port", "--max-players": "max_players", "--rcon-port": "rcon_port", "--a2s-port": "a2s_port", "--query-port": "query_port", "--enet-port": "enet_port"}
 
 
 ## `--sv-*` style overrides, for one run without editing a file.
@@ -332,6 +333,8 @@ func _apply_overrides(args: PackedStringArray) -> void:
 
 	if query_bind != "":
 		config.server.query_bind_address = query_bind
+
+	TmcRegister.apply_args(config.server, _value(args, "--transport", ""), _value(args, "--password-file", ""))
 
 	var game := _value(args, "--game", "")
 
@@ -660,6 +663,10 @@ func _enroll_and_report() -> void:
 
 	_use_listing(listing_path)
 
+	# `sv_register_tmc`: never in a selftest or a suite, as enrolling is not.
+	if enroll_with_site:
+		TmcRegister.attach(self, server, auth, config.public_address)
+
 
 ## Everything that wants the first game already running: the vote, parties, the replay ring, radio, trail, the admin menu and the loading screen.
 func _install_services() -> void:
@@ -673,7 +680,7 @@ func _install_services() -> void:
 		})
 	var games_rotation: TmcGameRotation = rotation_read.value if rotation_read.ok else null
 	if games_rotation != null and not games_rotation.has_rotations():
-		games_rotation = _order_from_content_list(server) if _has_content_games_list() else games_rotation
+		games_rotation = TmcContentLists.order_for(server, _config_dir) if TmcContentLists.has_games_list(_config_dir) else games_rotation
 	votes = TmcVote.install(self, server, config.vote, config.vote_exclude, games_rotation)
 
 	# After the listing, because that is where the backbone client is: a second client for the same token would be two rate limiters for one budget.
@@ -1433,30 +1440,3 @@ func _die(code: int, why: String) -> void:
 static func _value(args: PackedStringArray, flag: String, fallback: String) -> String:
 	var index := args.find(flag)
 	return args[index + 1] if index >= 0 and index + 1 < args.size() else fallback
-
-
-## True when the operator wrote cfg/content/games.yml; the shipped list alone never changes how games rotate.
-func _has_content_games_list() -> bool:
-	return FileAccess.file_exists("%s/content/games.yml" % _config_dir) or FileAccess.file_exists("%s/server/content/games.yml" % _config_dir)
-
-
-## Zero-config game order: the operator's games.yml order over the installed games, when there are several.
-## Null (keep what is there) for one game or an unreadable list; an unknown game in it is an ERROR and every game plays.
-func _order_from_content_list(p_server: GSServer) -> TmcGameRotation:
-	var listed := TmcContentLists.load_list("games", _config_dir)
-	if not listed.ok:
-		GSLog.error(CHANNEL, "cfg/content/games.yml could not be read; every installed game plays", {"why": str(listed.error)})
-		return null
-	var installed := PackedStringArray()
-	for d: GSGameDescriptor in p_server.games.games:
-		var key := TmcGameRotation.key_of(d)
-		var short := key.get_slice("/", key.get_slice_count("/") - 1)
-		if not installed.has(short):
-			installed.append(short)
-	if installed.size() < 2:
-		return null
-	var order := TmcContentLists.game_order(listed.value, installed)
-	if not order.ok:
-		GSLog.error(CHANNEL, "games.yml game order not applied; every installed game plays", {"why": str(order.error)})
-		return null
-	return TmcGameRotation.from_order(order.value)
