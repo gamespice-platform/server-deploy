@@ -40,6 +40,10 @@ const PER_PROBE := 10
 const MIN_TRAFFIC := 10
 const WINDOW_SEC := 10.0
 
+## A client sends no input while a cover is up; a heavy map is still being built under one after
+## the scene is in, in frames long enough to use up a whole traffic window.
+const DRAWN_SEC := 180.0
+
 var _passed := 0
 var _failed := 0
 var _failures := PackedStringArray()
@@ -200,6 +204,32 @@ func _client_in(shell: Node, game_id: String) -> bool:
 	)
 
 
+## Waits until nothing covers [param shell]'s game: no loading screen and every load gate open.
+func _until_drawn(shell: Node) -> void:
+	await _until(
+		func() -> bool:
+			if shell.loading != null and shell.loading.is_showing():
+				return false
+			for gate in shell.find_children("*", "Node", true, false):
+				if gate is GSLoadGate and not (gate as GSLoadGate).is_open():
+					return false
+			return true,
+		DRAWN_SEC
+	)
+
+
+## The game's link comes up a moment after the scene (the bridge attaches it once it has the
+## server or client link it was given). Waits for both ends to have one, then for the draw.
+func _until_linked(shell: Node) -> void:
+	await _until(
+		func() -> bool:
+			return not _game_links(_server(), "inputs_received").is_empty() \
+				and not _game_links(_link_of(shell), "snapshots_received").is_empty(),
+		10.0
+	)
+	await _until_drawn(shell)
+
+
 ## The game RPC links under [param parent]: every child that keeps a link's counters and has not
 ## been retired by a game change. A game's link is the one thing a game puts under `Server`.
 func _game_links(parent: Node, counter: String) -> Array[Node]:
@@ -207,7 +237,9 @@ func _game_links(parent: Node, counter: String) -> Array[Node]:
 	if parent == null or not is_instance_valid(parent):
 		return found
 	for child in parent.get_children():
-		if counter in child and not String(child.name).contains("_retired_"):
+		# Retired two ways: the server's switch appends "_retired_<id>", GSGameLink prepends its own.
+		var name_of := String(child.name)
+		if counter in child and not (name_of.contains("_retired_") or name_of.begins_with(GSGameLink.RETIRED)):
 			found.append(child)
 	return found
 
@@ -244,6 +276,8 @@ func _new_shell() -> Node:
 	var shell: Node = (load(SHELL) as PackedScene).instantiate()
 	# Each shell scopes its own MultiplayerAPI to its own path, so two can be connected at once.
 	shell.name = "Shell%d" % _shells_made
+	# Two shells share one window here, and each would fit it around the other's scale for ever.
+	shell.menu_fit = false
 	add_child(shell)
 
 	await get_tree().process_frame
@@ -366,14 +400,7 @@ func _probe(game_id: String, why: String, first: bool) -> void:
 		_done()
 		return
 
-	# The game's link comes up a moment after the scene (the bridge attaches it once it has the
-	# server or client link it was given). Wait for both ends to have one.
-	await _until(
-		func() -> bool:
-			return not _game_links(_server(), "inputs_received").is_empty() \
-				and not _game_links(_link_of(_shell), "snapshots_received").is_empty(),
-		10.0
-	)
+	await _until_linked(_shell)
 
 	var server_links := _game_links(_server(), "inputs_received")
 	var server_link := _newest(server_links)
@@ -412,7 +439,7 @@ func _probe(game_id: String, why: String, first: bool) -> void:
 	var joined := await _until(func() -> bool: return _client_in(fresh, game_id), 60.0)
 	_check(joined, "a fresh shell joins %s" % game_id)
 
-	await _until(func() -> bool: return not _game_links(_link_of(fresh), "snapshots_received").is_empty(), 10.0)
+	await _until_linked(fresh)
 	var fresh_links := _game_links(_link_of(fresh), "snapshots_received")
 	var fresh_link := _newest(fresh_links)
 	_check(

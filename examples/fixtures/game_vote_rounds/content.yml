@@ -4,9 +4,9 @@
 games:
   fatalcontact:
     cvars:
-      arena_scorelimit: "50"
-      arena_timelimit: "80"
-      arena_warmup: "0"
+      fc_scorelimit: "50"
+      fc_timelimit: "80"
+      fc_warmup: "0"
   smash:
     cvars:
       sc_survival_seconds: "25"

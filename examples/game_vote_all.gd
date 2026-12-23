@@ -31,6 +31,9 @@ const PER_GAME := 17
 ## The games this run plays: [constant ORDER], or `-- --order=fatalcontact,smash,wipeout`. The first
 ## is always ORDER's first, because the fixture boots into it (`game`); an order without it
 ## has it put in front.
+## How long a client may take to build a game's first map before a check says so.
+const DRAWN_SEC := 180.0
+
 var _order: Array = ORDER.duplicate()
 
 var _passed := 0
@@ -234,6 +237,21 @@ func _overlay() -> TmcNoticeOverlay:
 	return _shell.notices as TmcNoticeOverlay
 
 
+## Waits until the shell's cover is down and every load gate under it is open.
+func _until_drawn() -> void:
+	await _until(
+		func() -> bool:
+			var loading = _shell.get("loading")
+			if loading != null and loading.is_showing():
+				return false
+			for gate in _shell.find_children("*", "Node", true, false):
+				if gate is GSLoadGate and not (gate as GSLoadGate).is_open():
+					return false
+			return true,
+		DRAWN_SEC
+	)
+
+
 func _until(condition: Callable, seconds: float = 20.0) -> bool:
 	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
 
@@ -277,6 +295,36 @@ func _own() -> GSVoteDirector:
 			return d
 
 	return found[0] if not found.is_empty() else null
+
+
+## Whether the game's own ballot is owed once the game ballot is down. Not where the game's
+## own rules want more people than this run has: zombiezone asks for two before it holds a map
+## ballot, so with one shell it is refused with or without the game ballot up.
+func _owed_own(own: GSVoteDirector) -> bool:
+	return own != null and own.has_alternatives() and (
+		own.player_count() >= own.rules.min_players_to_vote
+		or own.rules.min_players_to_vote <= _server().sessions().size()
+	)
+
+
+## The game's own ballot follows the game ballot rather than being lost. [param why] is what
+## the director answered when asked while the game ballot was up.
+func _own_follows(own: GSVoteDirector, owed: bool, why: String) -> bool:
+	var follows := true
+	if owed:
+		follows = await _until(func() -> bool: return _on_screen(own), 8.0)
+	_check(
+		follows,
+		"the game's own ballot opens once the game ballot is down"
+			if owed else "(nothing of its own to follow)",
+		"refused for the game ballot and dropped: that round's map ballot never came; asked: %s; now: %s" % [
+			why,
+			"director gone" if not is_instance_valid(own) else "state %d, cooldown %.1f, owed %s, busy %s" % [
+				own.state, own._cooldown_remaining, own._vote_due_pending, own._busy()
+			]
+		]
+	)
+	return follows
 
 
 ## The drawn game ballot's index of [param id], or -1.
@@ -446,6 +494,10 @@ func _test_game(game_id: String, next: String) -> void:
 		"phase %s, game '%s'" % [_link().phase, _link().server_game_id]
 	)
 
+	# Playing is the link's phase; the map is still being built under the cover then, in frames
+	# long enough to use up every wait below. Measured from the first drawn frame instead.
+	await _until_drawn()
+
 	_check(
 		_director().current_id() == StringName(game_id),
 		"the game vote's clock is on %s (%s)" % [game_id, _director().current_id()]
@@ -493,9 +545,11 @@ func _test_game(game_id: String, next: String) -> void:
 
 	# The game asks for its own ballot while the game ballot is up.
 	var refused := true
+	var why := "not asked"
 	if own != null and own.has_alternatives() and own.state == GSVoteDirector.State.RUNNING:
 		var asked := own.start_vote(GSVoteClock.REASON_MANUAL)
 		refused = not asked.ok and not _on_screen(own)
+		why = "opened" if asked.ok else asked.error.message
 	_check(
 		refused,
 		"the game's own vote cannot open over it" if own != null else "(no vote of its own)",
@@ -541,19 +595,11 @@ func _test_game(game_id: String, next: String) -> void:
 		"the director's line printed the voter id; GSVoteDirector.people_fn / the feed's"
 	)
 
-	# The game's own ballot follows the game ballot rather than being lost.
-	var follows := true
-	if own != null and own.has_alternatives():
-		follows = await _until(func() -> bool: return _on_screen(own), 8.0)
-	_check(
-		follows,
-		"the game's own ballot opens once the game ballot is down"
-			if own != null and own.has_alternatives() else "(nothing of its own to follow)",
-		"refused for the game ballot and dropped: that round's map ballot never came"
-	)
+	var owed := _owed_own(own)
+	var follows := await _own_follows(own, owed, why)
 
 	# The frame that showed the game ballot's result stacked over this one.
-	if _shot_dir != "" and follows and own != null and own.has_alternatives():
+	if _shot_dir != "" and follows and owed:
 		await _until(func() -> bool: return own.is_voting(), 10.0)
 		await _save_shot("%s_own" % game_id)
 

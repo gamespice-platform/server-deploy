@@ -27,6 +27,8 @@ include_extend: true
 early_vote_keep: true
 cooldown: 0
 min_players_to_vote: 1
+# One shell is the only voter; without this every automatic ballot (time, rtv) is skipped.
+allow_single_voter_auto: true
 
 apply: immediate
 apply_delay_sec: 0
