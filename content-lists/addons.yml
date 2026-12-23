@@ -10,7 +10,7 @@ entries:
   - repo: gs-animation
     pin: v0.2.3
   - repo: gs-audio
-    pin: v0.1.28
+    pin: v0.1.29
   - repo: gs-auth
     pin: v0.1.19
   - repo: gs-bot
