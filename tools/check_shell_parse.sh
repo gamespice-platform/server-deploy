@@ -42,7 +42,7 @@ GODOT="$GODOT" bash "$ROOT/tools/shell_import.sh" "$p" "$W/import.log" || exit 1
 (cd "$p" && find addons -name '*.gd' -not -path '*/examples/*' -not -path '*/tests/*' -not -path '*/test/*' \
     -not -path '*/tools/*' -not -path '*/editor/*' | sort > "$W/list")
 PARSE_LIST="$W/list" timeout 900 "$GODOT" --headless --path "$p" --script res://addons/gs_core/tools/gs_parse_all.gd > "$W/parse.log" 2>&1
-bad="$(grep -aE 'PARSE_FAIL|SCRIPT ERROR|Parse Error|not declared|Could not (find|resolve)' "$W/parse.log" | head -12)"
+bad="$(grep -aE 'PARSE_FAIL|SCRIPT ERROR|Parse Error|not declared|Could not (find|resolve)' "$W/parse.log")"
 grep -aq '^PARSED ' "$W/parse.log" || bad="${bad:-the parse tool did not finish}"
 if [ -n "$bad" ]; then
     echo "FAIL the shell's addons do not compile on their own ($(wc -l < "$W/list") scripts):"
