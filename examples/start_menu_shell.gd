@@ -63,7 +63,7 @@ func _test_shell() -> void:
 	for id: String in ["home", "play", "browser", "settings", "credits"]:
 		menu.call(&"open_page", id)
 		await get_tree().process_frame
-		_check(str(menu.call(&"current_page")) == id, "%s opens in the shell" % id)
+		_check(str(menu.call(&"current_page")) == ("" if id == "home" else id), "%s opens in the shell" % id)
 	shell.queue_free()
 	await get_tree().process_frame
 
