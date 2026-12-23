@@ -112,7 +112,8 @@ func _refresh() -> void:
 			api_base = str((auth_file as Dictionary).get("backbone_url", ""))
 
 	var context := {
-		"game_id": slug,
+		# The site knows a game by its url: `airdrift`, not `game-airdrift`.
+		"game_id": slug.trim_prefix("game-").trim_prefix("mg-"),
 		"game_name": str(entry.get("name", "GameSpice")),
 		"api_base": api_base,
 		"auth": shell._auth,
@@ -328,9 +329,10 @@ func _host(slug: String, options: Dictionary, extra: Dictionary) -> void:
 		if file == null:
 			shell._say("Could not pass the password to the server.")
 			return
+		# Closed to others while it is still empty.
+		FileAccess.set_unix_permissions(PASSWORD_FILE, FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
 		file.store_string(password)
 		file.close()
-		FileAccess.set_unix_permissions(PASSWORD_FILE, FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
 		args.append_array(["--password-file", ProjectSettings.globalize_path(PASSWORD_FILE)])
 
 	# Through bash, so a checkout's generated ./server needs no execute bit.

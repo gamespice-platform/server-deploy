@@ -44,7 +44,7 @@ static func apply_args(server_config: Object, transport: String, password_file: 
 		server_config.set("transport_mode", transport)
 
 	if password_file != "" and FileAccess.file_exists(password_file):
-		server_config.set("password", FileAccess.get_file_as_string(password_file).strip_edges())
+		server_config.set("password", FileAccess.get_file_as_string(password_file).trim_suffix("\n"))
 		DirAccess.remove_absolute(password_file)
 
 
@@ -117,7 +117,7 @@ func _register() -> void:
 	var content := _server.games.current_content_key()
 	body.merge({
 		"protocol": 1,
-		"app": query.effective_app_url(),
+		"app": query.effective_app_url().trim_prefix("game-").trim_prefix("mg-"),
 		"game": content,
 		"port": port,
 		"enet_port": 0 if cfg.transport_mode == "websocket" else cfg.effective_enet_port(),
