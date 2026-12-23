@@ -1,0 +1,19 @@
+{
+    "about": "Start menu (client/tmc_shell_start.gd): a game slug (--game, ?game=) to its name and the content id solo runs. An empty content id has no solo pack. Backgrounds: client/backgrounds/<slug>.jpg.",
+    "games": {
+        "game-airdrift": {"name": "Airdrift", "content": ""},
+        "game-hungario": {"name": "Hungario", "content": "gamemann/game-hungario"},
+        "mg-buses-from-hell": {"name": "Buses from Hell", "content": "gamemann/mg-buses-from-hell"},
+        "mg-look-at-me": {"name": "Look at Me", "content": "gamemann/mg-look-at-me"},
+        "mg-smash-copter": {"name": "Smash Copter", "content": "gamemann/mg-smash-copter"},
+        "game-fatal-contact": {"name": "Fatal Contact", "content": ""},
+        "mg-wipeout": {"name": "Wipeout", "content": "gamemann/mg-wipeout"},
+        "mg-dangerous-delivery": {"name": "Dangerous Delivery", "content": "gamemann/mg-dangerous-delivery"},
+        "game-deathrun": {"name": "Deathrun", "content": "gamemann/game-deathrun"},
+        "game-prop-hunt": {"name": "Prop Hunt", "content": "gamemann/game-prop-hunt"},
+        "game-playlot": {"name": "Playlot", "content": "gamemann/game-playlot"},
+        "game-hide-n-seek": {"name": "Hide n Seek", "content": "gamemann/game-hide-n-seek"},
+        "game-zombie-zone": {"name": "Zombie Zone", "content": "gamemann/game-zombie-zone"},
+        "game-murder-mystery": {"name": "Murder Mystery", "content": "gamemann/game-murder-mystery"}
+    }
+}

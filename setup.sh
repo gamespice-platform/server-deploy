@@ -1607,7 +1607,8 @@ done <<< "$_sa_out"
 # no game names either.
 ADDONS_SHELL=(gs_core gs_log gs_net gs_server gs_server_query gs_server_security
               gs_auth gs_cloud gs_map gs_input gs_ui gs_vote gs_chat
-              gs_party gs_matchmaking gs_locale gs_replay gs_save gs_friends)
+              gs_party gs_matchmaking gs_locale gs_replay gs_save gs_friends
+              gs_menu gs_settings gs_profile gs_game)
 
 ## The addons one game declares, out of the game's OWN .gitignore.
 ##

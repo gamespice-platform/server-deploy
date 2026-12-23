@@ -8,6 +8,7 @@ const CHANNEL := "tmc.shell"
 
 var _menu_ui := TmcShellMenu.new(self)
 var _solo_flow := TmcShellSolo.new(self)
+var _start_menu := preload("tmc_shell_start.gd").new(self)
 var _solo_packs := TmcShellSoloPacks.new(self)
 var _solo_addons := TmcShellSoloAddons.new(self)
 var _solo_late := TmcShellSoloLate.new(self)
@@ -291,6 +292,10 @@ func _ready() -> void:
 	if wanted == "":
 		wanted = str(resumed.get("server", ""))
 
+	# A page whose link names a server keeps the connect card, so leaving comes back to that server.
+	if wanted == "" or not GSPlatform.is_web():
+		_start_menu.open()
+
 	if wanted != "":
 		# The box shows what we ACTUALLY dialled: a hardcoded default made a failed auto-connect show an address that was not the one that failed.
 		_address.text = wanted
@@ -379,26 +384,7 @@ func _sign_in(resumed: Dictionary = {}) -> void:
 	if launcher_code == "" and not GSAuthWebHandoff.supported():
 		return
 
-	_auth = GSAuthClient.new()
-	_auth.name = "Auth"
-	# The shell drives sign-in itself, at the one moment it makes sense: nothing
-	# here should start a login because a node entered the tree.
-	_auth.auto_sign_in = false
-	_auth.config = GSAuthConfig.new()
-	_auth.config.client_name = "TMC Web Player"
-
-	# The backbone comes from a file shipped in the build, like `client/content.json`: a browser has neither env nor argv, and a query-string URL
-	# would decide where the single-use sign-in code is redeemed, a credential-forwarding link. (`config_file`'s default is an IndexedDB path no operator can fill.)
-	_auth.config_file = AUTH_CONFIG if FileAccess.file_exists(AUTH_CONFIG) else ""
-
-	if _auth.config_file == "":
-		GSLog.info(
-			CHANNEL,
-			"no auth configuration; signing in against the default backbone",
-			{"looked_for": AUTH_CONFIG, "backbone": _auth.config.backbone_url}
-		)
-
-	add_child(_auth)
+	_start_menu.build_auth()
 
 	# `try_web_handoff`, not `sign_in`: `sign_in()` falls through to a device-code login, which cost every bare-link shell
 	# two backbone requests per page load for a code nobody can read.
@@ -427,6 +413,12 @@ func _sign_in(resumed: Dictionary = {}) -> void:
 
 	var identity := res.value as GSAuthIdentity
 
+	_adopt_identity(identity)
+
+
+## The auth client, added to the tree. Also the start menu's, for a direct launch.
+## Shows who is signed in and builds what only a member has.
+func _adopt_identity(identity: GSAuthIdentity) -> void:
 	# Said once per start with the member's uid, because "is this player still the same
 	# member after the addon restart" is the question an operator asks and the one
 	# tools/browser_update_check.mjs asserts on; the label is drawn, not logged.
@@ -1280,7 +1272,7 @@ func _connect_to(address: String) -> void:
 
 	_wire_link(link, target)
 
-	var connecting: GSResult = await link.connect_to_server(target)
+	var connecting: GSResult = await link.connect_to_server(target, _start_menu.join_password(link, target))
 
 	if not connecting.ok:
 		_joining = false

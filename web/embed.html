@@ -390,6 +390,11 @@
   // A named server wins: a page that was given both meant to join somebody.
   var solo = new URLSearchParams(location.search).get("server") ? null : soloFromQuery();
 
+  // With no ?server and SERVER_DEFAULT still the localhost placeholder, nothing names a server:
+  // the shell opens its start menu. A page whose SERVER_DEFAULT was edited still joins it.
+  var named = !!new URLSearchParams(location.search).get("server") ||
+    !/^wss:\/\/localhost:6064$/.test(SERVER_DEFAULT);
+
   // A page served over HTTPS may not open an insecure WebSocket. The browser blocks it as
   // mixed content and reports a generic connection failure, so say it here instead.
   if (!solo && location.protocol === "https:" && server.indexOf("ws://") === 0) {
@@ -495,7 +500,7 @@
     args: solo
       ? ["--", "--solo", solo.id].concat(solo.version ? ["--solo-version", solo.version] : [],
           solo.map ? ["--solo-map", solo.map] : [])
-      : ["--", "--connect", server],
+      : named ? ["--", "--connect", server] : ["--"],
     focusCanvas: true,
   };
   if (threaded) {
