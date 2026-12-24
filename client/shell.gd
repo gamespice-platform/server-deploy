@@ -856,9 +856,9 @@ func _new_cloud() -> GSCloudClient:
 	# because [HTTPRequest] parses the URL in C++ and a root-relative string is not a URL.
 	# Content elsewhere is set in `content.json` (`"content_urls": [...]`) and then needs `Access-Control-Allow-Origin`.
 	var configured := _configured_content_urls()
-	# Natively there is no page origin to resolve `/content` against: HTTPRequest rejects it ("Error parsing URL"), so a desktop shell
-	# has no default and takes its address from `content.json` or `--content-url`.
-	var default_bases := PackedStringArray(["/content"]) if GSPlatform.is_web() else PackedStringArray()
+	# Natively there is no page origin to resolve `/content` against (HTTPRequest rejects it: "Error parsing URL"), so a desktop shell
+	# asks the public content host; `content.json` or `--content-url` names another. Manifests verify against this build's key either way.
+	var default_bases := PackedStringArray(["/content"] if GSPlatform.is_web() else ["https://content.gamespice.net/content"])
 	cloud.http_base_urls = configured if not configured.is_empty() else default_bases
 
 	# No version segment, because the published layout has none: the version is INSIDE the manifest and the mount namespaces by it; the default template 404ed on a CDN serving the map fine.
