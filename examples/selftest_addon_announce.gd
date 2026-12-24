@@ -93,6 +93,14 @@ func _test_addon_announce() -> void:
 		_check(TmcAddonNamespaces.dir_for(id.get_file()) == dir and TmcAddonNamespaces.dir_for(TmcAddonNamespaces.lock_repo(dir)) == dir, "%s round-trips through its pack and lock names" % dir)
 		_check(TmcAddonNamespaces.covers(TmcAddonNamespaces.DEFAULTS, id), "the shell takes %s's overlay (%s), since it does not carry it" % [dir, id])
 
+	_pack_pins_report(out)
+	_addon_download_groups(out)
+	_addon_announce_scope(out)
+	_done()
+
+
+## `sv_pack_pins`: what is reported as pinned, and a report too long for one rule sent in parts.
+func _pack_pins_report(out: Array) -> void:
 	var pins: Variant = JSON.parse_string(TmcAddonSet.pack_pins_json(out, {"modcommunity/gs-core": "9.9.9", "ow/map_a": "1.0.0"}))
 	_check(pins is Dictionary and pins.get("ow/map_a") == "1.0.0" and pins.get("modcommunity/gs-core") == "9.9.9", "sv_pack_pins lists mounted packs, and what is mounted wins over the lock")
 	_check(pins is Dictionary and pins.get("gamespice-platform/core") == "0.1.30" and not pins.has("gamespice-platform/fc-weapons"), "sv_pack_pins also pins a gs-* addon's version under its new id")
@@ -108,9 +116,6 @@ func _test_addon_announce() -> void:
 		longest = maxi(longest, rule.to_utf8_buffer().size())
 	_check(longest <= 255 and rules[0] == "parts=%d chars=%d" % [rules.size() - 1, json.length()], "85 pinned packs are a header and parts the query sends uncut", "longest %d, %s" % [longest, rules[0]])
 	_check("".join(rules.slice(1)) == json and (JSON.parse_string("".join(rules.slice(1))) as Dictionary).size() == 85, "the parts join back to every pin")
-	_addon_download_groups(out)
-	_addon_announce_scope(out)
-	_done()
 
 
 ## `addons_announce: game`: the framework's addons plus what the game's requires.json names; unknown needs announce everything.
