@@ -2,8 +2,8 @@
 """Copies each game's start menu data (game/start.json: maps, modes, options) into the client shell.
 
 The shell shows a game's play page before that game is downloaded, so it carries a copy: client/start/<slug>.json, and the
-pictures of the game's own maps (game/map_previews/<id>.webp) as client/start/previews/<slug>/<id>.webp. Maps of map packs are not copied: the
-shell reads the published packs. Fatal Contact's published list is a file in the game, so its rows are written from it.
+map pictures (game/map_previews/<id>.webp or .jpg, with the marker that keeps a .jpg out of the importer) in client/start/previews/<slug>/. Maps
+of map packs are not listed in the copy: the shell reads the published packs. Fatal Contact's published list is a file in the game, so its rows are written from it.
 
     tools/sync_start_data.py [--games DIR]           write the copies
     tools/sync_start_data.py [--games DIR] --check   fail when a copy differs, or an option's default is not the game's own
@@ -28,6 +28,10 @@ PUBLISHED = "game/fc_published_packs.json"
 PACK_PREFIX = "fc-surf-dm-maps-"
 GROUPS = (("surf_", "Combat surf"), ("gg-", "Gun game"), ("cp-", "Control point"), ("cp_", "Control point"),
           ("ctf-", "Capture the flag"), ("ctf_", "Capture the flag"))
+
+
+def pictures_in(folder: Path) -> dict:
+    return {p.name: p for p in sorted(folder.glob("*")) if p.name.endswith((".webp", ".jpg", ".jpg.import"))}
 
 
 def pretty(map_id: str) -> str:
@@ -161,11 +165,11 @@ def main() -> int:
             print(f"FAIL {slug}: {line}")
             bad += 1
         text = rendered(game)
-        pictures = {p.name: p for p in sorted((game / "game/map_previews").glob("*.webp"))}
+        pictures = pictures_in(game / "game/map_previews")
         held = OUT / "previews" / slug
         if args.check:
             stale = not copy.is_file() or copy.read_text() != text
-            theirs = {p.name: p for p in held.glob("*.webp")}
+            theirs = pictures_in(held)
             stale = stale or theirs.keys() != pictures.keys() or any(theirs[n].read_bytes() != p.read_bytes() for n, p in pictures.items())
             if stale:
                 print(f"FAIL {slug}: the shell's copy differs from the game's; run tools/sync_start_data.py")
@@ -175,7 +179,7 @@ def main() -> int:
         copy.write_text(text)
         if pictures:
             held.mkdir(parents=True, exist_ok=True)
-        for old in held.glob("*.webp"):
+        for old in pictures_in(held).values():
             if old.name not in pictures:
                 old.unlink()
         for name, path in pictures.items():

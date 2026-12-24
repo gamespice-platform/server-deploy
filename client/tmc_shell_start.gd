@@ -10,7 +10,7 @@ const CREDITS := "res://client/credits/%s.json"
 ## Each game's maps, modes and match options: a copy of its `game/start.json` (`tools/sync_start_data.py`), because the
 ## game itself is not downloaded yet when the menu asks.
 const GAME_DATA := "res://client/start/%s.json"
-const PREVIEWS := "res://client/start/previews/%s/%s.webp"
+const PREVIEWS := "res://client/start/previews/%s"
 const PREVIEW_TYPES: PackedStringArray = ["webp", "jpg", "png"]
 ## The choice reaches the match through gs-game's reader; the menu's own half writes it.
 const CHOICE_PATH := "res://addons/gs_menu/launch/gs_native_choice.gd"
@@ -304,18 +304,19 @@ func _collection(collection: String) -> PackedStringArray:
 	return ids
 
 
-## A map's preview: this build's copy for the game's own maps, the published pack's `previews/<id>` for the rest.
+## A map's preview: this build's copy of the game's picture, else the published pack's `previews/<id>`.
 func _picture(row: Dictionary) -> Texture2D:
 	var id := str(row.get("id", ""))
-	var bundled := PREVIEWS % [_play_slug(), id]
-	if ResourceLoader.exists(bundled):
-		return load(bundled) as Texture2D
-	var key := str(row.get("pack", ""))
-	if key == "" or not ResourceLoader.exists(CONTENT_PATH):
+	if not ResourceLoader.exists(CONTENT_PATH):
 		return null
-	var held := key + ":" + id
+	var key := str(row.get("pack", ""))
+	var held := "%s:%s:%s" % [_play_slug(), key, id]
 	if _pictures.has(held):
 		return _pictures[held]
+	var bundled := (load(CONTENT_PATH) as GDScript).call(&"held_picture", PREVIEWS % _play_slug(), id) as Texture2D
+	if bundled != null or key == "":
+		_pictures[held] = bundled
+		return bundled
 	shell._ensure_cloud()
 	var got: Texture2D = null
 	var manifest := await _manifest(key)
