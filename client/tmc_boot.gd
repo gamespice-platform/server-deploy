@@ -91,6 +91,9 @@ func _requested_game() -> String:
 		var at := args.find(flag)
 		if at >= 0 and at + 1 < args.size():
 			return args[at + 1].get_file()
+		for arg: String in args:
+			if arg.begins_with(flag + "="):
+				return arg.get_slice("=", 1).get_file()
 	return ""
 
 
@@ -149,6 +152,10 @@ func _apply_window(values: Dictionary) -> void:
 	if size != Vector2i.ZERO:
 		file.set_value("display", "window/size/window_width_override", size.x)
 		file.set_value("display", "window/size/window_height_override", size.y)
+	elif values.has("window_size"):
+		for key: String in ["window/size/window_width_override", "window/size/window_height_override"]:
+			if file.has_section_key("display", key):
+				file.erase_section_key("display", key)
 	var _saved := file.save(WINDOW_FILE)
 	if DisplayServer.window_get_mode() != mode:
 		DisplayServer.window_set_mode(mode)
