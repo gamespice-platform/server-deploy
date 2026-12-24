@@ -44,6 +44,9 @@ var _solo_bots: int = -1
 var _picked: String = DEFAULT_GAME
 var _pictures: Dictionary = {}
 var _manifests: Dictionary = {}
+## Manifests being read for the map list, and the last thing the content client said about one: not the player's business.
+var _reading: int = 0
+var _quiet: String = ""
 
 
 func _init(owner_shell: Node) -> void:
@@ -269,12 +272,21 @@ func _manifest(key: String) -> GSCloudManifest:
 	var found: GSCloudManifest = null
 	var latest: GSResult = await shell._solo_packs._resolve_solo_key(key)
 	if latest.ok:
+		if not shell._cloud.phase_changed.is_connected(_on_reading_phase):
+			shell._cloud.phase_changed.connect(_on_reading_phase)
+		_reading += 1
 		var resolved: GSResult = await shell._cloud.resolve_manifest(
 			StringName(str(latest.value["id"])), str(latest.value["version"]))
+		_reading -= 1
 		if resolved.ok:
 			found = resolved.value
 	_manifests[key] = found
 	return found
+
+
+func _on_reading_phase(_phase: int, text: String) -> void:
+	if _reading > 0:
+		_quiet = text
 
 
 func _collection(collection: String) -> PackedStringArray:
@@ -370,7 +382,7 @@ func _build_overlay(layer: Node) -> void:
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.alignment = BoxContainer.ALIGNMENT_END
 	layer.add_child(_overlay)
-	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_note = Label.new()
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -391,7 +403,8 @@ func _build_overlay(layer: Node) -> void:
 
 func _mirror_status() -> void:
 	if not _signing_in and shell._status != null:
-		_note.text = shell._status.text
+		var said: String = shell._status.text
+		_note.text = "" if said == _quiet else said
 
 
 func _follow() -> void:
@@ -423,6 +436,7 @@ func _on_join(target: Dictionary) -> void:
 
 
 func _on_solo(options: Dictionary) -> void:
+	_quiet = ""
 	var extra: Dictionary = options.get("extra", {})
 	var slug := _slug()
 	if slug == "":
