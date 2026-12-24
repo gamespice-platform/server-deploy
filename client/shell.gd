@@ -282,6 +282,7 @@ func _ready() -> void:
 
 	if str(solo["id"]) != "":
 		_solo_flow._start_solo(str(solo["id"]), str(solo["version"]), str(solo.get("map", "")))
+		get_tree().call_group(&"tmc_boot_cover", &"drop")
 		return
 
 	var wanted := _requested_server()
@@ -300,6 +301,7 @@ func _ready() -> void:
 		# The box shows what we ACTUALLY dialled: a hardcoded default made a failed auto-connect show an address that was not the one that failed.
 		_address.text = wanted
 		_connect_to(wanted)
+	get_tree().call_group(&"tmc_boot_cover", &"drop")
 
 
 ## The notice overlay (ballots) and the admin menu, wired to send through `link`.

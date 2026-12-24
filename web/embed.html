@@ -575,6 +575,16 @@
   loader.onload = function () { start(new Engine(config)); };
   document.body.appendChild(loader);
 
+  var drawn = false;
+  function reveal() {
+    status.classList.add("hidden");
+    canvas.focus();
+  }
+  window.tmcShellDrawn = function () {
+    drawn = true;
+    reveal();
+  };
+
   function start(engine) {
   engine.startGame({
     onProgress: function (loaded, total) {
@@ -595,8 +605,13 @@
     },
   }).then(function () {
     started = true;
-    status.classList.add("hidden");
-    canvas.focus();
+    // Started is not drawn: the canvas is blank until the shell has mounted and drawn its first
+    // frame, so this overlay stays until it says so (window.tmcShellDrawn).
+    message.textContent = "Starting…";
+    detail.textContent = "";
+    bar.classList.add("sweep");
+    if (drawn) reveal();
+    else setTimeout(reveal, 30000);
   }).catch(function (error) {
     if (fallBack(error)) return;
     message.textContent = "This did not load.";
