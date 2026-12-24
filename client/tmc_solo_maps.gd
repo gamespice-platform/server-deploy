@@ -135,7 +135,7 @@ static func add_pack(session: TmcSoloSession, key: String) -> bool:
 		return false
 	var parts := TmcSolo.split_key(key)
 	session.map_keys.append(key)
-	session.map_roots.append(GSCloudClient.mount_prefix_for(StringName(parts["id"]), str(parts["version"])))
+	session.map_roots.append(TmcSoloSession.pack_root(StringName(parts["id"]), str(parts["version"])))
 	return true
 
 

@@ -87,6 +87,13 @@ func fetch_map(id: StringName) -> GSResult:
 	return GSResult.fail(GSError.CODE_STATE, "The map download gave no answer.", String(id))
 
 
+## Where the pack [param id] at [param version] is mounted: a pack signed before the dot -> gs rename is under `res://dot_cloud/`.
+static func pack_root(id: StringName, version: String) -> String:
+	var root := GSCloudClient.mount_prefix_for(id, version)
+	var legacy := root.replace("res://gs_cloud/", "res://dot_cloud/")
+	return legacy if not DirAccess.dir_exists_absolute(root) and DirAccess.dir_exists_absolute(legacy) else root
+
+
 ## `<root>/<subdir>` for every mounted map pack that has that directory: the same answer
 ## `GSGameContent.map_dirs` gives a server module for the packs its server names.
 func map_dirs(subdir: String) -> PackedStringArray:

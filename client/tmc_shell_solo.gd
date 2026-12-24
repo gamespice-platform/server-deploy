@@ -527,7 +527,7 @@ func _load_sim_child() -> GSResult:
 				return pack
 			if str(flag) == TmcSolo.MAPS_FLAG:
 				session.map_keys.append(key)
-				session.map_roots.append(GSCloudClient.mount_prefix_for(StringName(parts["id"]), str(parts["version"])))
+				session.map_roots.append(TmcSoloSession.pack_root(StringName(parts["id"]), str(parts["version"])))
 			else:
 				session.pack_keys.append(key)
 
