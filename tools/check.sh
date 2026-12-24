@@ -126,6 +126,8 @@ echo "the lists written down twice"
 bash tools/check_game_listing.sh || fails=$((fails + 1))
 bash tools/check_tracked_uids.sh || fails=$((fails + 1))
 bash tools/check_lists.sh || fails=$((fails + 1))
+# The start menu data the shell carries for each game (client/start/) against the game checkouts beside this one.
+python3 tools/sync_start_data.py --check || fails=$((fails + 1))
 bash tools/check_overrides_seed.sh || fails=$((fails + 1))
 bash tools/check_dot_cfg_migrate.sh || fails=$((fails + 1))
 bash tools/check_retired_addons.sh || fails=$((fails + 1))

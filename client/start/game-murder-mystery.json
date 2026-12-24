@@ -1,0 +1,17 @@
+{
+	"id": "murder-mystery",
+	"name": "Murder Mystery",
+	"bots": 6,
+	"maps": [
+		{"id": "mm_practice", "name": "Practice House", "detail": "Two rooms and a garden. Small enough that nobody gets far."}
+	],
+	"options": [
+		{"key": "bot_difficulty", "label": "Bot difficulty", "type": "choice", "default": "medium", "choices": [{"value": "easy", "label": "Easy"}, {"value": "medium", "label": "Medium"}, {"value": "hard", "label": "Hard"}, {"value": "nightmare", "label": "Nightmare"}]},
+		{"key": "mm_round_seconds", "label": "Round length (seconds)", "type": "int", "default": 180, "min": 30, "max": 1800, "step": 5},
+		{"key": "mm_warmup_seconds", "label": "Warmup (seconds)", "type": "int", "default": 8, "min": 0, "max": 300, "step": 1},
+		{"key": "mm_rounds_per_map", "label": "Rounds per map", "type": "int", "default": 3, "min": 1, "max": 50, "step": 1},
+		{"key": "mm_players_per_murderer", "label": "Players per murderer", "type": "float", "default": 12, "min": 2, "max": 64, "step": 0.5},
+		{"key": "mm_max_murderers", "label": "Most murderers", "type": "int", "default": 2, "min": 0, "max": 8, "step": 1},
+		{"key": "mm_bot_chat", "label": "Bots talk", "type": "bool", "default": true}
+	]
+}

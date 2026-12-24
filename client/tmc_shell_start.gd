@@ -7,7 +7,15 @@ const MENU_PATH := "res://addons/gs_menu/start/gs_start_menu.gd"
 const TABLE := "res://client/start.json"
 const BACKGROUNDS := "res://client/backgrounds/%s.jpg"
 const CREDITS := "res://client/credits/%s.json"
-const STYLE_PATH := "res://addons/gs_menu/start/gs_start_style.gd"
+## Each game's maps, modes and match options: a copy of its `game/start.json` (`tools/sync_start_data.py`), because the
+## game itself is not downloaded yet when the menu asks.
+const GAME_DATA := "res://client/start/%s.json"
+const PREVIEWS := "res://client/start/previews/%s/%s.webp"
+const PREVIEW_TYPES: PackedStringArray = ["webp", "jpg", "png"]
+## The choice reaches the match through gs-game's reader; the menu's own half writes it.
+const CHOICE_PATH := "res://addons/gs_menu/launch/gs_native_choice.gd"
+const CONTENT_PATH := "res://addons/gs_game/runtime/gs_game_start_content.gd"
+const DEFAULT_GAME := "game-playlot"
 ## Read in this order; only a checkout has them (the exports leave `cfg/content` out).
 const OVERRIDES: PackedStringArray = [
 	"res://cfg/server/content/overrides.yml", "res://cfg.example/server/content/overrides.yml"]
@@ -32,6 +40,10 @@ var _games: Dictionary = {}
 var _signing_in: bool = false
 var _maps: Array = []
 var _solo_bots: int = -1
+## The game picked on the play page of a shell that was not opened for one.
+var _picked: String = DEFAULT_GAME
+var _pictures: Dictionary = {}
+var _manifests: Dictionary = {}
 
 
 func _init(owner_shell: Node) -> void:
@@ -65,10 +77,10 @@ func open() -> void:
 	shell._menu.visibility_changed.connect(_follow)
 	shell.tree_exiting.connect(_stop_server)
 	_follow()
-	_maps = _listed_maps(_slug())
+	_maps = _listed_maps(_play_slug())
 	_refresh()
 	_resume_session()
-	_fetch_pack_maps(_slug())
+	_fetch_pack_maps(_play_slug())
 
 
 ## The password a menu join asked for, for that address only; also pins its transport.
@@ -87,19 +99,54 @@ func _slug() -> String:
 	return slug if _games.has(slug) else ""
 
 
-func _refresh() -> void:
+## The game a match from this menu is played in.
+func _play_slug() -> String:
 	var slug := _slug()
-	var entry: Dictionary = _games.get(slug, {})
+	return slug if slug != "" else _picked
+
+
+## [param slug]'s own start data, empty when none is shipped.
+static func game_data(slug: String) -> Dictionary:
+	var path := GAME_DATA % slug
+	if not FileAccess.file_exists(path):
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return parsed if parsed is Dictionary else {}
+
+
+## What the play page shows for the game being played: its maps, modes and options.
+func _play_context() -> Dictionary:
+	var slug := _play_slug()
+	var data := game_data(slug)
 	var options: Array = []
-	if slug == "":
+	if _slug() == "":
 		var choices: Array = []
 		for key: String in _games:
 			choices.append({"value": key, "label": str((_games[key] as Dictionary).get("name", key))})
-		options.append({"key": "game", "label": "Game", "type": "choice", "default": "game-playlot", "choices": choices})
-	if slug == "" or entry.has("bots"):
-		options.append({"key": "bot_quota", "label": "Bots", "type": "int",
-			"default": int(entry.get("bots", 8)), "min": 0, "choices": []})
+		options.append({"key": "game", "label": "Game", "type": "choice", "default": slug, "choices": choices, "reloads": true})
+	var modes: Array = []
+	if ResourceLoader.exists(CHOICE_PATH):
+		var choice := load(CHOICE_PATH) as GDScript
+		var entry: Dictionary = _games.get(slug, {})
+		if entry.has("bots"):
+			data["bots"] = entry["bots"]
+		options.append_array(choice.call(&"options_from", data))
+		modes = data.get("modes", []) if choice.call(&"supported") else []
+	return {"maps": _maps, "modes": modes, "play_options": options, "map_picture": _picture, "option_changed": _on_option}
 
+
+func _on_option(key: String, value: Variant) -> void:
+	if key != "game" or str(value) == _picked or not _games.has(str(value)):
+		return
+	_picked = str(value)
+	_maps = _listed_maps(_picked)
+	menu.call(&"update_context", _play_context())
+	_fetch_pack_maps(_picked)
+
+
+func _refresh() -> void:
+	var slug := _slug()
+	var entry: Dictionary = _games.get(slug, {})
 	var background: Texture2D = null
 	for art: String in [slug, "default"]:
 		if background == null and art != "" and ResourceLoader.exists(BACKGROUNDS % art):
@@ -119,12 +166,11 @@ func _refresh() -> void:
 		"auth": shell._auth,
 		"background": background,
 		"is_web": GSPlatform.is_web(),
-		"maps": _maps,
 		"settings_namespace": str(entry.get("settings", "tmc_shell")),
 		"default_port": 6070,
 		"default_web_port": 6065,
-		"play_options": options,
 	}
+	context.merge(_play_context())
 	if entry.has("settings_dir"):
 		context["settings_directory"] = str(entry["settings_dir"])
 	if slug != "":
@@ -132,10 +178,13 @@ func _refresh() -> void:
 	menu.call(&"setup", context)
 
 
-## The map rows a server checkout names for [param slug], led by "" (the game's own default). An
-## entry that is a whole map pack is left to [method _fetch_pack_maps], which reads what it holds.
+## The maps the game itself has and those a server checkout names for [param slug], led by "" (the game's own default).
+## An entry that is a whole map pack is left to [method _fetch_pack_maps], which reads what it holds.
 func _listed_maps(slug: String) -> Array:
-	var out: Array = []
+	var out: Array = (game_data(slug).get("maps", []) as Array).duplicate()
+	var known: Dictionary = {}
+	for row: Dictionary in out:
+		known[str(row["id"])] = true
 	var content := str((_games.get(slug, {}) as Dictionary).get("content", ""))
 	var bulk := TmcSolo.map_packs(content)
 	for path: String in OVERRIDES:
@@ -156,7 +205,9 @@ func _listed_maps(slug: String) -> Array:
 				in_maps = text == "maps:"
 			elif in_maps and text.begins_with("- ") and not bulk.has(text.substr(2)):
 				var id := text.substr(2).get_slice("/", 1).trim_prefix(MAP_PACK_PREFIX)
-				out.append({"id": id, "name": id})
+				if not known.has(id):
+					known[id] = true
+					out.append({"id": id, "name": id.capitalize()})
 		break
 	return _with_default(out)
 
@@ -167,12 +218,12 @@ func _with_default(rows: Array) -> Array:
 	return rows
 
 
-## Adds the maps the game's published map packs hold (manifests only, nothing downloaded). The
-## play page builds its picker when first opened, so the shared context is updated in place.
+## Adds the maps the game's published map packs and collections hold (lists only, nothing downloaded).
 func _fetch_pack_maps(slug: String) -> void:
 	var content := str((_games.get(slug, {}) as Dictionary).get("content", ""))
 	var packs := TmcSolo.map_packs(content)
-	if packs.is_empty():
+	var collections: Array = game_data(slug).get("collections", [])
+	if packs.is_empty() and collections.is_empty():
 		return
 	shell._ensure_cloud()
 	var seen: Dictionary = {}
@@ -180,30 +231,108 @@ func _fetch_pack_maps(slug: String) -> void:
 		seen[str(row["id"])] = true
 	var rows: Array = _maps.duplicate()
 	for key: String in packs:
-		var latest: GSResult = await shell._solo_packs._resolve_solo_key(key)
-		if not latest.ok:
+		var manifest := await _manifest(key)
+		if manifest == null:
 			continue
-		var resolved: GSResult = await shell._cloud.resolve_manifest(
-			StringName(str(latest.value["id"])), str(latest.value["version"]))
-		if not resolved.ok:
-			continue
-		for row: Dictionary in TmcSolo.provided_maps((resolved.value as GSCloudManifest).provides, key):
+		for row: Dictionary in TmcSolo.provided_maps(manifest.provides, key):
 			if not seen.has(str(row["id"])):
 				seen[str(row["id"])] = true
-				rows.append({"id": str(row["id"]), "name": str(row["name"])})
+				rows.append({"id": str(row["id"]), "name": str(row["name"]), "pack": key})
+	for collection: String in collections:
+		for id: String in await _collection(collection):
+			if not seen.has(id):
+				seen[id] = true
+				rows.append((load(CONTENT_PATH) as GDScript).call(&"collection_row", collection, id))
+	# Another game was picked while this one's lists were on their way.
+	if slug != _play_slug():
+		return
 	_maps = _with_default(rows)
-	var context: Dictionary = menu.get(&"context")
-	context["maps"] = _maps
+	menu.call(&"update_context", {"maps": _maps})
+
+
+## The manifest of the latest published version of [param key], or null.
+func _manifest(key: String) -> GSCloudManifest:
+	if _manifests.has(key):
+		return _manifests[key]
+	var found: GSCloudManifest = null
+	var latest: GSResult = await shell._solo_packs._resolve_solo_key(key)
+	if latest.ok:
+		var resolved: GSResult = await shell._cloud.resolve_manifest(
+			StringName(str(latest.value["id"])), str(latest.value["version"]))
+		if resolved.ok:
+			found = resolved.value
+	_manifests[key] = found
+	return found
+
+
+func _collection(collection: String) -> PackedStringArray:
+	if not ResourceLoader.exists(CONTENT_PATH):
+		return PackedStringArray()
+	var http := GSHttp.new()
+	shell.add_child(http)
+	var ids := PackedStringArray()
+	for base: String in shell._cloud.resolved_http_base_urls():
+		var got: GSResult = await http.get_json("%s/%s/collection.json" % [base.rstrip("/"), collection])
+		if got.ok and got.value is Dictionary:
+			ids = (load(CONTENT_PATH) as GDScript).call(&"collection_ids", got.value, collection)
+			break
+	http.queue_free()
+	return ids
+
+
+## A map's preview: this build's copy for the game's own maps, the published pack's `previews/<id>` for the rest.
+func _picture(row: Dictionary) -> Texture2D:
+	var id := str(row.get("id", ""))
+	var bundled := PREVIEWS % [_play_slug(), id]
+	if ResourceLoader.exists(bundled):
+		return load(bundled) as Texture2D
+	var key := str(row.get("pack", ""))
+	if key == "" or not ResourceLoader.exists(CONTENT_PATH):
+		return null
+	var held := key + ":" + id
+	if _pictures.has(held):
+		return _pictures[held]
+	shell._ensure_cloud()
+	var got: Texture2D = null
+	var manifest := await _manifest(key)
+	if manifest != null:
+		for type in PREVIEW_TYPES:
+			var path := "previews/%s.%s" % [id, type]
+			if manifest.files.any(func(file: Object) -> bool: return str(file.get(&"path")) == path):
+				var bytes: GSResult = await shell._cloud.read_pack_file(manifest, path)
+				if bytes.ok:
+					got = (load(CONTENT_PATH) as GDScript).call(&"decode", bytes.value, type)
+				break
+	_pictures[held] = got
+	return got
 
 
 ## A refusal the player sees on the play page as well as in the status line.
 func _refuse(message: String) -> void:
 	shell._say(message)
-	if not ResourceLoader.exists(STYLE_PATH):
-		return
 	for node: Node in menu.find_children("*", "", true, false):
-		if node.has_method(&"options") and node.get(&"_status") is Label:
-			(load(STYLE_PATH) as GDScript).call(&"set_status", node.get(&"_status"), message, "error")
+		if node.has_method(&"options") and node.has_method(&"on_status"):
+			node.call(&"on_status", message, "error")
+
+
+## Hands the choice to the match about to start, or takes it back when [param options] is empty.
+func _publish_choice(options: Dictionary) -> void:
+	if not ResourceLoader.exists(CHOICE_PATH):
+		return
+	var choice := load(CHOICE_PATH) as GDScript
+	if options.is_empty():
+		choice.call(&"clear")
+	else:
+		choice.call(&"publish", choice.call(&"of", options))
+
+
+## One option as a console argument: bools are 1 or 0, and a whole number has no point.
+static func console_text(value: Variant) -> String:
+	if value is bool:
+		return "1" if value else "0"
+	if value is float and value == floorf(value):
+		return str(int(value))
+	return str(value)
 
 
 ## The game reads its solo bot count from `offline_bots` in `_ready`; this is set as the node enters,
@@ -260,6 +389,7 @@ func _follow() -> void:
 	# Back from a game: the server this menu started for it goes with it.
 	if up and not shell._joining:
 		_stop_server()
+		_publish_choice({})
 
 
 func _on_exit() -> void:
@@ -269,6 +399,7 @@ func _on_exit() -> void:
 
 func _on_join(target: Dictionary) -> void:
 	_apply_solo_bots(-1)
+	_publish_choice({})
 	var address := "%s:%d" % [str(target.get("host", "")), int(target.get("port", 0))]
 	_join_transport = str(target.get("transport", ""))
 	if _join_transport in ["ws", "wss"]:
@@ -294,6 +425,7 @@ func _on_solo(options: Dictionary) -> void:
 		_refuse("This game has no solo pack yet.")
 		return
 	_apply_solo_bots(int(extra.get("bot_quota", -1)))
+	_publish_choice(options)
 	shell._solo_flow._start_solo(content, "", str(options.get("map", "")))
 
 
@@ -321,13 +453,13 @@ func _host(slug: String, options: Dictionary, extra: Dictionary) -> void:
 		args.append_array(["+sv_register_tmc", "1"])
 	for key: String in extra:
 		if key != "game":
-			args.append_array(["+" + key, str(extra[key])])
+			args.append_array(["+" + key, console_text(extra[key])])
 	# Never argv: every user on the machine can read it. The host reads the file and deletes it.
 	var password := str(options.get("password", ""))
 	if password != "":
 		var file := FileAccess.open(PASSWORD_FILE, FileAccess.WRITE)
 		if file == null:
-			shell._say("Could not pass the password to the server.")
+			_refuse("Could not pass the password to the server.")
 			return
 		# Closed to others while it is still empty.
 		FileAccess.set_unix_permissions(PASSWORD_FILE, FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
@@ -338,9 +470,12 @@ func _host(slug: String, options: Dictionary, extra: Dictionary) -> void:
 	# Through bash, so a checkout's generated ./server needs no execute bit.
 	var command := PackedStringArray([script])
 	command.append_array(args)
+	_publish_choice(options)
 	_server_pid = OS.create_process("bash", command)
+	# The server has its copy; this process only joins it.
+	_publish_choice({})
 	if _server_pid <= 0:
-		shell._say("The server did not start.")
+		_refuse("The server did not start.")
 		return
 	_join_address = "127.0.0.1:%d" % listen if web else "127.0.0.1:%d" % port
 	_join_password = password
@@ -359,13 +494,13 @@ func _join_own_server(pid: int) -> void:
 		if pid != _server_pid:
 			return
 		if not OS.is_process_running(pid):
-			shell._say("The server stopped. Run ./server in a terminal to see why.")
+			_refuse("The server stopped. Run ./server in a terminal to see why.")
 			return
 		shell._address.text = _join_address
 		await shell._connect_to(_join_address)
 		if pid != _server_pid or (shell.link != null and shell.link.is_connected_to_server()):
 			return
-	shell._say("Your server is running, but this client could not join it at %s." % _join_address)
+	_refuse("Your server is running, but this client could not join it at %s." % _join_address)
 
 
 func _stop_server() -> void:

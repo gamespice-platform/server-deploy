@@ -1,0 +1,18 @@
+{
+	"id": "airdrift",
+	"name": "Airdrift",
+	"maps": [
+		{"id": "surf_g2g_intro", "name": "G2G Intro", "detail": "Tier 3", "group": "Surf"},
+		{"id": "bhop_g2g_intro", "name": "G2G Intro", "detail": "Tier 2", "group": "Bhop"},
+		{"id": "bhop_g2g_stages", "name": "G2G Stages", "detail": "Tier 4", "group": "Bhop"}
+	],
+	"options": [
+		{"key": "bot_quota", "label": "Bots", "type": "int", "default": 0, "min": 0, "max": 32, "step": 1, "only": "host"},
+		{"key": "airdrift_map_seconds", "label": "Time on a map (seconds)", "type": "int", "default": 2700, "min": 0, "max": 86400, "step": 30, "only": "host", "description": "0 for no limit."},
+		{"key": "airdrift_offline_map_seconds", "label": "Time on a map (seconds)", "type": "int", "default": 0, "min": 0, "max": 86400, "step": 30, "only": "solo", "description": "0 for no limit."},
+		{"key": "airdrift_show_replay_bot", "label": "Show the record run", "type": "bool", "default": true}
+	],
+	"collections": [
+		"gamemann/airdrift-maps"
+	]
+}

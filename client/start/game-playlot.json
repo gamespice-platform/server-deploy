@@ -1,0 +1,11 @@
+{
+	"id": "playlot",
+	"name": "Playlot",
+	"maps": [
+		{"id": "pg_flatgrass", "name": "Flatgrass"},
+		{"id": "pg_generated", "name": "Playlot: Generated"}
+	],
+	"options": [
+		{"key": "pg_map_seconds", "label": "Time on a map (seconds)", "type": "int", "default": 2700, "min": 0, "max": 86400, "step": 30, "description": "0 for no limit."}
+	]
+}
