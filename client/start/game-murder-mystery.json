@@ -2,8 +2,12 @@
 	"id": "murder-mystery",
 	"name": "Murder Mystery",
 	"bots": 6,
+	"max_players": 24,
 	"maps": [
 		{"id": "mm_practice", "name": "Practice House", "detail": "Two rooms and a garden. Small enough that nobody gets far."}
+	],
+	"modes": [
+		{"id": "murder", "name": "Murder Mystery", "detail": "One player has a knife. Somebody else has the gun."}
 	],
 	"options": [
 		{"key": "bot_difficulty", "label": "Bot difficulty", "type": "choice", "default": "medium", "choices": [{"value": "easy", "label": "Easy"}, {"value": "medium", "label": "Medium"}, {"value": "hard", "label": "Hard"}, {"value": "nightmare", "label": "Nightmare"}]},
@@ -12,6 +16,20 @@
 		{"key": "mm_rounds_per_map", "label": "Rounds per map", "type": "int", "default": 3, "min": 1, "max": 50, "step": 1},
 		{"key": "mm_players_per_murderer", "label": "Players per murderer", "type": "float", "default": 12, "min": 2, "max": 64, "step": 0.5},
 		{"key": "mm_max_murderers", "label": "Most murderers", "type": "int", "default": 2, "min": 0, "max": 8, "step": 1},
-		{"key": "mm_bot_chat", "label": "Bots talk", "type": "bool", "default": true}
+		{"key": "mm_bot_chat", "label": "Bots talk", "type": "bool", "default": true},
+		{"key": "mm_grace_seconds", "label": "Safe start (seconds)", "type": "int", "default": 10, "min": 0, "max": 60, "step": 1, "description": "Nobody can be hurt yet."},
+		{"key": "mm_murderer_weapon", "label": "Murderer's weapon", "type": "choice", "default": "knife", "choices": [{"value": "knife", "label": "Knife"}, {"value": "shiv", "label": "Shiv"}, {"value": "hatchet", "label": "Hatchet"}, {"value": "mallet", "label": "Mallet"}, {"value": "pickaxe", "label": "Pickaxe"}, {"value": "spade", "label": "Spade"}]},
+		{"key": "mm_murderer_speed_scale", "label": "Murderer speed", "type": "float", "default": 1.05, "min": 0.5, "max": 2, "step": 0.05, "description": "1 = as fast as everybody else."},
+		{"key": "mm_blood_seconds", "label": "Murderer shows blood (seconds before the end)", "type": "int", "default": 60, "min": 0, "max": 600, "step": 5, "description": "0 = never."},
+		{"key": "mm_players_per_gunner", "label": "Players per gun", "type": "float", "default": 12, "min": 2, "max": 64, "step": 0.5},
+		{"key": "mm_max_gunners", "label": "Most guns", "type": "int", "default": 2, "min": 0, "max": 8, "step": 1},
+		{"key": "mm_gun_cooldown", "label": "Time between shots (seconds)", "type": "float", "default": 3, "min": 0, "max": 30, "step": 0.5},
+		{"key": "mm_drop_on_miss", "label": "A miss drops the gun", "type": "bool", "default": true},
+		{"key": "mm_drop_on_innocent", "label": "Shooting an innocent drops the gun", "type": "bool", "default": true},
+		{"key": "mm_innocent_kills_shooter", "label": "Shooting an innocent kills the shooter", "type": "bool", "default": false},
+		{"key": "mm_doors_enabled", "label": "Doors open and shut", "type": "bool", "default": true},
+		{"key": "mm_auto_bunny_hop", "label": "Auto bunny hop", "type": "bool", "default": false},
+		{"key": "mm_shuffle_maps", "label": "Maps in random order", "type": "bool", "default": true, "only": "host"},
+		{"key": "mm_spectate_camera", "label": "Players who are out may watch", "type": "choice", "default": "0", "choices": [{"value": "0", "label": "Anybody"}, {"value": "1", "label": "Their own side"}, {"value": "2", "label": "Nobody"}], "only": "host"}
 	]
 }

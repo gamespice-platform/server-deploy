@@ -132,7 +132,10 @@ func _play_context() -> Dictionary:
 			data["bots"] = entry["bots"]
 		options.append_array(choice.call(&"options_from", data))
 		modes = data.get("modes", []) if choice.call(&"supported") else []
-	return {"maps": _maps, "modes": modes, "play_options": options, "map_picture": _picture, "option_changed": _on_option}
+	var context := {"maps": _maps, "modes": modes, "play_options": options, "maps_note": "", "map_picture": _picture, "option_changed": _on_option}
+	if data.has("max_players"):
+		context["max_players"] = int(data["max_players"])
+	return context
 
 
 func _on_option(key: String, value: Variant) -> void:
@@ -226,20 +229,28 @@ func _fetch_pack_maps(slug: String) -> void:
 	if packs.is_empty() and collections.is_empty():
 		return
 	shell._ensure_cloud()
+	menu.call(&"update_context", {"maps_note": "Looking for more maps to download..."})
+	var failed := false
 	var seen: Dictionary = {}
 	for row: Dictionary in _maps:
 		seen[str(row["id"])] = true
 	var rows: Array = _maps.duplicate()
 	for key: String in packs:
+		if _manifests.get(key) == null:
+			_manifests.erase(key)  # It failed the last time: ask again.
 		var manifest := await _manifest(key)
 		if manifest == null:
+			failed = true
 			continue
 		for row: Dictionary in TmcSolo.provided_maps(manifest.provides, key):
 			if not seen.has(str(row["id"])):
 				seen[str(row["id"])] = true
-				rows.append({"id": str(row["id"]), "name": str(row["name"]), "pack": key})
+				rows.append({"id": str(row["id"]), "name": str(row["name"]), "pack": key,
+					"map_kind": str(row.get("map_kind", ""))})
 	for collection: String in collections:
-		for id: String in await _collection(collection):
+		var ids := await _collection(collection)
+		failed = failed or ids.is_empty()
+		for id: String in ids:
 			if not seen.has(id):
 				seen[id] = true
 				rows.append((load(CONTENT_PATH) as GDScript).call(&"collection_row", collection, id))
@@ -247,7 +258,8 @@ func _fetch_pack_maps(slug: String) -> void:
 	if slug != _play_slug():
 		return
 	_maps = _with_default(rows)
-	menu.call(&"update_context", {"maps": _maps})
+	menu.call(&"update_context", {"maps": _maps,
+		"maps_note": "Could not load the full map list. Maps to download may be missing." if failed else ""})
 
 
 ## The manifest of the latest published version of [param key], or null.
@@ -443,7 +455,7 @@ func _host(slug: String, options: Dictionary, extra: Dictionary) -> void:
 	var listen := web_port if web else port
 	var args := PackedStringArray(["--game", slug, "--port", str(listen)])
 	for pair: Array in [["--bind", options.get("bind_ip", "0.0.0.0")], ["--name", options.get("server_name", "")],
-			["--map", options.get("map", "")]]:
+			["--map", options.get("map", "")], ["--max-players", options.get("max_players", "")]]:
 		if str(pair[1]) != "":
 			args.append_array([str(pair[0]), str(pair[1])])
 	args.append_array(["--", "--transport", "dual" if web else "enet"])

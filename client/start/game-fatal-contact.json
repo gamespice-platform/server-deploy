@@ -2,6 +2,7 @@
 	"id": "fatal-contact",
 	"name": "Fatal Contact",
 	"bots": 3,
+	"max_players": 16,
 	"modes": [
 		{"id": "tdm", "name": "Team Deathmatch", "detail": "Red against Blue."},
 		{"id": "ffa", "name": "Free-For-All", "detail": "Everybody for themselves."},

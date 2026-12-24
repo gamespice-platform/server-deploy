@@ -1,11 +1,21 @@
 {
 	"id": "playlot",
 	"name": "Playlot",
+	"max_players": 32,
 	"maps": [
 		{"id": "pg_flatgrass", "name": "Flatgrass"},
 		{"id": "pg_generated", "name": "Playlot: Generated"}
 	],
+	"modes": [
+		{"id": "sandbox", "name": "Sandbox", "detail": "Build, drive and play with everything."},
+		{"id": "arena", "name": "Arena", "detail": "Rounds of everybody for themselves, with loadouts.", "only": "host", "set": {"pg_arena_on": true}, "quick_play": false}
+	],
 	"options": [
-		{"key": "pg_map_seconds", "label": "Time on a map (seconds)", "type": "int", "default": 2700, "min": 0, "max": 86400, "step": 30, "description": "0 for no limit."}
+		{"key": "pg_map_seconds", "label": "Time on a map (seconds)", "type": "int", "default": 2700, "min": 0, "max": 86400, "step": 30, "description": "0 for no limit."},
+		{"key": "pg_arena_score_limit", "label": "Score limit", "type": "int", "default": 25, "min": 1, "step": 1, "modes": ["arena"]},
+		{"key": "pg_arena_round_sec", "label": "Round length (seconds)", "type": "int", "default": 240, "min": 10, "max": 7200, "step": 10, "modes": ["arena"]},
+		{"key": "pg_arena_health", "label": "Player health", "type": "int", "default": 100, "min": 1, "max": 1000, "step": 1, "modes": ["arena"]},
+		{"key": "pg_arena_respawn_sec", "label": "Respawn delay (seconds)", "type": "float", "default": 3.0, "min": 0, "max": 60, "step": 0.5, "modes": ["arena"]},
+		{"key": "pg_arena_friendly_fire", "label": "Friendly fire", "type": "bool", "default": true, "modes": ["arena"]}
 	]
 }

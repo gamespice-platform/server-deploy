@@ -1,16 +1,24 @@
 {
 	"id": "airdrift",
 	"name": "Airdrift",
+	"max_players": 32,
 	"maps": [
 		{"id": "surf_g2g_intro", "name": "G2G Intro", "detail": "Tier 3", "group": "Surf"},
 		{"id": "bhop_g2g_intro", "name": "G2G Intro", "detail": "Tier 2", "group": "Bhop"},
 		{"id": "bhop_g2g_stages", "name": "G2G Stages", "detail": "Tier 4", "group": "Bhop"}
 	],
+	"modes": [
+		{"id": "runs", "name": "Timed runs", "detail": "Surf or bhop to the end against the clock."},
+		{"id": "deathmatch", "name": "Deathmatch", "detail": "Timed runs, and players can shoot each other.", "only": "host", "set": {"airdrift_deathmatch": true}, "quick_play": false}
+	],
 	"options": [
 		{"key": "bot_quota", "label": "Bots", "type": "int", "default": 0, "min": 0, "max": 32, "step": 1, "only": "host"},
 		{"key": "airdrift_map_seconds", "label": "Time on a map (seconds)", "type": "int", "default": 2700, "min": 0, "max": 86400, "step": 30, "only": "host", "description": "0 for no limit."},
 		{"key": "airdrift_offline_map_seconds", "label": "Time on a map (seconds)", "type": "int", "default": 0, "min": 0, "max": 86400, "step": 30, "only": "solo", "description": "0 for no limit."},
-		{"key": "airdrift_show_replay_bot", "label": "Show the record run", "type": "bool", "default": true}
+		{"key": "airdrift_show_replay_bot", "label": "Show the record run", "type": "bool", "default": true},
+		{"key": "airdrift_hunters", "label": "Hunters on the course", "type": "bool", "default": false},
+		{"key": "airdrift_score_limit", "label": "Score limit", "type": "int", "default": 40, "min": 0, "max": 500, "step": 1, "modes": ["deathmatch"], "description": "0 for no limit."},
+		{"key": "airdrift_respawn_delay", "label": "Respawn delay (seconds)", "type": "float", "default": 1.0, "min": 0, "max": 60, "step": 0.5, "modes": ["deathmatch"]}
 	],
 	"collections": [
 		"gamemann/airdrift-maps"

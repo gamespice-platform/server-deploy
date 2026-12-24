@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "client" / "start"
-KEPT = ("id", "name", "bots", "maps", "modes", "options", "collections")
+KEPT = ("id", "name", "bots", "max_players", "maps", "modes", "options", "collections")
 TYPES = {"bool", "int", "float", "string", "choice"}
 # Options no *_config.gd holds: gs-bot's own.
 SHARED = {"bot_quota", "bot_difficulty"}
@@ -86,6 +86,20 @@ def defaults(game: Path) -> dict:
     return found
 
 
+def mode_default(game: Path, mode: str, field: str):
+    """The default of a field a game sets per mode (`<game>_mode_<mode>_<field>`), or None. Read from the preset script with a function per mode."""
+    texts = [p.read_text() for p in sorted((game / "game").glob("*.gd"))]
+    for text in texts:
+        body = re.search(rf"^static func {re.escape(mode)}\(\).*?(?=^\S|\Z)", text, re.M | re.S)
+        own = re.search(rf"^(?:@export.* )?var {re.escape(field)}\b[^=\n]*= *([^#\n]+)", text, re.M)
+        if body and own:
+            found = re.search(rf"\.{re.escape(field)} = ([^#\n]+)", body[0]) or own
+            value = found[1].strip()
+            constant = re.compile(rf"^const {re.escape(value.split('.')[-1])}\b[^=\n]*= *([^#\n]+)", re.M)
+            return next((m[1].strip() for m in map(constant.search, texts) if m), value)
+    return None
+
+
 def same(want, text: str) -> bool:
     if isinstance(want, bool):
         return text == str(want).lower()
@@ -110,6 +124,15 @@ def problems(game: Path) -> list:
             out.append(f"{key}: names a mode the game does not list")
         field = key.split("_", 1)[1]
         if key in SHARED:
+            continue
+        per_mode = re.fullmatch(r"[a-z0-9]+_mode_(\w+)", key)
+        mode = next((m for m in modes if per_mode and per_mode[1].startswith(m + "_")), "")
+        if mode and field not in own:
+            value = mode_default(game, mode, per_mode[1][len(mode) + 1:])
+            if value is None:
+                out.append(f"{key}: the game has no such setting")
+            elif not same(spec["default"], value):
+                out.append(f"{key}: default {spec['default']!r}, but the mode's own is {value}")
             continue
         if field not in own:
             text = "\n".join(p.read_text() for p in (game / "game").glob("*.gd"))
