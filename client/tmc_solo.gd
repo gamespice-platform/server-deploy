@@ -418,11 +418,9 @@ static func map_groups(web: bool, map: String) -> PackedStringArray:
 	return PackedStringArray([map]) if valid_map(map) else PackedStringArray()
 
 
-## The download groups a solo launch asks of the game's own pack, from [param groups_json] (the pack's `groups.json`, "" when it has none).
-## Natively, and for a pack with no baked light by map, every group. On the web every group but the other maps' baked light: the
-## game's client tops the next map's up when it draws it, as it does on an online join. A `map-<id>` group with anything outside
-## `lightmaps/` stays: the solo host reads those (Fatal Contact's bot rides) before its client asks. Never empty: a pack asked
-## for no group is fetched whole.
+## The download groups a solo launch asks of the game's own pack, from [param groups_json] (its `groups.json`, "" when none): natively, or with no per-map baked light, all.
+## On the web every group but the other maps' baked light (the client tops those up). A `map-<id>` group with files outside `lightmaps/` stays: the solo host
+## reads those before its client asks. Never empty: a pack asked for no group is fetched whole.
 static func own_groups(web: bool, map: String, groups_json: String) -> PackedStringArray:
 	var out := PackedStringArray()
 	var left_out := false

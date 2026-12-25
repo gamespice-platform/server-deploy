@@ -94,10 +94,9 @@ func advertise_groups() -> void:
 	_publish_addon_set()
 
 
-## The entries clients are told about now. `all`: everything [method advertise] found. `game`: the framework's and what the current game needs,
-## plus the game a change is going to; the whole set while either game's needs are unknown (no requires.json read yet, or a game with no pack).
-## Before the first game has loaded there is no current one, and it asks for nothing: the first game is a change like any other, so [method announce_change]
-## tells whoever joined early what it needs as soon as its pack mounts here. Counting it as unknown sent everyone who rejoined a restarting server every game's addons.
+## The entries clients are told about now. `all`: everything [method advertise] found. `game`: the framework's, the current game's and those of the game a change is going to;
+## the whole set while either's needs are unknown (no requires.json read yet, or no pack). Before the first game loads it asks for nothing: that is a change too,
+## so [method announce_change] tells early joiners once the pack mounts (counting it unknown sent every rejoiner every game's addons).
 func _announced_now() -> Array:
 	if host.config == null or host.config.addons_announce != TmcConfig.ADDONS_ANNOUNCE_GAME:
 		return announced_set

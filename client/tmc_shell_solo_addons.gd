@@ -107,9 +107,8 @@ func _collect_solo_announce(content_id: String, needs: Dictionary, subscribed: A
 	return {"announce": announce, "from_subscription": from_subscription, "unpublished": unpublished}
 
 
-## The addons of the mounted overlay ([param plan]) this game also needs, to announce beside the missing ones ([param announce]): the
-## next overlay replaces the mounted one, and [method GSCloudAddonSet.plan_for] keeps no pack it is not told about. Without them a game that
-## needs two packs, opened after a game that needs one of them, restarted into one and then the other for ever (Zombie Zone, 2026-12-22).
+## The addons of the mounted overlay ([param plan]) this game also needs, announced beside the missing ones ([param announce]): the next overlay
+## replaces the mounted one, and [method GSCloudAddonSet.plan_for] keeps no pack it is not told about, so two-pack games would restart for ever.
 static func still_needed(plan: Dictionary, needs: Dictionary, subscribed: Array, announce: Array) -> Array:
 	var asked := {}
 	for entry: Dictionary in announce:

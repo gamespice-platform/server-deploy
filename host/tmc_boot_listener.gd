@@ -1,7 +1,5 @@
-## When a booting host starts listening, and how a boot that cannot listen dies.
-##
-## The first game and its module load on the main thread, for longer than a client's connect timeout,
-## so the server's listener stays closed until they are in.
+## When a booting host starts listening, and how a boot that cannot listen dies. The first game and its module load on
+## the main thread, for longer than a client's connect timeout, so the server's listener stays closed until they are in.
 class_name TmcBootListener
 extends RefCounted
 

@@ -1,12 +1,9 @@
 class_name TmcShellSoloLate
 extends RefCounted
 
-## A web solo game starts on the addon groups it names as early, and the rest of its addons arrive after the game's gate opens: the 227 MiB weapons overlay was downloaded whole before the game started (~45 s cold), though the first seconds of play draw only the default loadout.
-## A game opts in with `web_early_groups.json` in its pack, `{"<addon dir>": ["<group>", ...]}`; the files of the groups named, and every file in no group, go in the overlay the game starts on.
-## [method GSCloudAddonSet.late_pack] fetches, packs (a few ms a frame) and mounts the rest once the gate is open. A browser only; a game without the file is unchanged.
-## An optional string beside the lists, `"late_with": "<addon dir>"`, names the addon the late groups are drawn through: without that addon nothing would draw them, so they are not fetched
-## (Playlot's fc-weapons guns are drawn on zee-gs-weapons' rigs; a player without that pack was sent 430 MB nobody could see).
-## A game whose early list is every weapon it hands out writes `"late_with": "none"`: no addon has that name, so the rest never comes.
+## A web solo game starts on the addon groups it names as early and fetches the rest after its gate opens ([method GSCloudAddonSet.late_pack]); a browser only.
+## A game opts in with `web_early_groups.json` in its pack, `{"<addon dir>": ["<group>", ...]}`: the named groups and every ungrouped file go in the first overlay.
+## `"late_with": "<addon dir>"` names the addon the late groups are drawn through (without it they are not fetched); `"none"` means the rest never comes.
 
 ## The file in the game's pack that names the early groups.
 const EARLY_FILE := "web_early_groups.json"

@@ -1,18 +1,9 @@
 class_name TmcRating
 extends Node
 
-## Turns a finished [GSMatch] into ratings for the matchmade players in it: the local store
-## first, then the site's [code]rating/submit[/code] when there is a backbone client.
-##
-## [b]The result is what was played, not what was queued.[/b] No game is obliged to seat a
-## player on the side the queue drew, so the sides filed are the game's own teams at the end
-## (or each player alone in a mode without teams). Only a match that STARTED after the queue
-## called it ready counts, and every matched player must be on its scoreboard; otherwise
-## nothing is filed, because a wrong rating is worse than a missing one.
-##
-## [b]Keys.[/b] The site takes the scoped player key, which the server's own introspection
-## put in the session uid ([code]tmc:<key>[/code]). A match with anybody without one (a
-## guest) is rated locally only.
+## Turns a finished [GSMatch] into ratings for its matchmade players: the local store first, then the site's [code]rating/submit[/code] when there is a backbone client.
+## [b]The result is what was played[/b] (the game's teams at the end), only for a match started after the queue called it ready with every matched player scored.
+## [b]Keys[/b]: the site takes the scoped player key in the session uid ([code]tmc:<key>[/code]); a match with anybody without one (a guest) is rated locally only.
 
 ## A tracked match was played to its end here, rated or not.
 signal closed(match_id: String)

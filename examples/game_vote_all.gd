@@ -28,9 +28,8 @@ const ORDER := [
 ## Checks per game section, whichever branch it takes.
 const PER_GAME := 17
 
-## The games this run plays: [constant ORDER], or `-- --order=fatalcontact,smash,wipeout`. The first
-## is always ORDER's first, because the fixture boots into it (`game`); an order without it
-## has it put in front.
+## The games this run plays: [constant ORDER], or `-- --order=fatalcontact,smash,wipeout`. ORDER's first is always
+## first (the fixture boots into it, `game`): an order without it has it put in front.
 ## How long a client may take to build a game's first map before a check says so.
 const DRAWN_SEC := 180.0
 

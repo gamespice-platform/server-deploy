@@ -64,7 +64,7 @@ func _test_requires_reader() -> void:
 			and not late.late_wanted("no_such_addon", {"fc_weapons": {}}) and not late.late_wanted("none", {"zee_weapons": {}}),
 		"late groups are fetched unless the addon that draws them is neither in the overlay nor in the shell")
 	# The game reads the late flag as it registers its weapons in _ready: marked after the scene is added, every late weapon
-	# had already warned that its model was not in the pack (the 2026-12-10 release smoke).
+	# had already warned that its model was not in the pack.
 	var start := FileAccess.get_file_as_string("res://client/tmc_shell_solo.gd")
 	var mark_at := start.find("_solo_late.mark_pending()")
 	var add_at := start.find("_game_root.add_child(instance)")

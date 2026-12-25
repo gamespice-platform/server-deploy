@@ -1,10 +1,8 @@
 extends "res://examples/enet_relay.gd"
 
-## A picture of a worn trail in a DELIVERED game: a host, a second player in a process of its own who puts a trail on and walks,
-## and this process's client looking at that player. tools/trail_shots.sh runs it for every game.
-##   trail_live.tscn -- --game buses --shots <dir> --trails <gs-trail>/content/gs-trails
-## Exit 0 with <dir>/<game>.png (HUD hidden, camera on the wearer) and <dir>/<game>_play.png (the player's own view), 3 when the
-## game is not published here, 1 when no trail was drawn.
+## A picture of a worn trail in a DELIVERED game: a host, a second player in its own process wearing a trail and walking, and this client looking at them.
+## tools/trail_shots.sh runs it per game: `trail_live.tscn -- --game buses --shots <dir> --trails <gs-trail>/content/gs-trails`.
+## Exit 0 with <dir>/<game>.png and <dir>/<game>_play.png (the player's view), 3 when the game is not published here, 1 when no trail was drawn.
 
 const HttpServer := preload("res://examples/fixtures/ws_http_server.gd")
 const WORN := "ember"

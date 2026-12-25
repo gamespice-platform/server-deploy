@@ -1,13 +1,9 @@
 class_name TmcBans
 extends Node
 
-## The running game's bans and mutes shared with the site: what the site issued is enforced here, and
-## what a moderator issues here reaches the site.
-##
-## Every game builds its own [GSModerationManager] over a local file. This puts the site's list over
-## that file ([GSPunishmentStoreLayered]) for whichever game is running, so no game carries the code
-## and an unreachable site leaves the local list in force. Needs the enrolled server's credential;
-## without one, or in a build without the layered store, it does nothing.
+## The running game's bans and mutes shared with the site: the site's are enforced here and a moderator's reach the site, so no game carries the code.
+## The site's list is put over each game's local [GSModerationManager] file ([GSPunishmentStoreLayered]); an unreachable site leaves the local list in force.
+## Without the enrolled server's credential, or in a build without the layered store, it does nothing.
 
 const CHANNEL := "tmc.bans"
 const SERVICE := &"gs_moderation"
