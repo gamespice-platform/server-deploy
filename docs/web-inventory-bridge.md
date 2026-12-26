@@ -6,6 +6,8 @@ The web shell lets an embedding page (the account site's Downloads page) list an
 
 Off by default. `client/content.json` takes `"inventory_origins": ["https://example.org"]`, exact origins only. `*` and empty strings are dropped. With none listed the shell registers no listener at all.
 
+The shipped `client/content.json` lists the sites that show a player their downloads: `gamespice.net` (account storage page, and the Solo and quick play frames it embeds) and `moddingcommunity.com` (its play page), plus their dev sites `dev.gamespice.net`, `tmcdev.net` and `games.tmcdev.net`. These are the origins of the page that *sends* the message, not the game's own origin (`content.gamespice.net`). Browser storage is partitioned by the top-level site, so a manager only reaches the storage of games framed under it: a GameSpice page sees what GameSpice Solo and quick play downloaded, TMC's play page sees its own.
+
 ## Messages
 
 Request, posted to the shell's window (a JSON string or an object): `{"dot": "gs-inventory", "v": 1, "id": <any>, "op": <op>, ...}`.
