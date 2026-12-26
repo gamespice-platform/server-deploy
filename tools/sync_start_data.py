@@ -23,6 +23,8 @@ KEPT = ("id", "name", "bots", "max_players", "maps", "modes", "options", "collec
 TYPES = {"bool", "int", "float", "string", "choice"}
 # Options no *_config.gd holds: gs-bot's own.
 SHARED = {"bot_quota", "bot_difficulty"}
+# Defaults no config field holds: the client's own fallback, and a cvar named from a table.
+ELSEWHERE = {"dd_bots": "0", "pg_max_props": "200"}
 BUILT_IN = "maps/fc_map_imported.gd"
 PUBLISHED = "game/fc_published_packs.json"
 PACK_PREFIX = "fc-surf-dm-maps-"
@@ -128,6 +130,10 @@ def problems(game: Path) -> list:
             out.append(f"{key}: names a mode the game does not list")
         field = key.split("_", 1)[1]
         if key in SHARED:
+            continue
+        if key in ELSEWHERE:
+            if not same(spec["default"], ELSEWHERE[key]):
+                out.append(f"{key}: default {spec['default']!r}, but the game's own is {ELSEWHERE[key]}")
             continue
         per_mode = re.fullmatch(r"[a-z0-9]+_mode_(\w+)", key)
         mode = next((m for m in modes if per_mode and per_mode[1].startswith(m + "_")), "")

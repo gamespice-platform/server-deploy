@@ -17,7 +17,7 @@
 		{"key": "fc_scorelimit", "label": "Score limit", "type": "int", "default": 0, "min": 0, "max": 200, "step": 1, "modes": ["tdm", "ffa", "siege"], "description": "0 for the mode's own."},
 		{"key": "fc_ctf_capturelimit", "label": "Captures to win", "type": "int", "default": 3, "min": 0, "max": 100, "step": 1, "modes": ["ctf"], "description": "0 for no limit."},
 		{"key": "fc_timelimit", "label": "Time limit (seconds)", "type": "int", "default": 600, "min": 0, "max": 3600, "step": 30, "modes": ["tdm", "ffa", "siege", "koth", "gungame", "cp"], "description": "0 for the mode's own."},
-		{"key": "fc_vehicles", "label": "Allow vehicles", "type": "bool", "default": false, "description": "Only on maps with vehicle spots; no map ships with any yet, so place them in the map editor."},
+		{"key": "fc_vehicles", "label": "Allow vehicles", "type": "bool", "default": false, "description": "Only on maps with vehicle spots: some open maps have them, and you can place more in the map editor."},
 		{"key": "fc_friendly_fire", "label": "Friendly fire", "type": "choice", "default": "-1", "choices": [{"value": "-1", "label": "The mode's own"}, {"value": "0", "label": "Off"}, {"value": "1", "label": "On"}], "tab": "advanced", "group": "Match rules"},
 		{"key": "fc_player_health", "label": "Player health", "type": "int", "default": 100, "min": 1, "max": 1000, "step": 1, "tab": "advanced", "group": "Match rules"},
 		{"key": "fc_respawn_delay_sec", "label": "Respawn delay (seconds)", "type": "float", "default": -1, "min": -1, "max": 60, "step": 0.5, "description": "-1 for the mode's own.", "tab": "advanced", "group": "Spawning and healing"},

@@ -3,9 +3,9 @@
 	"name": "Airdrift",
 	"max_players": 32,
 	"maps": [
-		{"id": "surf_g2g_intro", "name": "G2G Intro", "detail": "Tier 3", "group": "Surf"},
-		{"id": "bhop_g2g_intro", "name": "G2G Intro", "detail": "Tier 2", "group": "Bhop"},
-		{"id": "bhop_g2g_stages", "name": "G2G Stages", "detail": "Tier 4", "group": "Bhop"}
+		{"id": "surf_g2g_intro", "name": "Airdrift Surf Intro", "detail": "Surf, Tier 3", "group": "Surf"},
+		{"id": "bhop_g2g_intro", "name": "Airdrift Bhop Intro", "detail": "Bhop, Tier 2", "group": "Bhop"},
+		{"id": "bhop_g2g_stages", "name": "Airdrift Stages", "detail": "Tier 4", "group": "Bhop"}
 	],
 	"modes": [
 		{"id": "runs", "name": "Timed runs", "detail": "Surf or bhop to the end against the clock."},
