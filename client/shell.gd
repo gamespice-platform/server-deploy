@@ -293,9 +293,11 @@ func _ready() -> void:
 	if wanted == "":
 		wanted = str(resumed.get("server", ""))
 
-	# A page whose link names a server keeps the connect card, so leaving comes back to that server.
-	if wanted == "" or not GSPlatform.is_web():
+	# A named server is joined with no menu first; a failed join or leaving it opens the menu.
+	if wanted == "":
 		_start_menu.open()
+	elif not GSPlatform.is_web():
+		await TmcSignInWait.bounded(self, _start_menu._resume_session)
 
 	if wanted != "":
 		# The box shows what we ACTUALLY dialled: a hardcoded default made a failed auto-connect show an address that was not the one that failed.
@@ -1283,6 +1285,7 @@ func _connect_to(address: String) -> void:
 			"Could not connect: %s" % _explain(connecting.error))
 		_set_busy(false)
 		_drop_link()
+		_start_menu.open()
 
 
 ## The link's phase: shows its text, and covers a first join and a game change under a player who is already in (connecting, downloading, loading) with the loading screen.
@@ -2353,6 +2356,7 @@ func _fail(text: String) -> void:
 	_leave_game_ui()
 	_set_busy(false)
 	_menu.visible = true
+	_start_menu.open()
 	_say(text)
 
 
@@ -2367,6 +2371,7 @@ func _on_disconnected(reason: String) -> void:
 	_drop_link()
 	_set_busy(false)
 	_menu.visible = true
+	_start_menu.open()
 
 	if _friends != null:
 		_friends.on_disconnected()

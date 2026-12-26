@@ -568,7 +568,8 @@ func _resume_session() -> void:
 	var res: GSResult = await shell._auth.restore_session()
 	if res.ok:
 		shell._adopt_identity(res.value)
-	_refresh()
+	if menu != null:
+		_refresh()
 
 
 ## The player's own button: the device flow, approved on the TMC site in their browser.
