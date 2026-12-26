@@ -24,7 +24,7 @@ TYPES = {"bool", "int", "float", "string", "choice"}
 # Options no *_config.gd holds: gs-bot's own.
 SHARED = {"bot_quota", "bot_difficulty"}
 # Defaults no config field holds: the client's own fallback, and a cvar named from a table.
-ELSEWHERE = {"dd_bots": "0", "pg_max_props": "200"}
+ELSEWHERE = {"dd_bots": "0", "pg_max_props": "200", "fc_respawn_min_team1": "0", "fc_respawn_min_team2": "0"}
 BUILT_IN = "maps/fc_map_imported.gd"
 PUBLISHED = "game/fc_published_packs.json"
 PACK_PREFIX = "fc-surf-dm-maps-"
