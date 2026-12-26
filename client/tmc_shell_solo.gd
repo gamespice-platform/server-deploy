@@ -63,7 +63,7 @@ func _start_solo(content_id: String, version: String = "", map: String = "") -> 
 			reason += "\n" + started.error.detail
 		GSLog.error(shell.CHANNEL, "solo start failed", {"content": content_id, "reason": reason})
 		shell._fail(shell._text("shell.solo.failed", {"reason": reason},
-			"Could not start %s: %s" % [content_id, reason]))
+			"Could not start %s: %s" % [content_id, reason]), false)
 		if shell._solo_retry != "" and shell._solo_button != null:
 			shell._solo_button.text = shell._text("shell.solo.retry", {}, "Retry")
 			shell._solo_button.visible = true

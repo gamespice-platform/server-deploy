@@ -2348,7 +2348,7 @@ func clear_pending() -> int:
 
 
 ## Reports something that stopped the game from starting, and puts the menu back: the only way out, since a player who cannot be shown a game needs the address box.
-func _fail(text: String) -> void:
+func _fail(text: String, join: bool = true) -> void:
 	GSLog.error(CHANNEL, text)
 	if _cover != null:
 		_cover.release_hold()
@@ -2357,7 +2357,8 @@ func _fail(text: String) -> void:
 	_set_busy(false)
 	_menu.visible = true
 	_say(text)
-	_start_menu.join_failed(_address.text)
+	if join:
+		_start_menu.join_failed(_address.text)
 
 
 func _on_disconnected(reason: String) -> void:

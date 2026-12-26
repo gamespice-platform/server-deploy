@@ -64,6 +64,13 @@ func _test_shell() -> void:
 		menu.call(&"open_page", id)
 		await get_tree().process_frame
 		_check(str(menu.call(&"current_page")) == ("" if id == "home" else id), "%s opens in the shell" % id)
+	var over: Node = menu.get_parent()
+	shell.call(&"_fail", "a solo start that failed", false)
+	await get_tree().process_frame
+	_check(over.get_node_or_null(^"JoinFailed") == null, "a failed solo start raises no join panel")
+	shell.call(&"_fail", "a join that failed")
+	await get_tree().process_frame
+	_check(over.get_node_or_null(^"JoinFailed") != null, "a failed join raises the join panel")
 	shell.queue_free()
 	await get_tree().process_frame
 
