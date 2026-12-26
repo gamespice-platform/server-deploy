@@ -21,6 +21,7 @@ const OVERRIDES: PackedStringArray = [
 	"res://cfg/server/content/overrides.yml", "res://cfg.example/server/content/overrides.yml"]
 ## Fatal Contact's one-map packs are named for their map with this in front.
 const MAP_PACK_PREFIX := "fc-surf-dm-maps-"
+const JOIN_FAILED_PATH := "res://addons/gs_menu/start/gs_join_failed.gd"
 const TOKEN_FILE := "user://gs_auth_tokens.dat"
 const PASSWORD_FILE := "user://selfhost_password"
 const JOIN_TRIES := 24
@@ -84,6 +85,28 @@ func open() -> void:
 	_refresh()
 	_resume_session()
 	_fetch_pack_maps(_play_slug())
+
+
+## Back to the menu after a lost link; `address` is set when the link died during a join.
+func reopen(address: String) -> void:
+	if address.is_empty():
+		open()
+	else:
+		join_failed(address)
+
+
+## A join of [param address] did not get in: the menu, under a panel saying why.
+func join_failed(address: String) -> void:
+	open()
+	# Deferred: the shell writes its sentence after this.
+	_show_join_failed.call_deferred(address)
+
+
+func _show_join_failed(address: String) -> void:
+	if menu == null or not shell._menu.visible or not ResourceLoader.exists(JOIN_FAILED_PATH):
+		return
+	(load(JOIN_FAILED_PATH) as GDScript).call(&"open", menu.get_parent(), address, shell._status.text,
+			shell._connect_to.bind(address))
 
 
 ## The password a menu join asked for, for that address only; also pins its transport.

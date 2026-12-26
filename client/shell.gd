@@ -1285,7 +1285,7 @@ func _connect_to(address: String) -> void:
 			"Could not connect: %s" % _explain(connecting.error))
 		_set_busy(false)
 		_drop_link()
-		_start_menu.open()
+		_start_menu.join_failed(target)
 
 
 ## The link's phase: shows its text, and covers a first join and a game change under a player who is already in (connecting, downloading, loading) with the loading screen.
@@ -2356,8 +2356,8 @@ func _fail(text: String) -> void:
 	_leave_game_ui()
 	_set_busy(false)
 	_menu.visible = true
-	_start_menu.open()
 	_say(text)
+	_start_menu.join_failed(_address.text)
 
 
 func _on_disconnected(reason: String) -> void:
@@ -2365,13 +2365,14 @@ func _on_disconnected(reason: String) -> void:
 	# on, and a build-mismatch report assembled afterwards names nothing.
 	var err: GSError = link.last_error if link != null else null
 	var wanted: String = link.server_signon if link != null else ""
+	var lost_join := _address.text if _joining else ""
 
 	TmcGameIdentity.apply_shell()
 	_clear_game()
 	_drop_link()
 	_set_busy(false)
 	_menu.visible = true
-	_start_menu.open()
+	_start_menu.reopen(lost_join)
 
 	if _friends != null:
 		_friends.on_disconnected()

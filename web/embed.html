@@ -305,6 +305,7 @@
   // address outside it is refused in words, never swapped for another server.
   var SERVER_HOSTS = /*TMC_SERVER_HOSTS*/[];
   var serverRefused = "";
+  var serverBad = false;
 
   function serverHostAllowed(host) {
     if (!SERVER_HOSTS.length) return true;
@@ -321,6 +322,8 @@
   function serverFromQuery() {
     var raw = new URLSearchParams(location.search).get("server");
     if (!raw) return SERVER_DEFAULT;
+    // A named server that is not a usable address is refused in words below, never swapped.
+    serverBad = true;
 
     try {
       var url = new URL(raw);
@@ -328,9 +331,11 @@
       // An address with a name and password in it is never one of ours.
       if (url.username || url.password) return SERVER_DEFAULT;
       if (!serverHostAllowed(url.hostname)) {
+        serverBad = false;
         serverRefused = url.hostname;
         return SERVER_DEFAULT;
       }
+      serverBad = false;
       return url.toString();
     } catch (e) {
       return SERVER_DEFAULT;
@@ -345,6 +350,13 @@
     message.textContent = "This page does not connect to that server.";
     detail.className = "error";
     detail.textContent = serverRefused + " is not a server this page was built for.";
+    return;
+  }
+
+  if (serverBad) {
+    message.textContent = "Could not join that server.";
+    detail.className = "error";
+    detail.textContent = "The link does not name a server address. Go back and pick the server again.";
     return;
   }
 
