@@ -293,11 +293,7 @@ func _ready() -> void:
 	if wanted == "":
 		wanted = str(resumed.get("server", ""))
 
-	# A named server is joined with no menu first; a failed join or leaving it opens the menu.
-	if wanted == "":
-		_start_menu.open()
-	elif not GSPlatform.is_web():
-		await TmcSignInWait.bounded(self, _start_menu._resume_session)
+	await _start_menu.before_join(wanted)
 
 	if wanted != "":
 		# The box shows what we ACTUALLY dialled: a hardcoded default made a failed auto-connect show an address that was not the one that failed.
@@ -1294,20 +1290,13 @@ func _on_link_phase(phase: int, text: String) -> void:
 	_mark_join(phase)
 
 	if phase == GSClientLink.Phase.FAILED and _joining:
-		_leave_failed_join.call_deferred()
+		_start_menu.leave_failed_join.call_deferred()
 
 	if (_has_spawned or _joining) and phase in [
 			GSClientLink.Phase.CONNECTING, GSClientLink.Phase.AUTHENTICATING,
 			GSClientLink.Phase.DOWNLOADING, GSClientLink.Phase.LOADING]:
 		loading.begin(TmcLoadingScreen.REASON_GAME)
 		loading.set_progress(-1.0, text)
-
-
-## A failed download or scene leaves the socket up and says nothing more, so the join ends here.
-## Deferred: a refusal disconnects by itself right after it fails.
-func _leave_failed_join() -> void:
-	if link != null and link.is_connected_to_server() and link.phase == GSClientLink.Phase.FAILED:
-		link.disconnect_from_server(link.last_error.message)
 
 
 func _on_link_download(fraction: float, text: String) -> void:

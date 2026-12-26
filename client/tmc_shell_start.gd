@@ -87,6 +87,22 @@ func open() -> void:
 	_fetch_pack_maps(_play_slug())
 
 
+## A named server is joined with no menu first; a failed join or leaving it opens the menu.
+func before_join(wanted: String) -> void:
+	if wanted == "":
+		open()
+	elif not GSPlatform.is_web():
+		await TmcSignInWait.bounded(shell, _resume_session)
+
+
+## A failed download or scene leaves the socket up and says nothing more, so the join ends here.
+## Deferred: a refusal disconnects by itself right after it fails.
+func leave_failed_join() -> void:
+	var link: GSClientLink = shell.link
+	if link != null and link.is_connected_to_server() and link.phase == GSClientLink.Phase.FAILED:
+		link.disconnect_from_server(link.last_error.message)
+
+
 ## Back to the menu after a lost link; `address` is set when the link died during a join.
 func reopen(address: String) -> void:
 	if address.is_empty():
