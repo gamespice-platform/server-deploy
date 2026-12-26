@@ -96,16 +96,18 @@ func reopen(address: String) -> void:
 
 
 ## A join of [param address] did not get in: the menu, under a panel saying why.
-func join_failed(address: String) -> void:
+## Pass [param why] when the sentence is already known: opening the menu writes content progress over the status line.
+func join_failed(address: String, why: String = "") -> void:
 	open()
-	# Deferred: the shell writes its sentence after this.
-	_show_join_failed.call_deferred(address)
+	# Deferred: after a lost link the shell writes its sentence after this.
+	_show_join_failed.call_deferred(address, why)
 
 
-func _show_join_failed(address: String) -> void:
+func _show_join_failed(address: String, why: String) -> void:
 	if menu == null or not shell._menu.visible or not ResourceLoader.exists(JOIN_FAILED_PATH):
 		return
-	(load(JOIN_FAILED_PATH) as GDScript).call(&"open", menu.get_parent(), address, shell._status.text,
+	(load(JOIN_FAILED_PATH) as GDScript).call(&"open", menu.get_parent(), address,
+			shell._status.text if why.is_empty() else why,
 			shell._connect_to.bind(address))
 
 

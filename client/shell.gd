@@ -1285,7 +1285,7 @@ func _connect_to(address: String) -> void:
 			"Could not connect: %s" % _explain(connecting.error))
 		_set_busy(false)
 		_drop_link()
-		_start_menu.join_failed(target)
+		_start_menu.join_failed(target, _status.text)
 
 
 ## The link's phase: shows its text, and covers a first join and a game change under a player who is already in (connecting, downloading, loading) with the loading screen.
@@ -1293,11 +1293,21 @@ func _on_link_phase(phase: int, text: String) -> void:
 	_status.text = text
 	_mark_join(phase)
 
+	if phase == GSClientLink.Phase.FAILED and _joining:
+		_leave_failed_join.call_deferred()
+
 	if (_has_spawned or _joining) and phase in [
 			GSClientLink.Phase.CONNECTING, GSClientLink.Phase.AUTHENTICATING,
 			GSClientLink.Phase.DOWNLOADING, GSClientLink.Phase.LOADING]:
 		loading.begin(TmcLoadingScreen.REASON_GAME)
 		loading.set_progress(-1.0, text)
+
+
+## A failed download or scene leaves the socket up and says nothing more, so the join ends here.
+## Deferred: a refusal disconnects by itself right after it fails.
+func _leave_failed_join() -> void:
+	if link != null and link.is_connected_to_server() and link.phase == GSClientLink.Phase.FAILED:
+		link.disconnect_from_server(link.last_error.message)
 
 
 func _on_link_download(fraction: float, text: String) -> void:
@@ -2358,7 +2368,7 @@ func _fail(text: String, join: bool = true) -> void:
 	_menu.visible = true
 	_say(text)
 	if join:
-		_start_menu.join_failed(_address.text)
+		_start_menu.join_failed(_address.text, text)
 
 
 func _on_disconnected(reason: String) -> void:
