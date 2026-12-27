@@ -18,6 +18,9 @@ enum SoloOverlay { NONE, RESTARTING, BLOCKED, UNPUBLISHED }
 ## Why [constant SoloOverlay.UNPUBLISHED]: dir -> the sentence [method pack_holds_dir] gave, from the last [method _collect_solo_announce].
 var unpublished: Dictionary = {}
 
+## Content ids of enabled built-in items the last start could not add; the game starts without them and [method tell_missing_items] says so.
+var missing_items := PackedStringArray()
+
 ## [method TmcSolo.client_refusal] for the game's own `requires.json`, read alone from the store: "" when this client can run it (or the file cannot be read).
 func _solo_client_refusal(content_id: String, version: String) -> String:
 	var game: GSResult = await shell._cloud.resolve_manifest(StringName(content_id), version)
@@ -181,6 +184,9 @@ static func pack_holds_dir(dir: String, id: String, version: String, paths: Pack
 
 ## The addons in [param needs] (from [method _solo_needs]) that this shell neither carries nor has mounted, fetched as the overlay a server would announce. When it only adds addons to this process (a first visit, a new shell build) it is mounted here and the game starts ([method _mount_in_place]); otherwise it is restarted into, as [method _update_addons] does for a join. [constant SoloOverlay.RESTARTING] when a restart is under way (the caller stops there); [constant SoloOverlay.NONE] when nothing is missing or it is mounted here; [constant SoloOverlay.BLOCKED] when the addons are missing and cannot be had now: after a failed start on the same overlay in this shell build, after [constant MAX_UPDATE_RESTARTS] restarts for it, or when building it failed. Blocked never plays on: the game's scripts do not parse without its addons, which leaves PLAYLOT on a black screen. The caller fails the start and the solo button becomes Retry ([member _solo_retry]). [param subscribed] are the Workshop's `summary.addons` (GameSpice Cloud 28): approved addon packs of a game whose `accepts.kinds` has `addon`, already checked against the build's own addons. They join the overlay under their exact ids and are marked `source: "subscription"` in the plan, which [method _restart_for_online] drops.
 func _solo_overlay(content_id: String, needs: Dictionary, subscribed: Array = []) -> SoloOverlay:
+	missing_items = PackedStringArray()
+	# Built-ins that are on travel like subscriptions: optional, dropped if they cannot be fetched, and never carried into an online join.
+	subscribed = await _with_built_ins(content_id, needs, subscribed)
 	var found := await _collect_solo_announce(content_id, needs, subscribed)
 	var announce: Array = found["announce"]
 	var from_subscription: Dictionary = found["from_subscription"]
@@ -212,6 +218,14 @@ func _solo_overlay(content_id: String, needs: Dictionary, subscribed: Array = []
 		return SoloOverlay.NONE
 
 	var attempt = shell._attempt_key(target, wanted)
+	if shell._overlay_blocked(attempt, wanted) and plan_holds_subscription({"addons": wanted}):
+		# Optional packs must not stop solo play.
+		_note_dropped(wanted)
+		wanted = without_subscribed(wanted)
+		if wanted.is_empty():
+			shell._clear_update_attempts(target)
+			return SoloOverlay.NONE
+		attempt = shell._attempt_key(target, wanted)
 	if shell._overlay_blocked(attempt, wanted):
 		GSLog.warn(shell.CHANNEL, "this solo game's addons did not start here; not starting it without them", {
 			"content": content_id, "addons": wanted.keys(), "failed": shell._overlay_failed_here(wanted),
@@ -233,6 +247,7 @@ func _solo_overlay(content_id: String, needs: Dictionary, subscribed: Array = []
 		GSLog.warn(shell.CHANNEL, "a subscribed addon could not be fetched; playing without the subscribed addons", {
 			"content": content_id, "dropped": subscribed_ids(wanted), "why": str(built.error),
 		})
+		_note_dropped(wanted)
 		wanted = without_subscribed(wanted)
 		if wanted.is_empty():
 			shell._clear_update_attempts(target)
@@ -259,6 +274,79 @@ func _solo_overlay(content_id: String, needs: Dictionary, subscribed: Array = []
 
 	shell._note_update_attempt(attempt)
 	return await _restart_for_solo_addons(built.value, resume)
+
+## [param subscribed] plus the game's built-in items (its pack's `provides.json` `items`) that are on and that this shell has not got, in the
+## shape of the Workshop's `summary.addons`. Only allowed namespaces; the version the shell's addons.lock lists, else the newest published.
+func _with_built_ins(content_id: String, needs: Dictionary, subscribed: Array) -> Array:
+	# By path: a locked gs-cloud older than item settings has no such script.
+	var settings := "res://addons/gs_cloud/workshop/gs_cloud_item_settings.gd"
+	if not ResourceLoader.exists(settings):
+		return subscribed
+	var game: GSResult = await shell._cloud.resolve_manifest(StringName(content_id), shell._solo_version)
+	if not game.ok:
+		return subscribed
+	var read: GSResult = await shell._cloud.read_pack_file(game.value as GSCloudManifest, "provides.json")
+	if not read.ok:
+		return subscribed
+	var provides: Variant = JSON.parse_string((read.value as PackedByteArray).get_string_from_utf8())
+	if not (provides is Dictionary and (provides as Dictionary).get("items") is Array):
+		return subscribed
+	var namespaces := TmcAddonNamespaces.load_shell()
+	var locked := lock_versions(FileAccess.get_file_as_string("res://addons.lock"))
+	var out := subscribed.duplicate()
+	var none: Array[Dictionary] = []
+	for item: Variant in (provides as Dictionary)["items"]:
+		if not item is Dictionary:
+			continue
+		var id := str(item.get("content_id", ""))
+		if not TmcAddonNamespaces.is_valid(id) or not TmcAddonNamespaces.covers(namespaces, id):
+			continue
+		var dir := TmcAddonNamespaces.dir_for_id(id)
+		if needs.has(dir) or shell_carries(dir) or out.any(func(e: Variant) -> bool: return e is Dictionary and e.get("dir") == dir):
+			continue
+		var now: Dictionary = load(settings).call("effective", content_id, id, none, item.get("default", true) != false)
+		if not now["enabled"]:
+			continue
+		var version := str(locked.get(TmcAddonNamespaces.lock_repo(dir), ""))
+		if version == "":
+			var latest: GSResult = await TmcSolo.resolve_latest(shell, id, shell._cloud.http_base_urls, true)
+			if latest.ok:
+				id = str(latest.value["id"])
+				version = str(latest.value["version"])
+		var manifest: GSResult = null
+		if version != "":
+			manifest = await shell._cloud.resolve_manifest(StringName(id), version)
+		if manifest == null or not manifest.ok or pack_holds_dir(dir, id, version, manifest_paths(manifest.value as GSCloudManifest)) != "":
+			GSLog.warn(shell.CHANNEL, "an item that is on could not be added; playing without it", {"content": content_id, "item": id, "version": version})
+			missing_items.append(id)
+			continue
+		out.append({"dir": dir, "repo": id.get_file(), "id": id, "version": version})
+	return out
+
+
+## addons.lock text as repository -> version.
+static func lock_versions(text: String) -> Dictionary:
+	var versions := {}
+	for raw in text.split("\n"):
+		var parts := raw.strip_edges().split("\t", false)
+		if parts.size() >= 2 and not parts[0].begins_with("#"):
+			versions[parts[0].strip_edges()] = parts[1].strip_edges().trim_prefix("v")
+	return versions
+
+
+func _note_dropped(wanted: Dictionary) -> void:
+	for id: Variant in subscribed_ids(wanted):
+		missing_items.append(str(id))
+
+
+## Says on the HUD which items that are on the game started without.
+func tell_missing_items() -> void:
+	if missing_items.is_empty() or shell.notices == null:
+		return
+	var names := ", ".join(missing_items)
+	var text: String = shell._text("shell.solo.item_missing", {"items": names}, "Could not add %s. Playing without it." % names)
+	shell.notices.show_notice(GSNotice.make(&"", text, 12.0))
+
 
 ## Where a restart for [param content_id]'s addons comes back to: the page's `?solo=` names the game too, but a menu launch has no address.
 func _solo_resume(content_id: String) -> Dictionary:

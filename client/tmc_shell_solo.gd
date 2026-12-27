@@ -413,6 +413,7 @@ func _enter_solo_game(session: TmcSoloSession, packed: PackedScene, desc: Dictio
 	})
 	# The bulk map packs come after the game is up (the question, or the background download), never before.
 	shell._solo_maps.after_start.call_deferred(session)
+	shell._solo_addons.tell_missing_items.call_deferred()
 	return GSResult.success(instance)
 
 
