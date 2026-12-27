@@ -149,6 +149,7 @@ class BootHost extends RefCounted:
 	var content = null
 	var _pack_requires := {}
 	var _mounted_versions := {}
+	var _pack_items := {}
 	var loaded: GSGameDescriptor = null
 
 	func current() -> GSGameDescriptor:
