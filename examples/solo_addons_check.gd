@@ -399,6 +399,7 @@ func _test_built_ins() -> void:
 	_section("a game's built-in items in a solo start")
 	const GAME := "solo-check/game-items"
 	const HAVE := "gamespice-platform/core"
+	var key: String = GSCloudItemSettings.game_key(GAME)
 	var old: Variant = FileAccess.get_file_as_bytes(GSItemSettingsStore.PATH) if FileAccess.file_exists(GSItemSettingsStore.PATH) else null
 	var shell := FakeShell.new()
 	add_child(shell)
@@ -410,11 +411,11 @@ func _test_built_ins() -> void:
 	var kept: Array = addons.still_needed(plan, {}, on, [{"dir": "other_item"}])
 	_check(kept.size() == 1 and kept[0].get("dir") == "gs_core", "so the overlay for a second item keeps the mounted one", str(kept))
 	_check((await addons._with_built_ins(GAME, {"gs_core": 1}, [])).is_empty(), "an item the game needs anyway is not named twice")
-	GSItemSettingsStore.set_servers(GAME, HAVE, {"mode": "only", "list": [{"key": "srv", "name": "Mine"}]})
+	GSItemSettingsStore.set_servers(key, HAVE, {"mode": "only", "list": [{"key": "srv", "name": "Mine"}]})
 	_check((await addons._with_built_ins(GAME, {}, [])).is_empty(), "an item limited to named servers stays out of solo")
-	GSItemSettingsStore.set_servers(GAME, HAVE, null)
+	GSItemSettingsStore.set_servers(key, HAVE, null)
 	_check((await addons._with_built_ins(GAME, {}, [])).size() == 1, "and is back once it is for everywhere")
-	GSItemSettingsStore.save(GAME, HAVE, {}, false)
+	GSItemSettingsStore.save(key, HAVE, {}, false)
 	_check((await addons._with_built_ins(GAME, {}, [])).is_empty(), "an item switched off is left out")
 	if old == null:
 		DirAccess.remove_absolute(GSItemSettingsStore.PATH)
