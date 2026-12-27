@@ -305,6 +305,20 @@ func _add_site_button() -> void:
 	add_child(b)
 
 
+## The card's line of warnings: that it runs code, and the collection it came from.
+func _add_notes(box: Control, pack: Dictionary, item: Dictionary) -> void:
+	var notes := PackedStringArray()
+	if bool(pack.get("runsCode", false)):
+		notes.append(_t("workshop.runs_code", "Runs code"))
+	var via: Variant = item.get("via", null)
+	if via is Dictionary:
+		notes.append(_t("workshop.via", "From the collection {name}", {"name": str((via as Dictionary).get("name", ""))}))
+	if not notes.is_empty():
+		var n := _label(", ".join(notes))
+		n.modulate = Color(1, 1, 1, 0.7)
+		box.add_child(n)
+
+
 func _item_card(item: Dictionary) -> Control:
 	var pack := GSCloudWorkshopList.pack_of(item)
 	var content_id := str(pack.get("contentId", ""))
@@ -349,16 +363,7 @@ func _item_card(item: Dictionary) -> Control:
 	status.modulate = Color(0.55, 0.9, 0.6) if str(state["id"]) == "on" else Color(1.0, 0.85, 0.5)
 	box.add_child(status)
 
-	var notes := PackedStringArray()
-	if bool(pack.get("runsCode", false)):
-		notes.append(_t("workshop.runs_code", "Runs code"))
-	var via: Variant = item.get("via", null)
-	if via is Dictionary:
-		notes.append(_t("workshop.via", "From the collection {name}", {"name": str((via as Dictionary).get("name", ""))}))
-	if not notes.is_empty():
-		var n := _label(", ".join(notes))
-		n.modulate = Color(1, 1, 1, 0.7)
-		box.add_child(n)
+	_add_notes(box, pack, item)
 
 	# Stacked, not a flow: a switch's text is only as narrow as its longest word when it wraps,
 	# and a row of four collided at phone width. One per line is also the touch layout.

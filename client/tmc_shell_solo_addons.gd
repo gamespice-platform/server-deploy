@@ -184,8 +184,6 @@ static func pack_holds_dir(dir: String, id: String, version: String, paths: Pack
 
 ## The addons in [param needs] (from [method _solo_needs]) that this shell neither carries nor has mounted, fetched as the overlay a server would announce. When it only adds addons to this process (a first visit, a new shell build) it is mounted here and the game starts ([method _mount_in_place]); otherwise it is restarted into, as [method _update_addons] does for a join. [constant SoloOverlay.RESTARTING] when a restart is under way (the caller stops there); [constant SoloOverlay.NONE] when nothing is missing or it is mounted here; [constant SoloOverlay.BLOCKED] when the addons are missing and cannot be had now: after a failed start on the same overlay in this shell build, after [constant MAX_UPDATE_RESTARTS] restarts for it, or when building it failed. Blocked never plays on: the game's scripts do not parse without its addons, which leaves PLAYLOT on a black screen. The caller fails the start and the solo button becomes Retry ([member _solo_retry]). [param subscribed] are the Workshop's `summary.addons` (GameSpice Cloud 28): approved addon packs of a game whose `accepts.kinds` has `addon`, already checked against the build's own addons. They join the overlay under their exact ids and are marked `source: "subscription"` in the plan, which [method _restart_for_online] drops.
 func _solo_overlay(content_id: String, needs: Dictionary, subscribed: Array = []) -> SoloOverlay:
-	missing_items = PackedStringArray()
-	# Built-ins that are on travel like subscriptions: optional, dropped if they cannot be fetched, and never carried into an online join.
 	subscribed = await _with_built_ins(content_id, needs, subscribed)
 	var found := await _collect_solo_announce(content_id, needs, subscribed)
 	var announce: Array = found["announce"]
@@ -217,15 +215,11 @@ func _solo_overlay(content_id: String, needs: Dictionary, subscribed: Array = []
 		shell._clear_update_attempts(target)
 		return SoloOverlay.NONE
 
+	wanted = _drop_blocked_optional(target, wanted)
+	if wanted.is_empty():
+		shell._clear_update_attempts(target)
+		return SoloOverlay.NONE
 	var attempt = shell._attempt_key(target, wanted)
-	if shell._overlay_blocked(attempt, wanted) and plan_holds_subscription({"addons": wanted}):
-		# Optional packs must not stop solo play.
-		_note_dropped(wanted)
-		wanted = without_subscribed(wanted)
-		if wanted.is_empty():
-			shell._clear_update_attempts(target)
-			return SoloOverlay.NONE
-		attempt = shell._attempt_key(target, wanted)
 	if shell._overlay_blocked(attempt, wanted):
 		GSLog.warn(shell.CHANNEL, "this solo game's addons did not start here; not starting it without them", {
 			"content": content_id, "addons": wanted.keys(), "failed": shell._overlay_failed_here(wanted),
@@ -243,12 +237,7 @@ func _solo_overlay(content_id: String, needs: Dictionary, subscribed: Array = []
 	var resume := _solo_resume(content_id)
 	var built: GSResult = await addons.build(wanted, resume)
 	if not built.ok and plan_holds_subscription({"addons": wanted}):
-		# A subscription is optional: one broken pack must not stop solo play. Retry once with the game's own needs.
-		GSLog.warn(shell.CHANNEL, "a subscribed addon could not be fetched; playing without the subscribed addons", {
-			"content": content_id, "dropped": subscribed_ids(wanted), "why": str(built.error),
-		})
-		_note_dropped(wanted)
-		wanted = without_subscribed(wanted)
+		wanted = _without_optional(content_id, wanted, str(built.error))
 		if wanted.is_empty():
 			shell._clear_update_attempts(target)
 			return SoloOverlay.NONE
@@ -275,9 +264,28 @@ func _solo_overlay(content_id: String, needs: Dictionary, subscribed: Array = []
 	shell._note_update_attempt(attempt)
 	return await _restart_for_solo_addons(built.value, resume)
 
+## [param wanted] without its optional packs when this overlay has failed here before: they must not stop solo play.
+func _drop_blocked_optional(target: String, wanted: Dictionary) -> Dictionary:
+	if not shell._overlay_blocked(shell._attempt_key(target, wanted), wanted) or not plan_holds_subscription({"addons": wanted}):
+		return wanted
+	_note_dropped(wanted)
+	return without_subscribed(wanted)
+
+
+## A subscription is optional: one broken pack must not stop solo play, so the game's own needs are tried again without it.
+func _without_optional(content_id: String, wanted: Dictionary, why: String) -> Dictionary:
+	GSLog.warn(shell.CHANNEL, "a subscribed addon could not be fetched; playing without the subscribed addons", {
+		"content": content_id, "dropped": subscribed_ids(wanted), "why": why,
+	})
+	_note_dropped(wanted)
+	return without_subscribed(wanted)
+
+
+## Built-ins that are on travel like subscriptions: optional, dropped if they cannot be fetched, and never carried into an online join.
 ## [param subscribed] plus the game's built-in items (its pack's `provides.json` `items`) that are on and that this shell has not got, in the
 ## shape of the Workshop's `summary.addons`. Only allowed namespaces; the version the shell's addons.lock lists, else the newest published.
 func _with_built_ins(content_id: String, needs: Dictionary, subscribed: Array) -> Array:
+	missing_items = PackedStringArray()
 	# By path: a locked gs-cloud older than item settings has no such script.
 	var settings := "res://addons/gs_cloud/workshop/gs_cloud_item_settings.gd"
 	if not ResourceLoader.exists(settings):

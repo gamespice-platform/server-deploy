@@ -253,6 +253,15 @@ func _read_item_settings(game: String, listed: Variant) -> GSResult:
 	return GSResult.success(null)
 
 
+## Hands the games' `settings:` to gs-cloud. Loaded by path: a gs-cloud older than the file has no item settings to override.
+func apply_item_settings() -> void:
+	var path := "res://addons/gs_cloud/workshop/gs_cloud_item_settings.gd"
+	if ResourceLoader.exists(path):
+		(load(path) as GDScript).call("set_overrides", item_settings)
+	elif not item_settings.is_empty():
+		GSLog.warn(CHANNEL, "games settings: ignored, this gs-cloud has no item settings.")
+
+
 ## The packs [param descriptor] gets, `owner/pack@version` where a version is known and `owner/pack`
 ## where it is not yet (install-games pins those).
 func entries_for(descriptor: GSGameDescriptor) -> PackedStringArray:

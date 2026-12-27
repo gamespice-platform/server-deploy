@@ -452,13 +452,7 @@ func _apply_addons_config() -> GSResult:
 
 	var extras := loaded.value as TmcAddonsConfig
 	extras.apply_all(content)
-	# Loaded by path: a gs-cloud older than the file has no item settings to override.
-	var item_settings := "res://addons/gs_cloud/workshop/gs_cloud_item_settings.gd"
-
-	if ResourceLoader.exists(item_settings):
-		(load(item_settings) as GDScript).call("set_overrides", extras.item_settings)
-	elif not extras.item_settings.is_empty():
-		GSLog.warn(TmcAddonsConfig.CHANNEL, "games settings: ignored, this gs-cloud has no item settings.")
+	extras.apply_item_settings()
 
 	for line in extras.warnings:
 		GSLog.warn(CHANNEL, line)
