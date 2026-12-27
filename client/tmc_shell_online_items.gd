@@ -9,6 +9,12 @@ var shell: Node = null
 ## The server the player is on: `{game, keys, name, required}`; else empty.
 var server: Dictionary = {}
 
+## Seconds between looks at a Workshop sync that is still running when the next one is due.
+const BUSY_POLL_SEC := 0.25
+
+## Counts syncs asked for, so one overtaken by a newer game or link gives up its place.
+var _turn := 0
+
 
 func _init(owner_shell: Node) -> void:
 	shell = owner_shell
@@ -17,6 +23,7 @@ func _init(owner_shell: Node) -> void:
 ## Called for each new link, before it connects.
 func attach(link: GSClientLink, target: String) -> void:
 	server = {}
+	_turn += 1
 	# An older gs-server has no hook: the player's own additions then wait for a newer shell.
 	if "content_gate" in link:
 		link.set("content_gate", _mount_server_extras.bind(link, target))
@@ -29,6 +36,8 @@ func attach(link: GSClientLink, target: String) -> void:
 ## on a join and on every game change. Never fails the join. [param info] is the content sync.
 ## Loaded by path: an older gs-cloud has neither.
 func _mount_server_extras(info: Dictionary, session: GSClientLink, target: String) -> void:
+	_turn += 1
+	var turn := _turn
 	var path := "res://addons/gs_cloud/workshop/gs_cloud_server_items.gd"
 	var content := str(info.get("content_key", session.get("content_key"))).get_slice("@", 0)
 	if content == "" or not ResourceLoader.exists(path):
@@ -47,9 +56,18 @@ func _mount_server_extras(info: Dictionary, session: GSClientLink, target: Strin
 	workshop.config.workshop_backbone_url = shell._workshop_site()
 	if shell._auth != null and shell._auth.is_signed_in():
 		await shell._auth.valid_access_token()
-	var res: GSResult = await workshop.call("sync_server", content, keys, server["name"], required)
+	if not await _workshop_free(workshop, turn):
+		return
+	var res: GSResult = await workshop.call("sync_server", content, keys, named if named != "" else target, required)
 	if not res.ok:
 		GSLog.warn(shell.CHANNEL, "the Workshop sync for this server did not run", {"why": str(res.error)})
+
+
+## Waits out a sync still running for the last game, which the Workshop would refuse this one for. False when a newer one overtook [param turn].
+func _workshop_free(workshop: Node, turn: int) -> bool:
+	while turn == _turn and is_instance_valid(workshop) and bool(workshop.call("describe").get("syncing", false)):
+		await shell.get_tree().create_timer(BUSY_POLL_SEC).timeout
+	return turn == _turn and is_instance_valid(workshop)
 
 
 func _on_node_added(node: Node) -> void:

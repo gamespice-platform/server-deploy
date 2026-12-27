@@ -131,6 +131,8 @@ func _with_items(scoped: Array) -> Array:
 			if found.is_empty():
 				if DirAccess.dir_exists_absolute("res://addons/" + dir):
 					GSLog.warn(CHANNEL, "%s is on but clients are not told: list it under server.yml addons:" % content)
+				elif load(settings).call("override_for", id, content).get("enabled") == true:
+					GSLog.warn(CHANNEL, "%s is switched on in content/addons.yml settings: but its addon is not installed here" % content)
 			elif not out.any(func(e: Dictionary) -> bool: return e.get("dir") == dir):
 				out.append((found[0] as Dictionary).duplicate(true))
 	return out

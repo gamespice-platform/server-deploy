@@ -87,6 +87,7 @@
 		"minutes": "{n} min left"
 	},
 	"solo": {
+		"item_missing": "Could not add {items}. Playing without it.",
 		"offline_copy": "Offline: starting the copy of version {version} kept on this computer.",
 		"preparing": "Preparing {name}…",
 		"fetching": "Fetching maps: {name}…",

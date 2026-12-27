@@ -3,7 +3,7 @@ extends Node
 ## The addons a solo game needs: what its requires files name, which of them this shell carries, whether a published pack holds the one a game needs,
 ## and the overlay decision (blocked behind Retry, mounted without a restart). godot --headless --path .
 
-const CHECKS := 54
+const CHECKS := 65
 
 var _passed := 0
 var _failed := 0
@@ -18,6 +18,8 @@ func _ready() -> void:
 	await _test_legacy_requirements()
 	await _test_every_prod_legacy_dir()
 	_test_overlay_blocked()
+	await _test_built_ins()
+	await _test_online_turns()
 	# Last: it mounts a pack, which nothing unmounts.
 	_test_overlay_in_place()
 
@@ -350,6 +352,107 @@ func _build_probe_overlay(dir: String, root: String) -> Dictionary:
 	}
 	GSCloudAddonSet.write_plan(plan)
 	return {"plan": plan, "pack": pack, "scratch": scratch}
+
+
+## The game pack a solo start reads its built-in items from: nothing on disk, nothing fetched.
+class FakeCloud extends RefCounted:
+	var http_base_urls := PackedStringArray()
+	var items: Array = []
+
+	func resolve_manifest(_id: StringName, _version: String = "") -> GSResult:
+		return GSResult.success(null)
+
+	func read_pack_file(_manifest: GSCloudManifest, _path: String) -> GSResult:
+		return GSResult.success(JSON.stringify({"items": items}).to_utf8_buffer())
+
+
+class FakeShell extends Node:
+	const CHANNEL := &"tmc"
+	var _cloud := FakeCloud.new()
+	var _solo_version := "1.0.0"
+	var _auth: Object = null
+	var workshop: FakeWorkshop = null
+
+	func _ensure_workshop() -> Node:
+		return workshop
+
+	func _workshop_site() -> String:
+		return ""
+
+
+class FakeWorkshop extends Node:
+	var config := {"workshop_backbone_url": ""}
+	var syncing := false
+	var synced_for: Array[String] = []
+
+	func describe() -> Dictionary:
+		return {"syncing": syncing}
+
+	func sync_server(content: String, _keys: PackedStringArray, _named: String, _required: PackedStringArray) -> GSResult:
+		synced_for.append(content)
+		return GSResult.success(null)
+
+
+## An item limited to named servers stays out of solo, and one already mounted is kept in the next overlay.
+func _test_built_ins() -> void:
+	_section("a game's built-in items in a solo start")
+	const GAME := "solo-check/game-items"
+	const HAVE := "gamespice-platform/core"
+	var old: Variant = FileAccess.get_file_as_bytes(GSItemSettingsStore.PATH) if FileAccess.file_exists(GSItemSettingsStore.PATH) else null
+	var shell := FakeShell.new()
+	add_child(shell)
+	shell._cloud.items = [{"content_id": HAVE, "default": true}]
+	var addons: RefCounted = (load("res://client/tmc_shell_solo_addons.gd") as GDScript).new(shell)
+	var on: Array = await addons._with_built_ins(GAME, {}, [])
+	_check(on.size() == 1 and on[0].get("dir") == "gs_core" and on[0].get("running") == true, "an item that is on and already here is named as running", str(on))
+	var plan := {"addons": {"gs_core": {"id": HAVE, "version": "1.0.0"}}}
+	var kept: Array = addons.still_needed(plan, {}, on, [{"dir": "other_item"}])
+	_check(kept.size() == 1 and kept[0].get("dir") == "gs_core", "so the overlay for a second item keeps the mounted one", str(kept))
+	_check((await addons._with_built_ins(GAME, {"gs_core": 1}, [])).is_empty(), "an item the game needs anyway is not named twice")
+	GSItemSettingsStore.set_servers(GAME, HAVE, {"mode": "only", "list": [{"key": "srv", "name": "Mine"}]})
+	_check((await addons._with_built_ins(GAME, {}, [])).is_empty(), "an item limited to named servers stays out of solo")
+	GSItemSettingsStore.set_servers(GAME, HAVE, null)
+	_check((await addons._with_built_ins(GAME, {}, [])).size() == 1, "and is back once it is for everywhere")
+	GSItemSettingsStore.save(GAME, HAVE, {}, false)
+	_check((await addons._with_built_ins(GAME, {}, [])).is_empty(), "an item switched off is left out")
+	if old == null:
+		DirAccess.remove_absolute(GSItemSettingsStore.PATH)
+	else:
+		FileAccess.open(GSItemSettingsStore.PATH, FileAccess.WRITE).store_buffer(old)
+	shell.queue_free()
+	_done()
+
+
+## A join whose Workshop is still busy with the last game waits its turn instead of losing its items.
+func _test_online_turns() -> void:
+	_section("a server's items while another Workshop sync runs")
+	var shell := FakeShell.new()
+	shell.workshop = FakeWorkshop.new()
+	shell.add_child(shell.workshop)
+	add_child(shell)
+	var link := GSClientLink.new()
+	var online: RefCounted = (load("res://client/tmc_shell_online_items.gd") as GDScript).new(shell)
+	online.attach(link, "127.0.0.1:1")
+	_check(link.content_gate.is_valid(), "the link asks for the player's items before it is ready")
+	shell.workshop.syncing = true
+	online._mount_server_extras({"content_key": "a/first@1"}, link, "127.0.0.1:1")
+	_check(shell.workshop.synced_for.is_empty(), "a busy Workshop is waited for")
+	online._mount_server_extras({"content_key": "a/second@1"}, link, "127.0.0.1:1")
+	shell.workshop.syncing = false
+	await get_tree().create_timer(1.0).timeout
+	_check(shell.workshop.synced_for == (["a/second"] as Array[String]), "then the newest game alone is synced", str(shell.workshop.synced_for))
+	shell.workshop.syncing = true
+	online._mount_server_extras({"content_key": "a/third@1"}, link, "127.0.0.1:1")
+	online.attach(link, "127.0.0.1:2")
+	shell.workshop.syncing = false
+	await get_tree().create_timer(1.0).timeout
+	_check(shell.workshop.synced_for.size() == 1, "one left behind by a new connection never runs", str(shell.workshop.synced_for))
+	_check(online.server.is_empty(), "and the new connection starts with no server's items")
+	if get_tree().node_added.is_connected(online._on_node_added):
+		get_tree().node_added.disconnect(online._on_node_added)
+	link.free()
+	shell.queue_free()
+	_done()
 
 
 func _section(title: String) -> void:

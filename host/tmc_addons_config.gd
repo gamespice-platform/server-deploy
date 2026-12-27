@@ -190,7 +190,7 @@ func _read_games(tree: Dictionary) -> GSResult:
 			section = {}
 
 		if not (section is Dictionary):
-			return GSResult.fail(GSError.CODE_INVALID, "%s must be a mapping with add: and remove:." % where)
+			return GSResult.fail(GSError.CODE_INVALID, "%s must be a mapping with add:, remove: and settings:." % where)
 
 		for key: String in (section as Dictionary):
 			if not key in SECTION_KEYS and key != "settings":
@@ -229,13 +229,34 @@ func _read_item_settings(game: String, listed: Variant) -> GSResult:
 
 	var out := {}
 
-	for content_id: String in (listed as Dictionary):
-		var item: Variant = (listed as Dictionary)[content_id]
+	for named: String in (listed as Dictionary):
+		var item: Variant = (listed as Dictionary)[named]
+		var ref := parse_entry(named)
+
+		if not ref.ok:
+			return GSResult.fail(GSError.CODE_INVALID, "%s: %s" % [where, ref.error.message], str(ref.error.detail))
+
+		# The id as the item itself is published: a retired spelling would match nothing.
+		var content_id := str(ref.value)
+
+		if content_id.contains("@"):
+			return GSResult.fail(GSError.CODE_INVALID, "%s: %s: settings take no version." % [where, named], "write it as %s" % content_id.get_slice("@", 0))
+
+		if out.has(content_id):
+			return GSResult.fail(GSError.CODE_INVALID, "%s: %s is listed twice." % [where, content_id])
+
+		if item == null or (item is String and str(item) == ""):
+			item = {}
 
 		if not (item is Dictionary):
 			return GSResult.fail(GSError.CODE_INVALID, "%s: %s must be a mapping with enabled: and values:." % [where, content_id])
 
-		var row := item as Dictionary
+		var row := (item as Dictionary).duplicate(true)
+
+		# A key with nothing under it says nothing, as everywhere else in this file.
+		for key: String in ITEM_KEYS:
+			if row.has(key) and (row[key] == null or (row[key] is String and str(row[key]) == "")):
+				row.erase(key)
 
 		for key: String in row:
 			if not key in ITEM_KEYS:
@@ -247,17 +268,35 @@ func _read_item_settings(game: String, listed: Variant) -> GSResult:
 		if row.has("values") and not (row["values"] is Dictionary):
 			return GSResult.fail(GSError.CODE_INVALID, "%s: %s: values must be a mapping." % [where, content_id])
 
-		out[content_id] = row.duplicate(true)
+		out[content_id] = row
 
 	item_settings[game] = out
 	return GSResult.success(null)
 
 
+## [member item_settings] keyed by content id, which is what gs-cloud compares: it knows no cfg id or former name, though `games:` takes them.
+func settings_by_content(content: TmcContent) -> Dictionary:
+	var out := {}
+
+	if content != null:
+		for descriptor in content.games:
+			var section := TmcGameConfig.section_in(item_settings, descriptor)
+
+			if not section.is_empty():
+				out[descriptor.effective_content_id().get_slice("@", 0)] = section
+
+	for game: String in item_settings:
+		if content == null or not TmcGameConfig.key_matches_any(game, content):
+			out[game] = item_settings[game]
+
+	return out
+
+
 ## Hands the games' `settings:` to gs-cloud. Loaded by path: a gs-cloud older than the file has no item settings to override.
-func apply_item_settings() -> void:
+func apply_item_settings(content: TmcContent = null) -> void:
 	var path := "res://addons/gs_cloud/workshop/gs_cloud_item_settings.gd"
 	if ResourceLoader.exists(path):
-		(load(path) as GDScript).call("set_overrides", item_settings)
+		(load(path) as GDScript).call("set_overrides", settings_by_content(content))
 	elif not item_settings.is_empty():
 		GSLog.warn(CHANNEL, "games settings: ignored, this gs-cloud has no item settings.")
 

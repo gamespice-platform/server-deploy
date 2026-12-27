@@ -310,10 +310,14 @@ func _with_built_ins(content_id: String, needs: Dictionary, subscribed: Array) -
 		if not TmcAddonNamespaces.is_valid(id) or not TmcAddonNamespaces.covers(namespaces, id):
 			continue
 		var dir := TmcAddonNamespaces.dir_for_id(id)
-		if needs.has(dir) or shell_carries(dir) or out.any(func(e: Variant) -> bool: return e is Dictionary and e.get("dir") == dir):
+		if needs.has(dir) or out.any(func(e: Variant) -> bool: return e is Dictionary and e.get("dir") == dir):
 			continue
 		var now: Dictionary = load(settings).call("effective", content_id, id, none, item.get("default", true) != false)
-		if not now["enabled"]:
+		if not now["enabled"] or not on_in_solo(content_id, id):
+			continue
+		if shell_carries(dir):
+			# Already here, perhaps from the mounted overlay: [method still_needed] keeps it in the next one, or two items would drop each other at every restart.
+			out.append({"dir": dir, "id": id, "running": true})
 			continue
 		var version := str(locked.get(TmcAddonNamespaces.lock_repo(dir), ""))
 		if version == "":
@@ -330,6 +334,15 @@ func _with_built_ins(content_id: String, needs: Dictionary, subscribed: Array) -
 			continue
 		out.append({"dir": dir, "repo": id.get_file(), "id": id, "version": version})
 	return out
+
+
+## Whether the player's `servers` choice for [param id] lets it into solo: "only these servers" does not. By path, as the settings script above.
+static func on_in_solo(content_id: String, id: String) -> bool:
+	var items := "res://addons/gs_cloud/workshop/gs_cloud_server_items.gd"
+	var store := "res://addons/gs_core/core/gs_item_settings_store.gd"
+	if not ResourceLoader.exists(items) or not ResourceLoader.exists(store):
+		return true
+	return bool(load(store).call("on_for_server", load(items).call("servers_of", content_id, id), ""))
 
 
 ## addons.lock text as repository -> version.

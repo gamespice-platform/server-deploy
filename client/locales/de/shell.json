@@ -19,6 +19,7 @@
 		"minutes": "noch {n} Min."
 	},
 	"solo": {
+		"item_missing": "{items} konnte nicht hinzugefügt werden. Das Spiel startet ohne diese Inhalte.",
 		"offline_copy": "Offline: Die auf diesem Computer gespeicherte Version {version} wird gestartet.",
 		"preparing": "{name} wird vorbereitet…",
 		"fetching": "Karten werden geladen: {name}…",

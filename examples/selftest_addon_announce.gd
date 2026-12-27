@@ -67,6 +67,8 @@ func _test_addon_announce() -> void:
 	_check(swapped.size() == 3 and swapped[1]["dir"] == "zee_weapons" and swapped[2]["version"] == "1.4.40", "a game-addon overlay replaces the lock's entry for its dir")
 	_check(not TmcAddonsConfig.new().read({"namespaces": ["*"]}).ok and not TmcAddonsConfig.new().read({"namespaces": ["alice"]}).ok, "a wildcard or a bare name is not a namespace")
 
+	_item_settings_keys()
+
 	for name in ["gs_trail", "gs_radio"]:
 		var author := TmcAddonNamespaces.pack_for(name)
 		_check(author["id"] == "gamemann/" + name.replace("_", "-") and author["repo"] == name.replace("_", "-") and author["old_id"] == "", "%s is announced under its author, gamemann/, with no alias" % name)
@@ -177,6 +179,28 @@ func _addon_announce_at_boot(out: Array) -> void:
 	_check(announce._announced_now().size() == 2, "and stays announced once it has loaded")
 	box.server = null
 	box.games = null
+
+
+## `settings:` as an operator may write it: blank parts say nothing, a bad id is refused, and any spelling of a game reaches gs-cloud as its content id.
+func _item_settings_keys() -> void:
+	var section := func(items: Variant) -> Dictionary:
+		return {"games": {"airdrift-cfg": {"settings": items}}}
+	var cfg := TmcAddonsConfig.new()
+	var blank := cfg.read(section.call({"a/blank": "", "a/values": {"enabled": true, "values": ""}, "a/on": {"enabled": "", "values": {"x": 1}}}))
+	_check(blank.ok and cfg.item_settings["airdrift-cfg"] == {"a/blank": {}, "a/values": {"enabled": true}, "a/on": {"values": {"x": 1}}},
+		"a blank item, enabled: or values: under settings: says nothing", str(cfg.item_settings))
+	_check(not TmcAddonsConfig.new().read(section.call({"ww2": {"enabled": true}})).ok, "an item that is not <owner>/<pack> is refused")
+	_check(not TmcAddonsConfig.new().read(section.call({"a/ww2@1.0.0": {"enabled": true}})).ok, "and so is one with a version")
+	_check(not TmcAddonsConfig.new().read(section.call({"a/ww2": {"enabled": "maybe"}})).ok, "and an enabled: that is no switch")
+	var game := GSGameDescriptor.new()
+	game.game_id = "airdrift-cfg"
+	game.content_id = "gamemann/game-airdrift"
+	var content := TmcContent.new()
+	content.games = [game]
+	cfg.item_settings["game-nowhere"] = {"a/x": {}}
+	var keyed := cfg.settings_by_content(content)
+	_check(keyed.size() == 2 and keyed.has("gamemann/game-airdrift") and keyed.has("game-nowhere"),
+		"settings under a game's cfg id are handed on under its content id", str(keyed.keys()))
 
 
 ## Download groups: the game names them per dir, the shell unions what it is about to build.

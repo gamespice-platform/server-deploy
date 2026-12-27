@@ -452,7 +452,7 @@ func _apply_addons_config() -> GSResult:
 
 	var extras := loaded.value as TmcAddonsConfig
 	extras.apply_all(content)
-	extras.apply_item_settings()
+	extras.apply_item_settings(content)
 
 	for line in extras.warnings:
 		GSLog.warn(CHANNEL, line)
