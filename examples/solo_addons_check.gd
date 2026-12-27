@@ -3,7 +3,7 @@ extends Node
 ## The addons a solo game needs: what its requires files name, which of them this shell carries, whether a published pack holds the one a game needs,
 ## and the overlay decision (blocked behind Retry, mounted without a restart). godot --headless --path .
 
-const CHECKS := 65
+const CHECKS := 66
 
 var _passed := 0
 var _failed := 0
@@ -20,6 +20,7 @@ func _ready() -> void:
 	_test_overlay_blocked()
 	await _test_built_ins()
 	await _test_online_turns()
+	await _test_unpublished_reason()
 	# Last: it mounts a pack, which nothing unmounts.
 	_test_overlay_in_place()
 
@@ -420,6 +421,20 @@ func _test_built_ins() -> void:
 	else:
 		FileAccess.open(GSItemSettingsStore.PATH, FileAccess.WRITE).store_buffer(old)
 	shell.queue_free()
+	_done()
+
+
+class UnpublishedAddons extends TmcShellSoloAddons:
+	func _announce_for_dir(_content_id: String, dir: String) -> Dictionary:
+		return {"unpublished": "no pack holds " + dir}
+
+
+## The failure panel reads the reason from the member, not from what the collecting returned.
+func _test_unpublished_reason() -> void:
+	_section("an unpublished addon's reason reaches the failure message")
+	var addons := UnpublishedAddons.new(null)
+	await addons._collect_solo_announce("a/game", {"no_such_addon": 1}, [])
+	_check(addons.unpublished == {"no_such_addon": "no pack holds no_such_addon"}, "the member names the addon and why", str(addons.unpublished))
 	_done()
 
 

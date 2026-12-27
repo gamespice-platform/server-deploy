@@ -74,7 +74,7 @@ static func shell_carries(dir: String) -> bool:
 func _collect_solo_announce(content_id: String, needs: Dictionary, subscribed: Array) -> Dictionary:
 	var announce: Array = []
 	var from_subscription := {}
-	var unpublished := {}
+	unpublished = {}
 	for entry: Variant in subscribed:
 		if not (entry is Dictionary):
 			continue
@@ -100,7 +100,6 @@ func _collect_solo_announce(content_id: String, needs: Dictionary, subscribed: A
 			unpublished[dirs[i]] = one["unpublished"]
 		elif one.has("announce"):
 			announce.append(one["announce"])
-	unpublished = unpublished
 	var plan := GSCloudAddonSet.read_plan()
 	if not announce.is_empty() and GSCloudAddonSet.mounted_this_boot(plan):
 		for entry: Dictionary in still_needed(plan, needs, subscribed, announce):
