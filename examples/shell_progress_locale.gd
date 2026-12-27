@@ -5,7 +5,7 @@ extends Node
 
 const SHELL := "res://client/shell.tscn"
 const LOCALES := "res://client/locales"
-const CHECKS := 35 + 1 + 2 * 43
+const CHECKS := 35 + 1 + 2 * 58
 const KEYS := ["job.line", "job.unpacking", "job.unpacking_title", "job.downloading_title", "job.stalled_title", "job.stalled", "job.retry", "progress.file_of", "size", "rate", "eta.few", "eta.seconds", "eta.minutes", "solo.fetching", "solo.have", "solo.fetching_size"]
 
 var _passed := 0
