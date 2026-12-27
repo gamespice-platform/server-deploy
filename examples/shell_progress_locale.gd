@@ -62,7 +62,7 @@ func _test_workshop_keys() -> void:
 	var wanted := {}
 	for m in re.search_all(src):
 		wanted[m.get_string(1)] = true
-	_check(wanted.size() == 40, "the panel asks for 40 distinct workshop keys (%d)" % wanted.size())
+	_check(wanted.size() == 46, "the panel asks for 46 distinct workshop keys (%d)" % wanted.size())
 	for lang in ["en", "de"]:
 		var f := FileAccess.open("%s/%s/workshop.json" % [LOCALES, lang], FileAccess.READ)
 		var parsed: Variant = JSON.parse_string(f.get_as_text()) if f != null else null

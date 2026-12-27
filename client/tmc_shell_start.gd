@@ -208,6 +208,7 @@ func _refresh() -> void:
 	var context := {
 		# The site knows a game by its url: `airdrift`, not `game-airdrift`.
 		"game_id": slug.trim_prefix("game-").trim_prefix("mg-"),
+		"game_slug": slug,
 		"game_name": str(entry.get("name", "GameSpice")),
 		"api_base": api_base,
 		"auth": shell._auth,

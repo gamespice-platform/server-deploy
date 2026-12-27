@@ -10,6 +10,9 @@ const CHANNEL := "tmc.workshop_panel"
 ## The page's id in a GSMenu.
 const PAGE_ID := &"subscriptions"
 
+## gs-menu's item card (On/Off and settings), by path: an older gs-menu has none.
+const ITEM_FORM := "res://addons/gs_menu/ui/gs_item_settings_form.gd"
+
 ## The least height of a switch or button, in pixels: a finger, not a cursor.
 const TOUCH_HEIGHT := 44
 
@@ -27,6 +30,9 @@ var takes_subscriptions: bool = true
 
 ## The game's name, for the heading.
 var game_name: String = ""
+
+## The game's slug or content id, which item settings are kept under. "" shows none.
+var game_slug: String = ""
 
 ## True with the web handoff's game-bound token, which the site refuses an all-games change
 ## for. The panel then offers the asset page instead of the switch.
@@ -88,6 +94,7 @@ func refresh() -> void:
 		child.queue_free()
 
 	_add_heading()
+	_add_included()
 
 	if workshop == null or not _enabled():
 		_add_line(_t("workshop.off", "The Workshop is off in this build."))
@@ -198,6 +205,50 @@ func _add_line(text: String, strong: bool = false, quiet: bool = false) -> Label
 		l.add_theme_font_size_override("font_size", 16)
 	add_child(l)
 	return l
+
+
+## The items the game ships with: the device keeps their settings, so a guest has them too.
+func _add_included() -> void:
+	if game_slug == "" or not ResourceLoader.exists(ITEM_FORM):
+		return
+	var items: Array = load(ITEM_FORM).game_items()
+	if items.is_empty():
+		return
+	_add_line(_t("workshop.builtin.title", "Included with the game"), true)
+	for item: Dictionary in items:
+		var title := str(item.get("title", ""))
+		_add_line(title if title != "" else str(item["content_id"]))
+		_add_item_settings(self, str(item["content_id"]), bool(item.get("default", true)), null, null)
+
+
+func _add_item_settings(into: Control, content_id: String, default_on: bool, settings: Variant,
+		provides: Variant) -> void:
+	if game_slug == "" or content_id == "" or not ResourceLoader.exists(ITEM_FORM):
+		return
+	var words := {
+		"enabled": _t("workshop.item.enabled", "Enabled in this game"),
+		"settings": _t("workshop.item.settings", "Settings"),
+		"reset": _t("workshop.item.reset", "Reset to defaults"),
+		"next_match": _t("workshop.item.next_match", "Changes apply at the next match."),
+	}
+	var form: Control = load(ITEM_FORM).new()
+	into.add_child(form)
+	form.call("setup", game_slug, content_id, {
+		"default_on": default_on,
+		"settings": settings,
+		"provides": provides,
+		"text": func(key: String, fallback: String) -> String: return str(words.get(key, fallback)),
+		"button": func(label: String) -> Button:
+			var b := Button.new()
+			b.text = label
+			b.custom_minimum_size = Vector2(0, TOUCH_HEIGHT)
+			return b,
+	})
+	# On the Workshop node, which outlives this page.
+	if workshop != null and workshop.has_method("push_item_settings"):
+		var key := str(form.get("game"))
+		var sender := workshop
+		form.connect("changed", func() -> void: sender.call("push_item_settings", key))
 
 
 ## The page's one footer action. Worded differently from a card's "Open on the site" so the
@@ -315,6 +366,9 @@ func _item_card(item: Dictionary) -> Control:
 	_touch(open)
 	flow.add_child(open)
 
+	var provides: Variant = pack.get("provides")
+	_add_item_settings(box, content_id, true, item.get("settings"),
+		(provides as Dictionary).get("settings") if provides is Dictionary else null)
 	return card
 
 
@@ -411,6 +465,9 @@ func skip_reason_text(reason: String) -> String:
 	match reason:
 		GSCloudWorkshop.REASON_DEVICE_OFF:
 			return _t("workshop.reason.device_off", "turned off on this device")
+		# A literal: an older gs-cloud has no constant for it.
+		"turned_off":
+			return _t("workshop.reason.turned_off", "turned off for this game")
 		GSCloudWorkshop.REASON_METERED:
 			return _t("workshop.reason.metered", "you are on a metered connection")
 		GSCloudWorkshop.REASON_SCRIPT_POLICY:

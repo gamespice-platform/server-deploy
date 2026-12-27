@@ -38,7 +38,8 @@
 		"script_policy": "it runs code that has not been approved",
 		"quota": "there is no room to store it",
 		"too_many": "too many subscriptions to load at once",
-		"incompatible": "this game cannot use it"
+		"incompatible": "this game cannot use it",
+		"turned_off": "turned off for this game"
 	},
 	"forbidden": "This sign-in can only change this game. Use the site to change every game.",
 	"failed": "The change was not saved: {why}",
@@ -46,5 +47,14 @@
 		"title": "Turn this pack off?",
 		"confirm": "Turn off",
 		"cancel": "Keep it"
+	},
+	"builtin": {
+		"title": "Included with the game"
+	},
+	"item": {
+		"enabled": "Enabled in this game",
+		"settings": "Settings",
+		"reset": "Reset to defaults",
+		"next_match": "Changes apply at the next match."
 	}
 }

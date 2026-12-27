@@ -1897,6 +1897,7 @@ func _make_workshop_panel() -> TmcWorkshopPanel:
 		panel.summary = _solo_session.workshop_summary
 		panel.takes_subscriptions = _solo_session.takes_subscriptions
 		panel.game_name = _solo_session.display_name
+		panel.game_slug = _solo_session.content_id
 	return panel
 
 

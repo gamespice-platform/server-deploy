@@ -38,7 +38,8 @@
 		"script_policy": "es führt Code aus, der nicht freigegeben ist",
 		"quota": "es ist kein Platz zum Speichern",
 		"too_many": "zu viele Abonnements, um sie gleichzeitig zu laden",
-		"incompatible": "dieses Spiel kann es nicht nutzen"
+		"incompatible": "dieses Spiel kann es nicht nutzen",
+		"turned_off": "für dieses Spiel ausgeschaltet"
 	},
 	"forbidden": "Diese Anmeldung kann nur dieses Spiel ändern. Nutze die Seite, um alle Spiele zu ändern.",
 	"failed": "Die Änderung wurde nicht gespeichert: {why}",
@@ -46,5 +47,14 @@
 		"title": "Dieses Paket ausschalten?",
 		"confirm": "Ausschalten",
 		"cancel": "Behalten"
+	},
+	"builtin": {
+		"title": "Im Spiel enthalten"
+	},
+	"item": {
+		"enabled": "In diesem Spiel aktiv",
+		"settings": "Einstellungen",
+		"reset": "Auf Standard zurücksetzen",
+		"next_match": "Änderungen gelten ab dem nächsten Match."
 	}
 }
