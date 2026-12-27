@@ -36,6 +36,19 @@
 #   game-airdrift:
 #     add: [someone/speedrun-hud@1.0.0]
 
+# Item settings for players of THIS SERVER. What you write here wins over a player's own choice;
+# leave an item or a field out and the player's choice (or the item's default) stands.
+# <content id> is the item's, as its author wrote it in item_settings.json; the field names are
+# that file's too. A game reads the result with GSCloudItemSettings.effective().
+#
+# games:
+#   game-fatal-contact:
+#     settings:
+#       someone/ww2-weapons:
+#         enabled: true
+#         values:
+#           replace_weapons: true
+
 # Creator addons that REPLACE a shell's own addon (rare; read docs/addon-packs.md first):
 #   namespaces: [alice/]               owners you trust; put the same lines in cfg/addons/namespaces.txt of the shell you export
 #   overlays: [alice/gs-ui@1.0.0]     announced to clients next to addons.lock's set; needs @version and a listed owner

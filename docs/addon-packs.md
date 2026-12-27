@@ -33,6 +33,10 @@ The shell builds the overlay with the union of what the wanted entries name (`Tm
 - **`sv_pack_pins` keeps every installed addon** in either mode, so the content sweep never removes a pack the next vote may need.
 - A second mid-session addition when an overlay is already mounted goes through a restart (a mounted overlay is never replaced in place); mounting a superset in place is a GameSpice Cloud follow-up.
 
+## Item settings on your server
+
+`games: <game>: settings: <content id>:` in `cfg/content/addons.yml` takes `enabled:` (bool) and `values:` (field name to value). What is written there wins over a player's own choice on this server; what is left out stays the player's choice or the item's default. The host hands it to `GSCloudItemSettings.set_overrides` at boot, and a game reads the result with `GSCloudItemSettings.effective(game, content_id, fields, default_enabled)`. A game that reads `GSItemSettingsStore` directly does not see the override. A listen or solo server on the player's own machine reads the same `user://` store as the menu.
+
 ## Rules
 
 - **A desktop relaunch passes both halves of the command line.** `OS.get_cmdline_args()` stops at the bare `--`, and everything this shell reads is after it ([native-client.md](native-client.md#the-launch-arguments-need-the-bare---)).

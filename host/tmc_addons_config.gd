@@ -15,6 +15,8 @@ const LEGACY_FILE := "addons.yml"
 const RESOLVED_FILE := "content-addons.json"
 
 const SECTION_KEYS: PackedStringArray = ["add", "remove"]
+## `games.<game>.settings.<content_id>` takes these.
+const ITEM_KEYS: PackedStringArray = ["enabled", "values"]
 
 ## `defaults: add:`, as written (`owner/pack` or `owner/pack@version`).
 var defaults_add: PackedStringArray = PackedStringArray()
@@ -64,6 +66,9 @@ var overlays: PackedStringArray = PackedStringArray()
 
 ## `games:`, game key as written -> `{"add": PackedStringArray, "remove": PackedStringArray}`.
 var games: Dictionary = {}
+
+## `games.<game>.settings:`, game key as written -> `{content_id: {enabled?, values?}}`. The operator's word over a player's item settings.
+var item_settings: Dictionary = {}
 
 ## `<owner>/<pack>` -> version, from the installer's cache.
 var resolved: Dictionary = {}
@@ -188,11 +193,16 @@ func _read_games(tree: Dictionary) -> GSResult:
 			return GSResult.fail(GSError.CODE_INVALID, "%s must be a mapping with add: and remove:." % where)
 
 		for key: String in (section as Dictionary):
-			if not key in SECTION_KEYS:
+			if not key in SECTION_KEYS and key != "settings":
 				return GSResult.fail(
 					GSError.CODE_INVALID, "%s: unknown key '%s'." % [where, key],
-					"a game's packs here are add and remove"
+					"a game takes add, remove and settings"
 				)
+
+		var settings := _read_item_settings(game, (section as Dictionary).get("settings", {}))
+
+		if not settings.ok:
+			return settings
 
 		for field in SECTION_KEYS:
 			var got := _read_list(where, field, (section as Dictionary).get(field, []))
@@ -204,6 +214,42 @@ func _read_games(tree: Dictionary) -> GSResult:
 
 		games[game] = entry
 
+	return GSResult.success(null)
+
+
+## One game's `settings:`, into [member item_settings].
+func _read_item_settings(game: String, listed: Variant) -> GSResult:
+	var where := "games: %s: settings" % game
+
+	if listed == null or (listed is String and str(listed) == ""):
+		return GSResult.success(null)
+
+	if not (listed is Dictionary):
+		return GSResult.fail(GSError.CODE_INVALID, "%s must map a content id to enabled: and values:." % where)
+
+	var out := {}
+
+	for content_id: String in (listed as Dictionary):
+		var item: Variant = (listed as Dictionary)[content_id]
+
+		if not (item is Dictionary):
+			return GSResult.fail(GSError.CODE_INVALID, "%s: %s must be a mapping with enabled: and values:." % [where, content_id])
+
+		var row := item as Dictionary
+
+		for key: String in row:
+			if not key in ITEM_KEYS:
+				return GSResult.fail(GSError.CODE_INVALID, "%s: %s: unknown key '%s'." % [where, content_id, key])
+
+		if row.has("enabled") and not (row["enabled"] is bool):
+			return GSResult.fail(GSError.CODE_INVALID, "%s: %s: enabled must be true or false." % [where, content_id])
+
+		if row.has("values") and not (row["values"] is Dictionary):
+			return GSResult.fail(GSError.CODE_INVALID, "%s: %s: values must be a mapping." % [where, content_id])
+
+		out[content_id] = row.duplicate(true)
+
+	item_settings[game] = out
 	return GSResult.success(null)
 
 
