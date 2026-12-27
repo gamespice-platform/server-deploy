@@ -306,7 +306,7 @@ func _test_the_panel() -> void:
 	await get_tree().process_frame
 	_check(panel.takes_subscriptions and panel.workshop == _ws, "the shell hands the page its Workshop and the game's state")
 	var toggles := _toggles(panel)
-	_check(toggles == 6, "two subscriptions, three switches each", str(toggles))
+	_check(toggles == 8, "two subscriptions, three switches and the item's own each", str(toggles))
 	_check(panel.find_child("Item_ws_map", true, false) != null, "a card for the mounted pack")
 	var on := panel.item_state(_ws.last_list().items()[0])
 	_check(str(on.get("id", "")) == "on", "the mounted pack reads as on", str(on))
