@@ -39,7 +39,9 @@
 		"quota": "es ist kein Platz zum Speichern",
 		"too_many": "zu viele Abonnements, um sie gleichzeitig zu laden",
 		"incompatible": "dieses Spiel kann es nicht nutzen",
-		"turned_off": "für dieses Spiel ausgeschaltet"
+		"turned_off": "für dieses Spiel ausgeschaltet",
+		"other_server": "nur auf anderen Servern aktiv",
+		"online_code": "enthält Code und bleibt online aus"
 	},
 	"forbidden": "Diese Anmeldung kann nur dieses Spiel ändern. Nutze die Seite, um alle Spiele zu ändern.",
 	"failed": "Die Änderung wurde nicht gespeichert: {why}",
@@ -56,5 +58,14 @@
 		"settings": "Einstellungen",
 		"reset": "Auf Standard zurücksetzen",
 		"next_match": "Änderungen gelten ab dem nächsten Match."
+	},
+	"server": {
+		"title": "Von diesem Server",
+		"required": "Von diesem Server benötigt",
+		"all": "Alle Server",
+		"only": "Nur diese Server",
+		"this": "Auf diesem Server an",
+		"added_by": "Hinzugefügt von {server}",
+		"remove": "Entfernen"
 	}
 }

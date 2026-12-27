@@ -33,6 +33,10 @@ var game_name: String = ""
 
 ## The game's slug or content id, which item settings are kept under. "" shows none.
 var game_slug: String = ""
+## Online only: the server's keys and name, and the packs (`<id>@<version>`) it requires.
+var server_keys: PackedStringArray = []
+var server_name: String = ""
+var required: PackedStringArray = []
 
 ## True with the web handoff's game-bound token, which the site refuses an all-games change
 ## for. The panel then offers the asset page instead of the switch.
@@ -95,6 +99,7 @@ func refresh() -> void:
 
 	_add_heading()
 	_add_included()
+	_add_from_server()
 
 	if workshop == null or not _enabled():
 		_add_line(_t("workshop.off", "The Workshop is off in this build."))
@@ -221,6 +226,31 @@ func _add_included() -> void:
 		_add_item_settings(self, str(item["content_id"]), bool(item.get("default", true)), null, null)
 
 
+## What this server requires, and what an earlier join added to the list for it.
+func _add_from_server() -> void:
+	if server_keys.is_empty() or game_slug == "" or not ResourceLoader.exists(ITEM_FORM):
+		return
+	var ids := PackedStringArray()
+	for pack in required:
+		ids.append(pack.get_slice("@", 0))
+	var all := GSItemSettingsStore.entries(game_slug.get_file())
+	for id: String in all:
+		var servers: Variant = (all[id] as Dictionary).get("servers")
+		if not ids.has(id) and servers is Dictionary and (servers["list"] as Array).any(
+				func(s: Dictionary) -> bool: return s["key"] in server_keys):
+			ids.append(id)
+	for item: Dictionary in load(ITEM_FORM).game_items():
+		var at := ids.find(str(item["content_id"]))
+		if at >= 0:
+			ids.remove_at(at)
+	if ids.is_empty():
+		return
+	_add_line(_t("workshop.server.title", "From this server"), true)
+	for id in ids:
+		_add_line(id)
+		_add_item_settings(self, id, true, null, null)
+
+
 func _add_item_settings(into: Control, content_id: String, default_on: bool, settings: Variant,
 		provides: Variant) -> void:
 	if game_slug == "" or content_id == "" or not ResourceLoader.exists(ITEM_FORM):
@@ -230,6 +260,12 @@ func _add_item_settings(into: Control, content_id: String, default_on: bool, set
 		"settings": _t("workshop.item.settings", "Settings"),
 		"reset": _t("workshop.item.reset", "Reset to defaults"),
 		"next_match": _t("workshop.item.next_match", "Changes apply at the next match."),
+		"required": _t("workshop.server.required", "Required by this server"),
+		"all_servers": _t("workshop.server.all", "All servers"),
+		"only_servers": _t("workshop.server.only", "Only these servers"),
+		"this_server": _t("workshop.server.this", "On for this server"),
+		"added_by": _t("workshop.server.added_by", "Added by {server}"),
+		"remove_server": _t("workshop.server.remove", "Remove"),
 	}
 	var form: Control = load(ITEM_FORM).new()
 	into.add_child(form)
@@ -237,6 +273,9 @@ func _add_item_settings(into: Control, content_id: String, default_on: bool, set
 		"default_on": default_on,
 		"settings": settings,
 		"provides": provides,
+		"server_keys": server_keys,
+		"server_name": server_name,
+		"required": Array(required).any(func(p: String) -> bool: return p.get_slice("@", 0) == content_id),
 		"text": func(key: String, fallback: String) -> String: return str(words.get(key, fallback)),
 		"button": func(label: String) -> Button:
 			var b := Button.new()
@@ -478,6 +517,11 @@ func skip_reason_text(reason: String) -> String:
 			return _t("workshop.reason.too_many", "too many subscriptions to load at once")
 		GSCloudWorkshop.REASON_INCOMPATIBLE:
 			return _t("workshop.reason.incompatible", "this game cannot use it")
+		# Literals too: see "turned_off".
+		"other_server":
+			return _t("workshop.reason.other_server", "on for other servers only")
+		"online_code":
+			return _t("workshop.reason.online_code", "it runs code, so it stays off online")
 	return reason
 
 

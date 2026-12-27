@@ -39,7 +39,9 @@
 		"quota": "there is no room to store it",
 		"too_many": "too many subscriptions to load at once",
 		"incompatible": "this game cannot use it",
-		"turned_off": "turned off for this game"
+		"turned_off": "turned off for this game",
+		"other_server": "on for other servers only",
+		"online_code": "it runs code, so it stays off online"
 	},
 	"forbidden": "This sign-in can only change this game. Use the site to change every game.",
 	"failed": "The change was not saved: {why}",
@@ -56,5 +58,14 @@
 		"settings": "Settings",
 		"reset": "Reset to defaults",
 		"next_match": "Changes apply at the next match."
+	},
+	"server": {
+		"title": "From this server",
+		"required": "Required by this server",
+		"all": "All servers",
+		"only": "Only these servers",
+		"this": "On for this server",
+		"added_by": "Added by {server}",
+		"remove": "Remove"
 	}
 }

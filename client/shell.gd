@@ -1253,6 +1253,12 @@ func _connect_to(address: String) -> void:
 	_enter_online_session()
 
 	link = GSClientLink.new()
+	_online_server = {}
+	# An older gs-server has no hook: the player's own additions then wait for a newer shell.
+	if "content_gate" in link:
+		link.set("content_gate", _mount_server_extras.bind(link, target))
+	if not get_tree().node_added.is_connected(_on_online_node_added):
+		get_tree().node_added.connect(_on_online_node_added)
 	# "Server", because Godot routes an RPC by the receiver's node path and GameSpice Server's node is called that; a wrong name fails every RPC, handshake included, with only a timeout to show.
 	link.name = "Server"
 	link.player_name = _name.text.strip_edges()
@@ -1884,6 +1890,48 @@ func _ask_download(summary: Dictionary) -> bool:
 	return yes
 
 
+## The server the player is on, for the Workshop page: `{game, keys, name, required}`; else empty.
+var _online_server: Dictionary = {}
+
+
+## Awaited by the link after the server's packs are mounted and before the client says it is ready,
+## on a join and on every game change: records what the server needed and mounts what the player
+## adds to it. Never fails the join. [param info] is the content sync. Loaded by path: an older
+## gs-cloud has neither.
+func _mount_server_extras(info: Dictionary, session: GSClientLink, target: String) -> void:
+	var path := "res://addons/gs_cloud/workshop/gs_cloud_server_items.gd"
+	var content := str(info.get("content_key", session.get("content_key"))).get_slice("@", 0)
+	if content == "" or not ResourceLoader.exists(path):
+		return
+	var keys: PackedStringArray = load(path).call("server_keys",
+		str(session.get("server_join_audience")), str(session.get("server_id")), target)
+	var required := PackedStringArray()
+	for pack: Variant in session.get("content_extra"):
+		required.append(str(pack))
+	var named := str(session.get("server_hostname"))
+	_online_server = {"game": content, "keys": keys, "name": named if named != "" else target, "required": required}
+
+	var workshop := _ensure_workshop()
+	if not workshop.has_method("sync_server"):
+		return
+	workshop.config.workshop_backbone_url = _workshop_site()
+	if _auth != null and _auth.is_signed_in():
+		await _auth.valid_access_token()
+	var res: GSResult = await workshop.call("sync_server", content, keys, _online_server["name"], required)
+	if not res.ok:
+		GSLog.warn(CHANNEL, "the Workshop sync for this server did not run", {"why": str(res.error)})
+
+
+func _on_online_node_added(node: Node) -> void:
+	if link == null or _solo_session != null or not (node is GSMenu) or not _game_root.is_ancestor_of(node):
+		return
+	var menu := node as GSMenu
+	(func() -> void:
+		if is_instance_valid(menu):
+			TmcWorkshopPanel.add_to_menu(menu, _make_workshop_panel)
+	).call_deferred()
+
+
 ## The Subscriptions page for the game on screen.
 func _make_workshop_panel() -> TmcWorkshopPanel:
 	var panel := TmcWorkshopPanel.new()
@@ -1898,6 +1946,12 @@ func _make_workshop_panel() -> TmcWorkshopPanel:
 		panel.takes_subscriptions = _solo_session.takes_subscriptions
 		panel.game_name = _solo_session.display_name
 		panel.game_slug = _solo_session.content_id
+	elif not _online_server.is_empty():
+		panel.workshop = _ensure_workshop()
+		panel.game_slug = _online_server["game"]
+		panel.server_keys = _online_server["keys"]
+		panel.server_name = _online_server["name"]
+		panel.required = _online_server["required"]
 	return panel
 
 

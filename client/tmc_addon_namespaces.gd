@@ -6,7 +6,7 @@ extends RefCounted
 ## The organisation's (both its ids), and the game addons published under their author (the weapons packs, natural-disasters).
 ## A shell carries none of those (it is gs-* addons only), so these are what it fetches them under when a server announces them.
 ## `modcommunity/` and `gamemann/arena-weapons` (fc-weapons' old id) stay for servers that still announce the old ids.  gs-rename: keep
-const DEFAULTS: PackedStringArray = ["gamespice-platform/", "modcommunity/", "gamemann/zee-gs-weapons", "gamemann/zz-modern-weapons", "gamemann/fc-weapons", "gamemann/arena-weapons", "gamemann/natural-disasters", "gamemann/gs-trail", "gamemann/gs-radio"]  # gs-rename: keep (legacy id, see audit_old_names.allow)
+const DEFAULTS: PackedStringArray = ["gamespice-platform/", "modcommunity/", "gamemann/zee-gs-weapons", "gamemann/zz-modern-weapons", "gamemann/fc-weapons", "gamemann/fc-weapons-ww2", "gamemann/arena-weapons", "gamemann/natural-disasters", "gamemann/gs-trail", "gamemann/gs-radio"]  # gs-rename: keep (legacy id, see audit_old_names.allow)
 
 ## Old repository names a lock or content list may still use, to the current one (fc-weapons was arena-weapons).  gs-rename: keep
 const PUBLISHED_AS := {"arena-weapons": "fc-weapons"}  # gs-rename: keep (legacy id, see audit_old_names.allow)

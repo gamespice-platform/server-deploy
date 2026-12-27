@@ -825,10 +825,15 @@ func _register_web_build() -> void:
 
 ## Addon API levels each mounted pack asked for (`requires.json`), by content id.
 var _pack_requires: Dictionary = {}
+## Each mounted pack's `provides.items` (what a game ships with), by content id.
+var _pack_items: Dictionary = {}
 
 
 ## Records what a mounted pack needs. Read here because the pack is mounted and nothing has to be fetched twice.
 func _record_requires(manifest: GSCloudManifest, mount_prefix: String) -> void:
+	if manifest.provides.get("items") is Array:
+		_pack_items[manifest.content_id] = manifest.provides["items"]
+
 	var path := mount_prefix.trim_suffix("/") + "/" + GSAddonApi.REQUIREMENTS_FILE
 
 	if not FileAccess.file_exists(path):

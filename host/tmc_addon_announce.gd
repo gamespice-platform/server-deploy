@@ -101,6 +101,42 @@ func _announced_now() -> Array:
 	if host.config == null or host.config.addons_announce != TmcConfig.ADDONS_ANNOUNCE_GAME:
 		return announced_set
 
+	return _with_items(_scoped_now())
+
+
+## [param scoped] plus the addon of every content item the current and next games have switched on
+## (the build's and each game pack's `provides.items`, under the operator's item settings): an
+## optional weapons pack no requires.json names, which the client still has to have.
+func _with_items(scoped: Array) -> Array:
+	var settings := "res://addons/gs_cloud/workshop/gs_cloud_item_settings.gd"
+	if host.server.games == null or not ResourceLoader.exists(settings):
+		return scoped
+	var out := scoped.duplicate()
+	for descriptor: GSGameDescriptor in [host.server.games.current(), change_to]:
+		if descriptor == null:
+			continue
+		var listed: GSGameDescriptor = host.content.find(descriptor.game_id) if host.content != null else null
+		var id := (listed if listed != null else descriptor).effective_content_id().get_slice("@", 0)
+		var items: Array = GSItemSettings.game_items() + (host._pack_items.get(id, []) as Array)
+		for item: Variant in items:
+			if not item is Dictionary:
+				continue
+			var content := str(item.get("content_id", ""))
+			var none: Array[Dictionary] = []
+			var now: Dictionary = load(settings).call("effective", id, content, none, item.get("default", true) != false)
+			if content == "" or not now["enabled"]:
+				continue
+			var dir := TmcAddonNamespaces.dir_for_id(content)
+			var found := announced_set.filter(func(e: Dictionary) -> bool: return e.get("dir") == dir)
+			if found.is_empty():
+				if DirAccess.dir_exists_absolute("res://addons/" + dir):
+					GSLog.warn(CHANNEL, "%s is on but clients are not told: list it under server.yml addons:" % content)
+			elif not out.any(func(e: Dictionary) -> bool: return e.get("dir") == dir):
+				out.append((found[0] as Dictionary).duplicate(true))
+	return out
+
+
+func _scoped_now() -> Array:
 	var current: GSGameDescriptor = host.server.games.current() if host.server.games != null else null
 	var needs: Array = []
 
