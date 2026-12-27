@@ -5,7 +5,7 @@ extends Node
 const WORK := "user://tmc_workshop_solo"
 const SHELL := "res://client/shell.tscn"
 const GAME := "gamemann/ws-game"
-const CHECKS := 99
+const CHECKS := 103
 const ACCEPTS := {"kinds": ["map", "script"], "map_kinds": ["sandbox"]}
 const ADDON_GAME := "gamemann/ws-addgame"
 const ADDON_ACCEPTS := {"kinds": ["map", "addon"], "map_kinds": ["sandbox"]}
@@ -306,12 +306,14 @@ func _test_the_panel() -> void:
 	await get_tree().process_frame
 	_check(panel.takes_subscriptions and panel.workshop == _ws, "the shell hands the page its Workshop and the game's state")
 	var toggles := _toggles(panel)
-	_check(toggles == 8, "two subscriptions, three switches and the item's own each", str(toggles))
+	_check(toggles == 6, "two subscriptions, three switches each: every game, this device, the item's own", str(toggles))
+	_check(panel.find_child("ThisGame", true, false) == null, "and only one of them is for this game")
 	_check(panel.find_child("Item_ws_map", true, false) != null, "a card for the mounted pack")
 	var on := panel.item_state(_ws.last_list().items()[0])
 	_check(str(on.get("id", "")) == "on", "the mounted pack reads as on", str(on))
 	var off := panel.item_state(_ws.last_list().items()[1])
 	_check(str(off.get("id", "")) != "on", "the pack the game does not take does not", str(off))
+	_test_own_switch(panel.find_child("Item_ws_map", true, false))
 	await _panel_shot(panel, "panel")
 	panel.queue_free()
 
@@ -658,6 +660,20 @@ func _test_uninstall_warning() -> void:
 	panel.queue_free()
 	_ws.suggested = kept_suggested
 	_done()
+
+
+## The card's state follows the item's own switch at once.
+func _test_own_switch(card: Node) -> void:
+	var own: CheckButton = null
+	for b: CheckButton in card.find_children("*", "CheckButton", true, false):
+		if b.text == "Enabled in this game":
+			own = b
+	_check(own != null and own.button_pressed, "the item's own switch is on")
+	own.button_pressed = false
+	var said: Label = card.find_child("State", true, false)
+	_check(said.text == "Off for this game from the next launch", "turning it off says so on the card", said.text)
+	own.button_pressed = true
+	_check(said.text == "On in this game", "and on again", said.text)
 
 
 func _toggles(node: Node) -> int:

@@ -1770,8 +1770,7 @@ func _ensure_workshop() -> GSCloudWorkshop:
 	_workshop.cloud = _cloud
 	_workshop.config = GSCloudWorkshopConfig.new()
 	_workshop.config.workshop_backbone_url = _workshop_site()
-	# The bearer is read when asked, so a refresh between launches is picked up; a guest, and
-	# a build with no sign-in at all, answers "".
+	# Read when asked, so a refresh or another account is picked up; a guest or no sign-in answers "".
 	_workshop.token_fn = _workshop_token
 	_workshop.ask_fn = _ask_download
 	_workshop.progress.connect(_on_workshop_progress)
@@ -1784,6 +1783,8 @@ func _ensure_workshop() -> GSCloudWorkshop:
 func _workshop_token() -> String:
 	if _auth == null or _auth.store == null or not _auth.store.has_credentials():
 		return ""
+	if _workshop != null:
+		_workshop.account_id = _auth.account_key()
 	return _auth.store.access_token()
 
 

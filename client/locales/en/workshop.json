@@ -64,6 +64,7 @@
 		"required": "Required by this server",
 		"all": "All servers",
 		"only": "Only these servers",
+		"none": "No server is listed, so this is off everywhere, solo too.",
 		"this": "On for this server",
 		"added_by": "Added by {server}",
 		"remove": "Remove"

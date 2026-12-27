@@ -252,9 +252,9 @@ func _add_from_server() -> void:
 
 
 func _add_item_settings(into: Control, content_id: String, default_on: bool, settings: Variant,
-		provides: Variant) -> void:
-	if game_slug == "" or content_id == "" or not ResourceLoader.exists(ITEM_FORM):
-		return
+		provides: Variant) -> Control:
+	if not _has_item_form(content_id):
+		return null
 	var words := {
 		"enabled": _t("workshop.item.enabled", "Enabled in this game"),
 		"settings": _t("workshop.item.settings", "Settings"),
@@ -263,6 +263,7 @@ func _add_item_settings(into: Control, content_id: String, default_on: bool, set
 		"required": _t("workshop.server.required", "Required by this server"),
 		"all_servers": _t("workshop.server.all", "All servers"),
 		"only_servers": _t("workshop.server.only", "Only these servers"),
+		"no_servers": _t("workshop.server.none", "No server is listed, so this is off everywhere, solo too."),
 		"this_server": _t("workshop.server.this", "On for this server"),
 		"added_by": _t("workshop.server.added_by", "Added by {server}"),
 		"remove_server": _t("workshop.server.remove", "Remove"),
@@ -275,7 +276,7 @@ func _add_item_settings(into: Control, content_id: String, default_on: bool, set
 		"provides": provides,
 		"server_keys": server_keys,
 		"server_name": server_name,
-		"required": Array(required).any(func(p: String) -> bool: return p.get_slice("@", 0) == content_id),
+		"required": _is_required(content_id),
 		"text": func(key: String, fallback: String) -> String: return str(words.get(key, fallback)),
 		"button": func(label: String) -> Button:
 			var b := Button.new()
@@ -288,6 +289,7 @@ func _add_item_settings(into: Control, content_id: String, default_on: bool, set
 		var key := str(form.get("game"))
 		var sender := workshop
 		form.connect("changed", func() -> void: sender.call("push_item_settings", key))
+	return form
 
 
 ## The page's one footer action. Worded differently from a card's "Open on the site" so the
@@ -323,7 +325,6 @@ func _item_card(item: Dictionary) -> Control:
 	var pack := GSCloudWorkshopList.pack_of(item)
 	var content_id := str(pack.get("contentId", ""))
 	var sub_id := str(item.get("subscriptionId", ""))
-	var state := item_state(item)
 
 	var card := PanelContainer.new()
 	card.name = "Item_" + content_id.replace("/", "_")
@@ -357,10 +358,9 @@ func _item_card(item: Dictionary) -> Control:
 
 	var status := Label.new()
 	status.name = "State"
-	status.text = state_text(state)
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	status.modulate = Color(0.55, 0.9, 0.6) if str(state["id"]) == "on" else Color(1.0, 0.85, 0.5)
+	_show_state(status, item)
 	box.add_child(status)
 
 	_add_notes(box, pack, item)
@@ -371,13 +371,15 @@ func _item_card(item: Dictionary) -> Control:
 	flow.add_theme_constant_override("separation", 2)
 	box.add_child(flow)
 
-	var this_game := CheckButton.new()
-	this_game.name = "ThisGame"
-	this_game.text = _t("workshop.this_game", "On for this game")
-	this_game.button_pressed = not _scope_off(sub_id)
-	this_game.toggled.connect(func(on: bool) -> void: _set_scope(sub_id, on))
-	_touch(this_game)
-	flow.add_child(this_game)
+	# The item's own switch below says "on in this game" already; two would disagree.
+	if not _has_item_form(content_id):
+		var this_game := CheckButton.new()
+		this_game.name = "ThisGame"
+		this_game.text = _t("workshop.this_game", "On for this game")
+		this_game.button_pressed = not _scope_off(sub_id)
+		this_game.toggled.connect(func(on: bool) -> void: _set_scope(sub_id, on))
+		_touch(this_game)
+		flow.add_child(this_game)
 
 	if game_bound:
 		var site := Button.new()
@@ -411,9 +413,37 @@ func _item_card(item: Dictionary) -> Control:
 	flow.add_child(open)
 
 	var provides: Variant = pack.get("provides")
-	_add_item_settings(box, content_id, true, item.get("settings"),
+	var form := _add_item_settings(box, content_id, true, item.get("settings"),
 		(provides as Dictionary).get("settings") if provides is Dictionary else null)
+	if form != null:
+		# `kept` is at once; an older gs_menu has only the debounced `changed`.
+		form.connect("kept" if form.has_signal("kept") else "changed", _show_state.bind(status, item))
 	return card
+
+
+func _show_state(status: Label, item: Dictionary) -> void:
+	var state := item_state(item)
+	status.text = state_text(state)
+	status.modulate = _state_color(state)
+
+
+func _state_color(state: Dictionary) -> Color:
+	return Color(0.55, 0.9, 0.6) if str(state["id"]) == "on" else Color(1.0, 0.85, 0.5)
+
+
+func _has_item_form(content_id: String) -> bool:
+	return game_slug != "" and content_id != "" and ResourceLoader.exists(ITEM_FORM)
+
+
+func _is_required(content_id: String) -> bool:
+	return Array(required).any(func(p: String) -> bool: return p.get_slice("@", 0) == content_id)
+
+
+## The item's own switch is off for this game. What the server requires is on whatever it says.
+func _item_off(content_id: String) -> bool:
+	if not _has_item_form(content_id) or _is_required(content_id):
+		return false
+	return not GSItemSettingsStore.is_enabled(load(ITEM_FORM).game_key(game_slug), content_id, true)
 
 
 func _removed_card(gone: Dictionary) -> Control:
@@ -474,12 +504,18 @@ func item_state(item: Dictionary) -> Dictionary:
 	if _device_off(content_id):
 		return {"id": "off_device", "reason": ""}
 
+	var item_off := _item_off(content_id)
 	for s in summary.get("skipped", []):
 		if str((s as Dictionary).get("content_id", "")) == content_id:
+			# Turned on again since the last sync: it loads at the next launch.
+			if str((s as Dictionary).get("reason", "")) == "turned_off" and not item_off:
+				break
 			return {"id": "skipped", "reason": str((s as Dictionary).get("reason", ""))}
 	for f in summary.get("failed", []):
 		if str((f as Dictionary).get("content_id", "")) == content_id:
 			return {"id": "failed", "reason": str((f as Dictionary).get("message", ""))}
+	if item_off:
+		return {"id": "off_here", "reason": ""}
 	for m in summary.get("mounted", []):
 		if str((m as Dictionary).get("content_id", "")) == content_id:
 			return {"id": "on", "reason": ""}

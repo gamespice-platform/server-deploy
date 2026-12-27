@@ -64,6 +64,7 @@
 		"required": "Von diesem Server benötigt",
 		"all": "Alle Server",
 		"only": "Nur diese Server",
+		"none": "Kein Server ist eingetragen, daher überall aus, auch im Solospiel.",
 		"this": "Auf diesem Server an",
 		"added_by": "Hinzugefügt von {server}",
 		"remove": "Entfernen"
