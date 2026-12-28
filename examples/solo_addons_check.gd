@@ -368,7 +368,8 @@ class FakeCloud extends RefCounted:
 
 
 class FakeShell extends Node:
-	const CHANNEL := &"tmc"
+	## A field, not a channel of this file: the code under test logs to it through `shell.CHANNEL`.
+	var CHANNEL := &"tmc"
 	var _cloud := FakeCloud.new()
 	var _solo_version := "1.0.0"
 	var _auth: Object = null
