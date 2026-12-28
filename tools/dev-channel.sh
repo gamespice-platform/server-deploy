@@ -58,8 +58,9 @@ fi
 cd "$dir"
 git fetch -q --tags origin || fail "git fetch failed"
 git rev-parse --verify -q "$ref^{commit}" >/dev/null || fail "ref $ref does not exist"
-git checkout -q --detach "$ref" || fail "cannot check out $ref"
+# Clean first: a file the last build left untracked (a .uid) blocks the checkout once a commit adds it.
 git reset -q --hard HEAD && git clean -qfd -e web/build -e addons || true
+git checkout -q --detach "$ref" || fail "cannot check out $ref"
 sha=$(git rev-parse --short HEAD)
 fp=$(tools/shell-inputs.sh print | sha256sum | cut -c1-32) || fail "shell-inputs.sh print failed"
 if [ "$force" = 0 ] && [ "$(cat "$state/published" 2>/dev/null || true)" = "$fp" ]; then
