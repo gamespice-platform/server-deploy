@@ -24,7 +24,7 @@ entries:
   - repo: gs-chat
     pin: v0.1.11
   - repo: gs-cloud
-    pin: v0.1.84
+    pin: v0.1.85
   - repo: gs-combat
     pin: v0.1.32
   - repo: gs-console
@@ -44,7 +44,7 @@ entries:
   - repo: gs-fx
     pin: v0.3.20
   - repo: gs-game
-    pin: v0.1.92
+    pin: v0.1.93
   - repo: gs-input
     pin: v0.2.1
   - repo: gs-inventory
@@ -122,11 +122,11 @@ entries:
   - repo: gs-settings
     pin: v0.1.10
   - repo: gs-sim
-    pin: v0.2.54
+    pin: v0.2.73
   - repo: gs-spawn
-    pin: v0.2.8
+    pin: v0.2.9
   - repo: gs-spectate
-    pin: v0.1.14
+    pin: v0.1.16
   - repo: gs-sql
     pin: v0.1.9
   - repo: gs-stats
@@ -154,7 +154,7 @@ entries:
   - repo: gs-workbench
     pin: v0.3.8
   - repo: natural-disasters
-    pin: v0.1.5
+    pin: v0.1.6
   - repo: zee-gs-weapons
     pin: v0.1.78
   - repo: zz-modern-weapons
