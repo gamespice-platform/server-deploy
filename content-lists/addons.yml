@@ -10,7 +10,7 @@ entries:
   - repo: gs-animation
     pin: v0.2.3
   - repo: gs-audio
-    pin: v0.1.29
+    pin: v0.1.30
   - repo: gs-auth
     pin: v0.1.19
   - repo: gs-bot
@@ -42,7 +42,7 @@ entries:
   - repo: gs-flashlight
     pin: v0.1.8
   - repo: gs-fx
-    pin: v0.3.19
+    pin: v0.3.20
   - repo: gs-game
     pin: v0.1.92
   - repo: gs-input
@@ -74,7 +74,7 @@ entries:
   - repo: gs-net
     pin: v0.1.55
   - repo: gs-npc
-    pin: v0.1.33
+    pin: v0.1.34
   - repo: gs-npc-ai
     pin: v0.1.19
   - repo: gs-npc-ai-director
@@ -102,7 +102,7 @@ entries:
   - repo: gs-profile
     pin: v0.1.27
   - repo: gs-profiler
-    pin: v0.1.9
+    pin: v0.1.10
   - repo: gs-props
     pin: v0.1.21
   - repo: gs-radio
@@ -110,11 +110,11 @@ entries:
   - repo: gs-trail
     pin: v0.1.8
   - repo: gs-save
-    pin: v0.2.3
+    pin: v0.2.4
   - repo: gs-replay
     pin: v0.1.26
   - repo: gs-server
-    pin: v0.1.40
+    pin: v0.1.41
   - repo: gs-server-query
     pin: v0.1.12
   - repo: gs-server-security
@@ -148,11 +148,11 @@ entries:
   - repo: gs-vote
     pin: v0.1.20
   - repo: gs-weapon
-    pin: v0.1.86
+    pin: v0.1.87
   - repo: gs-weather
-    pin: v0.1.6
+    pin: v0.1.8
   - repo: gs-workbench
-    pin: v0.3.7
+    pin: v0.3.8
   - repo: natural-disasters
     pin: v0.1.5
   - repo: zee-gs-weapons
