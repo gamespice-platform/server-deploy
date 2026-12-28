@@ -14,14 +14,14 @@ gs-chat	v0.1.11
 gs-cloud	v0.1.82
 gs-combat	v0.1.32
 gs-console	v0.1.16
-gs-core	v0.1.82
+gs-core	v0.1.84
 gs-economy	v0.1.9
 gs-effects	v0.1.12
 gs-entity	v0.1.12
 gs-flashlight	v0.1.8
 gs-friends	v0.1.9
 gs-fx	v0.3.19
-gs-game	v0.1.90
+gs-game	v0.1.92
 gs-input	v0.2.1
 gs-inventory	v0.1.9
 gs-leaderboard	v0.3.7
@@ -51,7 +51,7 @@ gs-player-controller	v0.4.37
 gs-procedural-generation	v0.1.7
 gs-profile	v0.1.27
 gs-profiler	v0.1.9
-gs-props	v0.1.19
+gs-props	v0.1.21
 gs-radio	v0.1.6
 gs-replay	v0.1.26
 gs-save	v0.2.3

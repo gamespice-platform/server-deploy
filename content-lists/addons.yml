@@ -30,7 +30,7 @@ entries:
   - repo: gs-console
     pin: v0.1.16
   - repo: gs-core
-    pin: v0.1.82
+    pin: v0.1.84
   - repo: gs-economy
     pin: v0.1.9
   - repo: gs-effects
@@ -44,7 +44,7 @@ entries:
   - repo: gs-fx
     pin: v0.3.19
   - repo: gs-game
-    pin: v0.1.90
+    pin: v0.1.92
   - repo: gs-input
     pin: v0.2.1
   - repo: gs-inventory
@@ -104,7 +104,7 @@ entries:
   - repo: gs-profiler
     pin: v0.1.9
   - repo: gs-props
-    pin: v0.1.19
+    pin: v0.1.21
   - repo: gs-radio
     pin: v0.1.6
   - repo: gs-trail
