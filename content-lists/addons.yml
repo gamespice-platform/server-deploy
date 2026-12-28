@@ -60,7 +60,7 @@ entries:
   - repo: gs-log
     pin: v0.1.11
   - repo: gs-map
-    pin: v0.1.121
+    pin: v0.1.124
   - repo: gs-match
     pin: v0.1.11
   - repo: gs-matchmaking
