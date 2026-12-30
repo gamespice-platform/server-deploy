@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Installing games: `./server install-games` and `./server index`
 
 A deployment that wants two games should not carry ten, and should not need a redeploy to get an eleventh. `TMC_GAMES` (or `--games`) names the games a box runs; `install-games` fetches them from the content origin. The README's "Installing games" section is the operator's view.

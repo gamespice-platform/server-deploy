@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Not done yet
 
 What is not built, published or verified yet. Each is unfinished work, not a design decision.

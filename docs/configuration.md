@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Configuration
 
 The README's "Configuration" section is the operator's view of each file. This is why it is shaped the way it is.

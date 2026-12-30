@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Operator reference
 
 The long-form reference for gs-server-deploy: guided install, layout, configuration, games and packs, upgrading, Docker and TLS. The short version is the [README](../README.md).

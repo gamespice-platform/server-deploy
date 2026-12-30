@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # GitHub quota tools
 
 The shared GitHub token (`core`'s `gh`) has 5000 REST calls per hour. A drained quota in the middle of a release chain fails the chain halfway. These tools turn it into a known pause. `rate_limit` is free, so none of this costs quota.

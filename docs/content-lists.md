@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Download lists: `cfg/content/addons.yml` and `cfg/content/games.yml`
 
 **For**: a server operator choosing which addons and games are downloaded. **Quick start**:

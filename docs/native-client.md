@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The native client: `./server export-native`
 
 It builds the shell for Linux, Windows and macOS, writes one archive per platform into `build/`, and prints the command that publishes each. The desktop app installs a file, and before this the browser was the only way to play.

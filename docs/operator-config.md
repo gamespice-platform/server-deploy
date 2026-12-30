@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Changing your server's settings: edit `cfg/server/` only
 
 **For**: a server operator changing a setting. **Quick start**:

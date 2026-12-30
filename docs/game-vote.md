@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The game vote: players choose the next game
 
 `cfg/addon/gs_vote/vote.yml` and `host/tmc_vote.gd`. GameSpice Map votes for maps inside a game; this votes for what the SERVER runs next, which only exists because this project runs more than one game per server.

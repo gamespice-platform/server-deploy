@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The client shell in a browser
 
 `client/shell.tscn` is the client for every game: a menu, a connection, and whatever game the server sends. [web/README.md](../web/README.md) is how to export and publish it; [releases.md](releases.md) is when a new one is needed.

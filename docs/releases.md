@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Releases: the lock, the shells and the order
 
 **For**: whoever releases an addon, a game or the web shell. **Quick start** (an addon):

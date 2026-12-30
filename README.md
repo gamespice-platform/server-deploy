@@ -120,6 +120,26 @@ The whole collection is at [zeesgames.com](https://zeesgames.com).
 - [`docs/not-yet.md`](docs/not-yet.md): what is not built or verified yet.
 - [`docs/deploy-modes.md`](docs/deploy-modes.md): on this machine, in Docker Compose, or on a Pterodactyl panel.
 - [`docs/web-client.md`](docs/web-client.md) and [`docs/native-client.md`](docs/native-client.md): the clients.
+- [`docs/addon-packs.md`](docs/addon-packs.md): Addon releases reaching players by a restart, and the end-to-end proof.
+- [`docs/admin-menu.md`](docs/admin-menu.md): /admin, warn, game menu layers, the loading screen.
+- [`docs/configuration.md`](docs/configuration.md): cfg/ vs cfg.example/, the layers and TMC_, YAML as a console surface, config fields, prefixes, roles to flags, cfg/server/content/overrides.yml,...
+- [`docs/content-lists.md`](docs/content-lists.md): cfg/content/addons.yml and games.yml: the download lists, their schema and layers.
+- [`docs/delivery-constraint.md`](docs/delivery-constraint.md): Why every game is a pack, the seven forms of the mount constraint, rebase(), publishing and stale packs.
+- [`docs/enrollment.md`](docs/enrollment.md): A server proving its address to get its own site credential.
+- [`docs/fc-rename-plan.md`](docs/fc-rename-plan.md): Phase 1 renamed text, comments, docs and test fixtures that named Fatal Contact by its old name.
+- [`docs/game-vote.md`](docs/game-vote.md): The vote for the next game, on the HUD and as a ballot.
+- [`docs/github-quota.md`](docs/github-quota.md): The shared GitHub token (core's gh) has 5000 REST calls per hour.
+- [`docs/history.md`](docs/history.md): Bug stories worth keeping.
+- [`docs/installing-games.md`](docs/installing-games.md): install-games and index, descriptors, owner/name@version, @latest, the three pack lists, --no-games.
+- [`docs/operator-config.md`](docs/operator-config.md): the operator's guide to cfg/: layers, worked examples, which layer wins.
+- [`docs/operator-services.md`](docs/operator-services.md): Log router, security guard, party/matchmaking/locale, replay ring, friends.
+- [`docs/pterodactyl.md`](docs/pterodactyl.md): The egg, and every way a panel install hung or died.
+- [`docs/reference.md`](docs/reference.md): The long-form reference for gs-server-deploy: guided install, layout, configuration, games and packs, upgrading, Docker and TLS.
+- [`docs/releases.md`](docs/releases.md): Release orders, what needs a new shell, addons.lock, self-update, sv_web_build, sv_web_requires, sv_web_loader, publishing the web build.
+- [`docs/setup.md`](docs/setup.md): setup.sh: one fact one place, addons and games inside the tree, --only-games, the runtime fetcher, Windows.
+- [`docs/testing.md`](docs/testing.md): The check scripts, every suite, the delivered-client suites, arming.
+- [`docs/web-inventory-bridge.md`](docs/web-inventory-bridge.md): The postMessage protocol an embedding page uses to manage downloaded content.
+- [`docs/web-shell-api.md`](docs/web-shell-api.md): tools/publish-web-shell.sh --api SITE (or SHELL_API= in the env file) uploads the shell through the site instead of aws s3, so it works when games...
 
 ## Status
 

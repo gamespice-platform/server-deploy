@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Three ways to run a server: on this machine, in Docker Compose, on a Pterodactyl panel
 
 `./setup.sh` installs on the machine you run it on, and that stays the default. If you would rather run the server in a container or on a game panel, tell it which with `--mode`; it then writes the files for that way and installs nothing.

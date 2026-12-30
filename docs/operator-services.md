@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Services built for every game: logging, the guard, parties, replay, friends
 
 Each of these is operator- or shell-level: a game should not have to know about it, and this is where everything of that kind is built for every game at once. Each was once an addon that was installed, configured-for and documented here and never constructed by anything ([history.md](history.md#addons-installed-and-never-built)). **An addon in the list is not an addon in use: check that something constructs it.**

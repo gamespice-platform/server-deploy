@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # A server gets its own site credential by proving its address
 
 **Why:** everything a server is to the site runs on the integration token in `data/listing.json`: the listing, stats and records, parties, and above all `auth.yml`'s `introspect`, which is how a signed-in member arrives as themselves. The token used to be made by hand and copied onto the box, and a box without one admitted every member as a guest (`guest:` uid) with nothing visibly wrong.

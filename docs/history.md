@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # History
 
 Bug stories worth keeping because the bug could come back. The live rule from each is in [../CLAUDE.md](../CLAUDE.md) or the topic doc. This project was the first place the whole family was deployed rather than run, and the first place the browser target was actually loaded; loading it found three bugs in three repositories, each of which made the browser target impossible.

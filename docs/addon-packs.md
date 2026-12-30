@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Addon releases reach players by a restart
 
 **What this platform wants:** a fix to an addon reaches every player by a server restart; a new shell is needed only for the engine, the boot stage or security. Every addon tag is already a signed pack on the content origin (`gamespice-platform/<name>@<version>`, published by the site's release sync; the old `modcommunity/gs-<name>` id is a mirrored alias that gets every new version too, see [Pack ids after the Gamespice rename](#pack-ids-after-the-gamespice-rename)). This is the client side that takes one. gs-cloud's [docs/addon-packs.md](../../gs-cloud/docs/addon-packs.md) has why each gs-cloud piece is shaped the way it is.

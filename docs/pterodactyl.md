@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The Pterodactyl egg and non-interactive installs
 
 `deploy/pterodactyl-egg.json`. Every rule here came from a real panel install that hung or died. The underlying lesson: **every non-interactive path here has to be non-interactive on purpose, because the tools it drives are all willing to stop and ask.**

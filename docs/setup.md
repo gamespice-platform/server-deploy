@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # setup.sh: addons, games and the runtime
 
 **For**: an operator installing or re-installing a server, and anyone changing `setup.sh`. **Quick start**:
@@ -23,7 +25,7 @@ This project's most repeated bug is one fact written down twice, and it has ship
 | which games to build | `cfg/content/games.yml` over the shipped `content-lists/games.yml` (`setup.sh` builds `GAMES` from it) | `tools/check.sh`, `tools/package_check.sh`, `play.sh` read it through `game_entries` (`tools/content_lists.sh`); `tools/check_lists.sh` fails when a `content/<dir>/pack.json` or a game repository in gs-bootstrap's `projects.tsv` has no entry |
 | which addons exist | `cfg/content/addons.yml` over the shipped `content-lists/addons.yml` (`setup.sh` derives `ADDONS_ALL` from it) | `tools/package_check.sh`, `tools/addons-lock.sh` read it through `content_addon_repos`; `setup.ps1`'s `$addons` is a copy (no PowerShell here to prove a parser of a bash array), and `tools/check_lists.sh` (run by `check.sh`) fails when it differs in a name |
 | addon name to repository | `addon_repo()` (underscores to hyphens, except `zee_weapons` → `zee-gs-weapons`) | the exception is repeated in `setup.ps1`'s `Get-AddonRepo`, which `tools/check_lists.sh` compares; the two bash tools take repository names straight from the yml |
-| repository to owner | `repo_url()`: `gs-*` from `$GIT_BASE` (the organisation), everything else from the games owner | the family rule in [family CLAUDE.md](../../../CLAUDE.md#repositories-owners-and-pushing) |
+| repository to owner | `repo_url()`: `gs-*` from `$GIT_BASE` (the organisation), everything else from the games owner | the family rule in [family CLAUDE.md](../../../../CLAUDE.md#repositories-owners-and-pushing) |
 | where a game's source is | `tools/game_source.sh` (`--games-dir`, then `games/`, then the parent), with `game_entries` | sourced by `setup.sh`, `play.sh`, `check.sh`, `package_check.sh` |
 
 `setup.sh` resolves every source before it removes anything and refuses a partial set.

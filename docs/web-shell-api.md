@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Publishing the web shell through the site API
 
 `tools/publish-web-shell.sh --api SITE` (or `SHELL_API=` in the env file) uploads the shell through the site instead of `aws s3`, so it works when games storage is storez and no S3 credentials exist. Without `--api` the S3 path is unchanged. Flags, `--dev`/`--env` selection and `--pin` behave the same; the script prints `build id: <id>` for the `WebGameBuild` registration.
