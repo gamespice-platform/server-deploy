@@ -231,7 +231,7 @@ func _probe() -> void:
 	var replicated := await _until(func() -> bool: return _links[1].replicated_cvar("sv_voice_enable", "") == "1", 10.0)
 	_check(replicated, "sv_voice_enable is replicated to the client (%s)" % _links[1].replicated_cvar("sv_voice_enable", "<none>"))
 
-	var pressed := a.update_talk(true)
+	var pressed: GSResult = a.update_talk(true)
 	_check(pressed.ok and a.is_capturing(), "the first press opens A's capture")
 	var arrived := await _until(func() -> bool: return b.frames_received > 20, 10.0)
 	_result["heard_all"] = b.frames_received
@@ -252,15 +252,15 @@ func _probe() -> void:
 	_check(learned, "sv_voice_enable 0 reaches both clients' managers")
 	await _wait(0.4)
 	var at_off := b.frames_received
-	var _again := a.update_talk(true)
+	var _again: GSResult = a.update_talk(true)
 	await _wait(1.0)
 	_result["leaked_off"] = b.frames_received - at_off
 	_check(b.frames_received - at_off <= 1 and not a.is_capturing(), "and nothing is sent or relayed while it is off (%d)" % (b.frames_received - at_off))
 
 	var _on := _server().console.set_cvar("sv_voice_enable", "1")
 	var back := await _until(func() -> bool: return b.server_enabled and a.server_enabled, 10.0)
-	var _t := a.update_talk(false)
-	var _p := a.update_talk(true)
+	var _t: GSResult = a.update_talk(false)
+	var _p: GSResult = a.update_talk(true)
 	var at_on := b.frames_received
 	var resumed := await _until(func() -> bool: return b.frames_received - at_on > 10, 10.0)
 	_check(back and resumed, "1 turns it back on and speech arrives again (%d)" % (b.frames_received - at_on))
@@ -273,7 +273,7 @@ func _probe() -> void:
 	_result["game_channel"] = router.default_channel
 	_result["heard_game_channel"] = b.frames_received - at_game
 	print("  note  with the game's own channel (%d) B received %d frames in 1 s" % [router.default_channel, b.frames_received - at_game])
-	var _r := a.update_talk(false)
+	var _r: GSResult = a.update_talk(false)
 
 
 func _teardown() -> void:

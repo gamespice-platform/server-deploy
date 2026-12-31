@@ -843,7 +843,7 @@ func _record_requires(manifest: GSCloudManifest, mount_prefix: String) -> void:
 ## Empty when the pack carries no requires.json, which the site reads as "no constraint".
 func _publish_requires() -> void:
 	var cvar := server.console.find_cvar("sv_web_requires") if server != null and server.console != null else null
-	var current := server.games.current() if server != null and server.games != null else null
+	var current: GSGameDescriptor = server.games.current() if server != null and server.games != null else null
 
 	if cvar == null or current == null:
 		return

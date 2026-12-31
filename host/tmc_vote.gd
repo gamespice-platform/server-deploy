@@ -458,8 +458,8 @@ func _refresh_offer() -> void:
 			if not excluded.has(id):
 				excluded.append(id)
 		source.order = plan["order"]
-	var current := server.games.current() if server != null and server.games != null else null
-	var running := current.content_id if current != null else ""
+	var current: GSGameDescriptor = server.games.current() if server != null and server.games != null else null
+	var running: String = current.content_id if current != null else ""
 	var seen := {}
 
 	for descriptor: GSGameDescriptor in server.games.games:

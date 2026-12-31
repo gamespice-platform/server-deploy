@@ -486,7 +486,7 @@ func _test_a_client_the_game_cannot_play_with() -> void:
 	strict.seal()
 
 	_refused[0] = ""
-	var refused := net.receive(strict.schema_payload(), _peer())
+	var refused: GSResult = net.receive(strict.schema_payload(), _peer())
 	_check(not refused.ok and refused.code() == GSError.CODE_VERSION, "the netcode refuses it")
 
 	var told := await _until(func() -> bool: return _refused[0] != "", 5.0)
