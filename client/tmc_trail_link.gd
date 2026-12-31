@@ -1,5 +1,5 @@
 class_name TmcTrailLink
-extends Node
+extends GSSimTmcTrailLink
 
 ## The shell's half of GameSpice Trail: fetches the server's trail pack before the join, carries wear requests on the link's envelope, draws ribbons on figures (downloading a catalog trail's image the first time it is seen) and adds a Trails page to the game's menu.
 ## Every GameSpice Trail and GameSpice Game class is reached by name, so a shell built without GameSpice Trail parses and simply has no trails.
@@ -21,7 +21,8 @@ var client: RefCounted = null
 var backend: RefCounted = null
 var _menu: Object = null
 var _screen: WeakRef = null
-var _figure_fn: Callable = Callable()
+var _services_script := GSRegistry
+var _menu_script: Script = null
 var _tick := 0.0
 
 
@@ -47,10 +48,8 @@ func _ready() -> void:
 	registry = _script_named("GSTrailRegistry").new()
 	client = _script_named("GSTrailClient").new()
 	client.registry = registry
-	var avatars := _script_named("GSGameClientAvatars")
-	if avatars != null and _has_static(avatars, &"figure_of"):
-		_figure_fn = Callable(avatars, &"figure_of")
-	client.node_for = func(actor: int) -> Node: return _figure_fn.call(actor) if _figure_fn.is_valid() else null
+	_menu_script = _script_named("GSTrailMenu")
+	client.node_for = _figure
 	if &"image_fn" in client:
 		var http := GSHttp.new()
 		http.name = "TrailImages"
@@ -85,20 +84,6 @@ func reset() -> void:
 	if client != null:
 		client.worn.clear()
 	_menu = null
-
-
-func _process(delta: float) -> void:
-	_tick += delta
-	if _tick < 0.5:
-		return
-	_tick = 0.0
-	if client.worn.size() > 0:
-		client.apply_missing()
-	var game: Object = GSRegistry.get_service(GAME_CLIENT)
-	var menu: Object = game.get(&"menu") if game != null and is_instance_valid(game) else null
-	if menu != null and menu != _menu and is_instance_valid(menu):
-		_menu = menu
-		_script_named("GSTrailMenu").add_to(menu, _setup)
 
 
 func _setup(screen: Object) -> void:
