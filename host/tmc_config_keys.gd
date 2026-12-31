@@ -124,7 +124,7 @@ const LAYERED := {
 	"trail.yml": "gs-trail",
 }
 
-## Key prefix in `server.yml` -> the addon folder that owns it now (`cfg/addons/<addon>/`). Still
+## Key prefix in `server.yml` -> the addon folder that owns it now (`cfg/addon/<addon>/`). Still
 ## applied from `server.yml` until GSCfgLegacy's cutoff, with one WARN naming the keys.
 ## `rcon_password` stays where it is: a secret may live in `server.yml` or the addon's folder.
 const LEGACY_KEYS := {

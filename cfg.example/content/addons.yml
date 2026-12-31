@@ -50,6 +50,6 @@
 #           replace_weapons: true
 
 # Creator addons that REPLACE a shell's own addon (rare; read docs/addon-packs.md first):
-#   namespaces: [alice/]               owners you trust; put the same lines in cfg/addons/namespaces.txt of the shell you export
+#   namespaces: [alice/]               owners you trust; put the same lines in cfg/addon/namespaces.txt of the shell you export
 #   overlays: [alice/gs-ui@1.0.0]     announced to clients next to addons.lock's set; needs @version and a listed owner
 # A stock shell never takes these: only a shell built with the namespace file does.

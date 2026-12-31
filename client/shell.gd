@@ -178,7 +178,7 @@ var _joining := false
 ## number here because the link does it in one synchronous call.
 var _join_marks: Dictionary = {}
 
-## Whose packs may replace this build's addons is [TmcAddonNamespaces] (first-party defaults plus the operator's `cfg/addons/namespaces.txt`). See [GSCloudAddonSet].
+## Whose packs may replace this build's addons is [TmcAddonNamespaces] (first-party defaults plus the operator's `cfg/addon/namespaces.txt`). See [GSCloudAddonSet].
 
 ## Set while newer addons are being fetched for the server just left.
 var _addons_updating := false

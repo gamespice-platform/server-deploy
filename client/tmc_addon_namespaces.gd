@@ -1,7 +1,7 @@
 class_name TmcAddonNamespaces
 extends RefCounted
 
-## Whose packs may REPLACE this shell's own `addons/<dir>`: the `namespaces` list [GSCloudAddonSet] takes an overlay from. Shell-shared, so every shell build (web, desktop) and the server's addon announcement read one list. An entry ending in `/` is an owner, anything else one exact content id (the matching [GSCloudAddonSet] does). The defaults are first-party. An operator who exports THEIR OWN shell may add owners in `cfg/addons/namespaces.txt` (one per line, `#` comments), which the export presets already include. It is read from the shell build and never from a server: a server that could extend it could replace the player's code.
+## Whose packs may REPLACE this shell's own `addons/<dir>`: the `namespaces` list [GSCloudAddonSet] takes an overlay from. Shell-shared, so every shell build (web, desktop) and the server's addon announcement read one list. An entry ending in `/` is an owner, anything else one exact content id (the matching [GSCloudAddonSet] does). The defaults are first-party. An operator who exports THEIR OWN shell may add owners in `cfg/addon/namespaces.txt` (one per line, `#` comments), which the export presets already include. It is read from the shell build and never from a server: a server that could extend it could replace the player's code.
 
 ## The organisation's (both its ids), and the game addons published under their author (the weapons packs, natural-disasters).
 ## A shell carries none of those (it is gs-* addons only), so these are what it fetches them under when a server announces them.
@@ -32,7 +32,7 @@ const ORG := "gamespice-platform"
 const OLD_ORG := "modcommunity"
 
 ## Where an operator's additions live in the shell build.
-const FILE := "res://cfg/addons/namespaces.txt"
+const FILE := "res://cfg/addon/namespaces.txt"
 
 
 ## Defaults plus the operator's additions, with anything malformed dropped (listed in [param rejected] when given).

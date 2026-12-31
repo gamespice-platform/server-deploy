@@ -347,7 +347,7 @@ func _warn_legacy_keys(path: String, tree: Dictionary) -> void:
 			continue
 		for prefix: String in TmcConfigKeys.LEGACY_KEYS:
 			if name.begins_with(prefix):
-				moved.append("%s -> cfg/addons/%s/" % [name, TmcConfigKeys.LEGACY_KEYS[prefix]])
+				moved.append("%s -> cfg/addon/%s/" % [name, TmcConfigKeys.LEGACY_KEYS[prefix]])
 	if moved.is_empty() or GSCfgLegacy._warned.has(path + "#keys"):
 		return
 	GSCfgLegacy._warned[path + "#keys"] = true
