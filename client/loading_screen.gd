@@ -1,5 +1,5 @@
 class_name TmcLoadingScreen
-extends CanvasLayer
+extends GSSimTmcLoadingScreen
 
 ## The screen over a game or map change: the server owner's picture, music and tips, with the
 ## download's own progress on top. Configured by `cfg/loading.yml` on the server and sent by
@@ -264,15 +264,6 @@ func begin(reason: StringName, game_id: String = "", game_name: String = "", ins
 
 
 ## Something the screen was covering finished.
-func end(reason: StringName) -> void:
-	_note_end(reason)
-	_reasons.erase(reason)
-	if reason == REASON_CONTENT:
-		_pending_content_at = -1.0
-	if _reasons.is_empty():
-		_hide(true)
-
-
 func is_showing() -> bool:
 	return _visible
 
@@ -296,15 +287,6 @@ func _note_begin(reason: StringName) -> void:
 		"reason": String(reason), "showing": _visible, "game": _game_id})
 
 
-func _note_end(reason: StringName) -> void:
-	if not _reason_at.has(reason):
-		return
-	var ms := Time.get_ticks_msec() - int(_reason_at[reason])
-	_reason_at.erase(reason)
-	GSLog.info(CHANNEL, "[TMC] cover end: %s %d ms" % [String(reason), ms], {
-		"reason": String(reason), "ms": ms, "showing": _visible})
-
-
 ## The download's progress, 0..1, and what it is doing. Negative is "no fraction".
 func set_progress(fraction: float, text: String = "", detail: String = "") -> void:
 	_last_activity = _now()
@@ -320,41 +302,6 @@ func set_progress(fraction: float, text: String = "", detail: String = "") -> vo
 		_status.text = text
 	_detail.text = detail
 	_detail.visible = detail != ""
-
-
-func _in_game() -> bool:
-	return in_game_fn.is_valid() and bool(in_game_fn.call())
-
-
-func _process(_delta: float) -> void:
-	if not _step.is_empty():
-		_advance_step()
-
-	var now := _now()
-
-	if _pending_content_at >= 0.0 and now - _pending_content_at >= show_delay_sec:
-		_pending_content_at = -1.0
-		if _reasons.has(REASON_CONTENT) and _in_game():
-			_show()
-
-	if _visible:
-		if now - _last_activity > STALE_SEC:
-			GSLog.info(CHANNEL, "the loading screen had nothing under it for a while; taking it down", {})
-			_reasons.clear()
-			_hide(false)
-			return
-		if _tips.size() > 1 and now - _tip_at > TIP_SEC:
-			_tip_index = (_tip_index + 1) % _tips.size()
-			_tip_at = now
-			_tip.text = _tips[_tip_index]
-		# A picture that was still downloading when the screen went up.
-		if _image.texture == null and not (_entry.get("images", []) as Array).is_empty():
-			_apply_image()
-
-	if _next_at >= 0.0 and now - _next_at > HINT_TTL_SEC and not _visible:
-		_next = {}
-		_next_at = -1.0
-
 
 
 ## The entry for what is loading now: the map's, over the game's, over the default, one
@@ -391,53 +338,6 @@ func _apply_entry() -> void:
 	_tip.text = _tips[0] if not _tips.is_empty() else ""
 	_tip.visible = not _tips.is_empty()
 	_apply_image()
-
-
-func _apply_image() -> void:
-	var images: Array = _entry.get("images", [])
-	var ready: Array = images.filter(func(u: String) -> bool: return _media.get(u) is Texture2D)
-	_image.texture = _media[ready.pick_random()] if not ready.is_empty() else null
-
-
-
-func _show() -> void:
-	if _visible:
-		return
-	_visible = true
-	Engine.set_meta(&"gs_host_cover_up", true); cover_changed.emit(true)  # gs-core's busy panel hides under the cover
-	_shown_at = _now()
-	_shown_msec = Time.get_ticks_msec()
-	_last_activity = _shown_at
-	_apply_entry()
-	_status.text = "Loading %s…" % _game_name if _game_name != "" else "Loading…"
-	_sync_identity()
-	_detail.visible = false
-	_bar.value = 0.0
-	if "indeterminate" in _bar:
-		_bar.indeterminate = true
-	_root.visible = true
-	_fade_to(1.0)
-	_start_music()
-	# Only offered when there is something to mute.
-	_hint.visible = not (_entry.get("music", []) as Array).is_empty()
-
-
-func _hide(finished: bool) -> void:
-	_pending_content_at = -1.0
-	if not _visible:
-		return
-	_visible = false
-	Engine.set_meta(&"gs_host_cover_up", false); cover_changed.emit(false)
-	var shown_ms := Time.get_ticks_msec() - _shown_msec
-	GSLog.info(CHANNEL, "[TMC] cover down", {
-		"ms": shown_ms, "finished": finished, "status": _status.text if _status != null else ""})
-	_reason_at.clear()
-	_next = {}
-	_next_at = -1.0
-	_stop_music()
-	if finished and _now() - _shown_at > 1.0:
-		_play_done()
-	_fade_to(0.0)
 
 
 func _fade_to(alpha: float) -> void:
@@ -516,14 +416,6 @@ func toggle_mute() -> void:
 	_update_hint()
 	if _music.playing:
 		_fade_music(_music_db(), 0.2)
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if not _visible or not (event is InputEventKey) or not event.pressed or event.echo:
-		return
-	if (event as InputEventKey).keycode == KEY_M:
-		toggle_mute()
-		get_viewport().set_input_as_handled()
 
 
 func _update_hint() -> void:
@@ -772,34 +664,6 @@ func _finish(url: String, media: Variant, why: String) -> void:
 	_pump()
 
 
-## The step in progress, moved on if it can be. Called every frame.
-func _advance_step() -> void:
-	if _step.has("resolve"):
-		var id: int = _step["resolve"]
-		var status := IP.get_resolve_item_status(id)
-		if status == IP.RESOLVER_STATUS_WAITING:
-			return
-		var addresses := IP.get_resolve_item_addresses(id) if status == IP.RESOLVER_STATUS_DONE else []
-		IP.erase_resolve_item(id)
-		var url: String = _step["url"]
-		var audio: bool = _step["audio"]
-		_step = {}
-		if addresses.is_empty():
-			_finish(url, null, "its host did not resolve")
-			return
-		for address in addresses:
-			if is_private_address(str(address)):
-				_finish(url, null, "its host resolves to a private address (%s)" % address)
-				return
-		_request(url, audio)
-	elif _step.has("task"):
-		var task: int = _step["task"]
-		if not WorkerThreadPool.is_task_completed(task):
-			return
-		WorkerThreadPool.wait_for_task_completion(task)
-		_finish(_step["url"], to_media(_step["out"][0]), "not a picture or a sound this client reads")
-
-
 func _exit_tree() -> void:
 	# A worker still decoding holds a callable bound to this node: let it finish first.
 	if _step.has("task"):
@@ -924,10 +788,6 @@ static func _full(control: Control) -> void:
 	control.offset_top = 0.0
 	control.offset_right = 0.0
 	control.offset_bottom = 0.0
-
-
-func _now() -> float:
-	return Time.get_ticks_msec() / 1000.0
 
 
 func describe() -> Dictionary:

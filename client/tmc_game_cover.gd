@@ -1,5 +1,5 @@
 class_name TmcGameCover
-extends Node
+extends GSSimTmcGameCover
 
 ## Keeps the shell's loading screen over a game until it is ready to be seen, then draws its
 ## materials once under it so their shaders compile there and not in the middle of play. Three kinds
@@ -320,41 +320,6 @@ func _on_contract_ready(game: Node) -> void:
 func _watch_fallback(game: Node) -> void:
 	_fallback[game.get_instance_id()] = {"game": game, "since": Time.get_ticks_msec(), "settled": 0}
 	_begin_warm()
-
-
-func _physics_process(_delta: float) -> void:
-	for gid: int in _fallback.keys():
-		var entry: Dictionary = _fallback[gid]
-		# A Variant: a freed game assigned to a typed `Node` is a script error, and a freed game
-		# is exactly the case this test exists for (a solo game replaced by another).
-		var game: Variant = entry["game"]
-		if not is_instance_valid(game):
-			_fallback.erase(gid)
-			if _fallback.is_empty() and _gates.is_empty():
-				loading.end(TmcLoadingScreen.REASON_WARM)
-			continue
-		if has_camera_in(game):
-			entry["settled"] = int(entry["settled"]) + 1
-		var waited := Time.get_ticks_msec() - int(entry["since"])
-		if int(entry["settled"]) >= FALLBACK_SETTLE_FRAMES or waited > int(FALLBACK_MAX_SEC * 1000.0):
-			_fallback.erase(gid)
-			GSLog.debug(CHANNEL, "a game with no load gate is shown", {
-				"ms": waited, "camera": int(entry["settled"]) > 0})
-			# Deferred: a one-shot warm-up, not per-frame work (it draws and awaits frames of its own).
-			_warm_up.call_deferred(game, true)
-
-
-## True when the viewport's current camera (3D, else 2D) is inside [param game].
-func has_camera_in(game: Node) -> bool:
-	if not is_inside_tree():
-		return false
-	var vp := get_viewport()
-	var c3 := vp.get_camera_3d()
-	if c3 != null and game.is_ancestor_of(c3):
-		return true
-	var c2 := vp.get_camera_2d()
-	return c2 != null and game.is_ancestor_of(c2)
-
 
 
 func _warm_up(game: Node, covered: bool) -> void:

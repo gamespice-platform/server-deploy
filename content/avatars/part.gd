@@ -1,5 +1,5 @@
 @tool
-extends Node2D
+extends GSSimTmcAvatarPart
 
 ## One avatar part, drawn rather than modelled.
 
@@ -15,81 +15,3 @@ extends Node2D
 @export_range(2.0, 400.0, 0.5) var unit: float = 18.0
 
 
-## The whole contract between a game and its avatar content. [param colours] is the avatar
-## document's channels for this slot, already quantised to eight bits; [param size] is how big to
-## draw.
-func hungry_dress(colours: Array, size: float) -> void:
-	if colours.size() > 0 and colours[0] is Color:
-		tint_a = colours[0]
-
-	if colours.size() > 1 and colours[1] is Color:
-		tint_b = colours[1]
-
-	unit = maxf(2.0, size)
-	queue_redraw()
-
-
-func _draw() -> void:
-	match shape:
-		"blob":
-			draw_circle(Vector2.ZERO, unit * 0.62, tint_a)
-			_eyes()
-
-		"spike":
-			var points := PackedVector2Array()
-			for i in range(10):
-				var angle := TAU * float(i) / 10.0
-				var reach := unit * (0.72 if (i % 2) == 0 else 0.36)
-				points.append(Vector2.from_angle(angle) * reach)
-			draw_colored_polygon(points, tint_a)
-			_eyes()
-
-		"cap":
-			_brim()
-			draw_rect(
-				Rect2(
-					Vector2(-unit * 0.37, -unit * 0.95),
-					Vector2(unit * 0.74, unit * 0.36)
-				),
-				tint_a
-			)
-
-		"crown":
-			_brim()
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(-unit * 0.62, -unit * 0.62),
-				Vector2(-unit * 0.31, -unit * 1.05),
-				Vector2(0.0, -unit * 0.72),
-				Vector2(unit * 0.31, -unit * 1.05),
-				Vector2(unit * 0.62, -unit * 0.62),
-			]), tint_a)
-
-		"dust", "ember":
-			# Behind everything, and only a hint: a trail that read clearly at this size
-			# would cover the monster it is riding.
-			var hot := shape == "ember"
-			for i in range(3):
-				var back := Vector2(-unit * (0.7 + 0.45 * float(i)), 0.0)
-				var alpha := (0.42 if hot else 0.30) - 0.08 * float(i)
-				draw_circle(back, unit * (0.34 - 0.08 * float(i)), Color(
-					tint_a.r, tint_a.g, tint_a.b, maxf(0.05, alpha)
-				))
-
-		_:
-			draw_circle(Vector2.ZERO, unit * 0.52, tint_a)
-			_eyes()
-
-
-## A face, because a monster with one is instantly readable as somebody's monster rather
-## than as a coloured circle.
-func _eyes() -> void:
-	var eye := unit * 0.15
-	draw_circle(Vector2(-unit * 0.20, -unit * 0.12), eye, tint_b)
-	draw_circle(Vector2(unit * 0.20, -unit * 0.12), eye, tint_b)
-
-
-func _brim() -> void:
-	var brim := unit * 0.62
-	draw_rect(
-		Rect2(Vector2(-brim, -unit * 0.62), Vector2(brim * 2.0, unit * 0.12)), tint_a
-	)

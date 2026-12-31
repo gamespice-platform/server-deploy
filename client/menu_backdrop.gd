@@ -1,6 +1,6 @@
 @tool
 class_name MenuBackdrop
-extends Control
+extends GSSimTmcMenuBackdrop
 
 ## The backdrop behind the shell's menu: GameSpice's dark, warmed by two slow glows in the
 ## flame's colours, with embers rising through it. All drawn here, a handful of rects a
@@ -39,76 +39,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_wash = _linear()
 	_radial = _radial_fade()
-
-
-func _process(delta: float) -> void:
-	# The menu is hidden for the whole of a game, and a sky nobody can see should not be
-	# asking for a frame.
-	if not is_visible_in_tree():
-		return
-
-	_time += delta
-	queue_redraw()
-
-
-func _draw() -> void:
-	var rect := Rect2(Vector2.ZERO, size)
-
-	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
-		return
-
-	draw_rect(rect, space)
-
-	# The wash, flipped so it rises from the bottom edge.
-	var wash_height := rect.size.y * 0.6
-	draw_set_transform(Vector2(0.0, rect.size.y), 0.0, Vector2(1.0, -1.0))
-	draw_texture_rect(_wash, Rect2(Vector2.ZERO, Vector2(rect.size.x, wash_height)), false, wash_top)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-	# The gold glow wanders on a slow ellipse; the accent sits behind the card. Sized from
-	# the window, so a phone gets the same picture smaller rather than a crop of it.
-	var reach := maxf(rect.size.x, rect.size.y)
-	var hot_centre := rect.size * Vector2(0.24 + 0.05 * sin(_time * 0.11), 0.22 + 0.04 * cos(_time * 0.13))
-	var hot := Vector2(reach, reach) * 0.75
-	draw_texture_rect(_radial, Rect2(hot_centre - hot * 0.5, hot), false, glow_hot)
-
-	var centre := rect.size * 0.5
-	var halo := Vector2(rect.size.x * 0.9, rect.size.y * 1.15)
-	var breathe := 1.0 + 0.04 * sin(_time * 0.5)
-	draw_texture_rect(_radial, Rect2(centre - halo * 0.5 * breathe, halo * breathe), false, glow)
-
-	_draw_embers(rect)
-
-	# Vignette last, over everything: one inverted radial over the whole rect.
-	draw_texture_rect(_vignette_texture(), rect, false, vignette)
-
-
-## Embers: each a small square on its own column, rising and swaying, fading in at the
-## bottom and out near the top. Placed by a hash of its index, not stored, so there is no
-## list to keep and the field is the same every time the menu opens.
-func _draw_embers(rect: Rect2) -> void:
-	for i in range(maxi(embers, 0)):
-		var seed_a := _hash(i * 3 + 1)
-		var seed_b := _hash(i * 3 + 2)
-		var seed_c := _hash(i * 3 + 3)
-		var speed := ember_speed * (0.55 + seed_b)
-		var travel := rect.size.y + 40.0
-		var risen := fposmod(_time * speed + seed_c * travel, travel)
-		var life := risen / travel
-		var x := seed_a * rect.size.x + sin(_time * (0.4 + seed_b) + seed_c * TAU) * 18.0
-		var y := rect.size.y + 20.0 - risen
-		var fade := minf(life * 6.0, 1.0) * (1.0 - life) * (1.0 - life)
-		var colour := TmcShellStyle.FLAME_HOT.lerp(TmcShellStyle.ACCENT, seed_b)
-		var side := 1.5 + seed_c * 2.0
-		draw_rect(Rect2(x - side * 2.0, y - side * 2.0, side * 4.0, side * 4.0), Color(colour, 0.08 * fade))
-		draw_rect(Rect2(x - side * 0.5, y - side * 0.5, side, side), Color(colour, 0.85 * fade))
-
-
-## A number in [0, 1) from an integer, stable across runs.
-static func _hash(n: int) -> float:
-	var h := (n * 374761393 + 668265263) & 0x7fffffff
-	h = ((h ^ (h >> 13)) * 1274126177) & 0x7fffffff
-	return float(h % 10007) / 10007.0
+	_vignette_texture()
 
 
 ## Top-down fade, white to transparent. Tinted by the `modulate` passed at draw time, so

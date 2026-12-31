@@ -166,11 +166,6 @@ func attach_bus(bus: Object) -> GSResult:
 	return tap.attach(bus)
 
 
-## The replay clock. See the class notes for why it is not the physics tick.
-func tick_now() -> int:
-	return int(float(int(now_ms_fn.call()) - _started_ms) * float(tick_rate) / 1000.0)
-
-
 ## Starts recording the game now running: to the ring, and to a file too when
 ## `replay_record` is on.
 func begin() -> GSResult:

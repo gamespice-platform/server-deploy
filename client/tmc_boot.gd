@@ -11,7 +11,6 @@ const WINDOW_FILE := "user://window.cfg"
 const GIVE_UP_MSEC := 60000
 
 var _cover: CanvasLayer = null
-var _shown_at: int = 0
 
 
 func _ready() -> void:
@@ -38,11 +37,6 @@ func drop() -> void:
 		_cover = null
 
 
-func _process(_delta: float) -> void:
-	if Time.get_ticks_msec() - _shown_at > GIVE_UP_MSEC:
-		drop()
-
-
 func _show_cover(games: Dictionary, slug: String) -> void:
 	_cover = CanvasLayer.new()
 	_cover.layer = 128
@@ -67,8 +61,7 @@ func _show_cover(games: Dictionary, slug: String) -> void:
 	label.add_theme_font_size_override(&"font_size", 24)
 	back.add_child(label)
 	label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 32)
-	_shown_at = Time.get_ticks_msec()
-	set_process(true)
+	get_tree().create_timer(float(GIVE_UP_MSEC) / 1000.0, true, false, true).timeout.connect(drop)
 
 
 func _games() -> Dictionary:
