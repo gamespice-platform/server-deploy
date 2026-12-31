@@ -1,5 +1,5 @@
 class_name TmcVote
-extends Node
+extends GSSimTmcVote
 
 ## Voting for the next game, on this server.
 
@@ -402,20 +402,6 @@ func _on_client_spawned(session: GSClientSession) -> void:
 	)
 
 
-## Takes the line down once nothing it could be saying is true any more — a ballot that
-## closed, a countdown an admin cancelled, a vote a game change swept away.
-func _sync_notice() -> void:
-	if not _notice_live:
-		return
-
-	if director.is_counting_down() or director.is_voting():
-		return
-
-	_notice_live = false
-	_notice_text = ""
-	server.broadcast_notice(GSNotice.clear(NOTICE_TOPIC))
-
-
 ## The id a session votes under. `u<userid>` matches [GSVoteCommands]'s default, which is what
 ## actually reads it — two spellings of one key is the shape of the bug where a module looks a
 ## session up by `peer_id` and gets null every time, silently.
@@ -441,45 +427,8 @@ func _session_for(voter: StringName) -> GSClientSession:
 	return null
 
 
-func _physics_process(delta: float) -> void:
-	_rescan_in -= delta
-
-	if _rescan_in <= 0.0:
-		_rescan()
-
-	if director != null:
-		_advance_director(delta)
-		_sync_notice()
-
-		if feed != null:
-			feed.poll()
-
-
 ## Set by a suite that has no server to ask; the answer to [method change_under_way] when valid.
 var change_under_way_fn: Callable = Callable()
-
-
-## Whether a game change is being made right now: the manager is fetching, syncing or swapping,
-## or the director has handed one to it and is waiting for the answer.
-func change_under_way() -> bool:
-	if change_under_way_fn.is_valid():
-		return bool(change_under_way_fn.call())
-
-	if director != null and director.state == GSVoteDirector.State.APPLYING:
-		return true
-
-	return server != null and server.games != null \
-		and server.games.phase != GSGameManager.Phase.IDLE
-
-
-## Ticks the director, except while a change it (or anybody) started is landing. [b]The clock stands
-## still for that long.[/b] A change takes seconds (the server fetches, every client downloads, the
-## swap happens) and during it the player count falls to 0 as clients drop out to follow.
-func _advance_director(delta: float) -> void:
-	if change_under_way():
-		return
-
-	director.advance(delta)
 
 
 func _on_game_loaded(_content_key: String) -> void:
@@ -549,66 +498,6 @@ func game_ballot_up() -> bool:
 			return true
 
 	return false
-
-
-## Whether this vote's ballot is on screen, or counting down to it.
-func is_on_screen() -> bool:
-	return director != null and (director.is_voting() or director.is_counting_down())
-
-
-## Finds the game's directors, makes each wait for this vote, and hears its rounds.
-func _rescan() -> void:
-	_rescan_in = RESCAN_SEC
-
-	if not is_inside_tree() or director == null:
-		return
-
-	var found: Array[GSVoteDirector] = []
-
-	for node in get_tree().root.find_children("*", "GSVoteDirector", true, false):
-		var d := node as GSVoteDirector
-
-		if d == null or d == director or d.get_parent() is TmcVote:
-			continue
-
-		found.append(d)
-
-		# Compared with the chain itself, not a flag: a game that assigns busy_fn again after
-		# this ran (a director rebuilt on a map change) is chained again rather than missed.
-		var chained: Variant = d.get_meta(CHAINED_META) if d.has_meta(CHAINED_META) else null
-
-		if not (chained is Callable and d.busy_fn == chained):
-			var theirs := d.busy_fn
-			var mine: WeakRef = weakref(self)
-			var chain := func() -> bool:
-				if theirs.is_valid() and bool(theirs.call()):
-					return true
-				var votes: TmcVote = mine.get_ref()
-				return votes != null and votes.is_on_screen()
-			d.busy_fn = chain
-			d.set_meta(CHAINED_META, chain)
-
-	_game_directors = found
-
-	var rounds: GSVoteDirector = null
-
-	for d in found:
-		if d.round_based:
-			rounds = d
-			break
-
-	if rounds != _rounds_from:
-		if _rounds_from != null and is_instance_valid(_rounds_from) \
-				and _rounds_from.clock.round_ended.is_connected(_on_game_round_ended):
-			_rounds_from.clock.round_ended.disconnect(_on_game_round_ended)
-
-		_rounds_from = rounds
-		_match_ref = null
-
-		if rounds != null:
-			rounds.clock.round_ended.connect(_on_game_round_ended)
-
-	director.round_based = rounds != null
 
 
 func _on_game_round_ended(_played: int, _limit: int) -> void:

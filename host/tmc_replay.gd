@@ -1,5 +1,5 @@
 class_name TmcReplay
-extends Node
+extends GSSimTmcReplay
 
 ## The last minute of every server, kept in memory, so that "save that" is possible and a kick or a
 ## ban can carry a hash of what happened before it.
@@ -200,11 +200,6 @@ func begin() -> GSResult:
 		started = recorder.start(header, "")
 
 	return started
-
-
-func _physics_process(_delta: float) -> void:
-	if recorder != null and recorder.is_recording():
-		recorder.advance(tick_now())
 
 
 func _exit_tree() -> void:

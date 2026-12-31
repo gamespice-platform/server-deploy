@@ -1,5 +1,5 @@
 class_name TmcNoticeOverlay
-extends CanvasLayer
+extends GSSimTmcNotices
 
 ## The shell's own HUD: the lines and sounds the SERVER sends, over whatever game is on screen.
 
@@ -280,31 +280,6 @@ static func format_seconds(seconds: float) -> String:
 	if total < 60:
 		return "%ds" % total
 	return "%d:%02d" % [total / 60, total % 60]
-
-
-func _process(_delta: float) -> void:
-	if _lines.is_empty():
-		return
-
-	# A ballot closes on its own clock, with no message to hang this on.
-	_cover_lines()
-
-	var now := _now()
-
-	for key in _lines.keys():
-		var line: Dictionary = _lines[key]
-		var notice: GSNotice = line["notice"]
-		var age := now - float(line["at"])
-
-		var gone := (
-			age > notice.seconds + EXPIRED_HOLD_SEC if notice.has_countdown()
-			else age > HOLD_SEC
-		)
-
-		if gone:
-			_remove(key)
-		elif notice.has_countdown():
-			_render(line)
 
 
 func _render(line: Dictionary) -> void:
