@@ -79,10 +79,10 @@ function Show-Usage {
     check               Boot, load the game, shut down. Exit 0 if it all worked.
     config              Print the resolved configuration and exit.
     games               List what is in the content directory and exit.
-    cfg-migrate         Move the flat cfg\*.yml files of an older install under
-                        cfg\server\addon\<addon>\, the lists into cfg\content\;
-                        net.yml into server\server.yml, content.yml's games: into
-                        cfg\server\game\<game>\server.yml. Copies go to cfg.bak\.
+    cfg-migrate         Move config files from older layouts (flat cfg\*.yml,
+                        games\, addons\, server\<addon>\, the user folder) to
+                        cfg\server\, cfg\content\ and the other current folders.
+                        Conflicts are reported and left. Copies go to <cfg>.bak\.
                         --dry-run lists the moves.
     pack <id>           Publish content\<id> as a signed Gamespice pack.
     export-web          Build the browser client into web\build, plus the
@@ -549,137 +549,289 @@ while ($i -lt $rest.Count) {
 
 # --- cfg-migrate -----------------------------------------------------------
 #
-# The same moves as ./server cfg-migrate, and it needs no Godot runtime. Never overwrites a file
-# at the new path; the original goes to <cfg>.bak first.
-function Invoke-CfgMigrate {
-    $dir = if ([System.IO.Path]::IsPathRooted($ConfigDir)) { $ConfigDir } else { Join-Path $Project $ConfigDir }
-    if (-not (Test-Path -LiteralPath $dir -PathType Container)) { Die "no config directory at $dir" 2 }
-    $bak = "$dir.bak"
-    $moved = 0
+# The same moves as ./server cfg-migrate, and it needs no Godot runtime. It moves every file
+# GSCfgLegacy still reads from an older layout, keeps the original in <root>.bak\ first, never
+# overwrites a file at the new path and never deletes one. Roots: --config, the project's cfg\,
+# the server's user://cfg and the runtime's cfg\. Twin of the functions in server.in.
 
-    function Save-Backup([string]$Src) {
-        New-Item -ItemType Directory -Path $bak -Force | Out-Null
-        $copy = Join-Path $bak (Split-Path -Leaf $Src)
-        if (-not (Test-Path -LiteralPath $copy)) { Copy-Item -LiteralPath $Src -Destination $copy }
+# Reports something left for the operator.
+function Write-CfgLeft([string]$Message) {
+    Write-Host "  $Message" -ForegroundColor Yellow
+    $script:CfgLeft++
+}
+
+function Test-CfgLink([string]$Path) {
+    $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+    return [bool]($item -and ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint))
+}
+
+# Copies to <root>.bak\<rel>, under a numbered name when an earlier, different copy is there.
+function Save-CfgBackup([string]$Src, [string]$Rel) {
+    $base = Join-Path "$($script:CfgRoot).bak" $Rel
+    New-Item -ItemType Directory -Path (Split-Path -Parent $base) -Force -ErrorAction Stop | Out-Null
+    $copy = $base
+    $n = 1
+    while (Test-Path -LiteralPath $copy) {
+        if ((Get-FileHash -LiteralPath $copy).Hash -eq (Get-FileHash -LiteralPath $Src).Hash) { return }
+        $copy = "$base.$n"
+        $n++
     }
+    Copy-Item -LiteralPath $Src -Destination $copy -ErrorAction Stop
+}
 
-    $moves = @(
-        @('log.yml', 'server\addon\gs_log\log.yml'), @('auth.yml', 'server\addon\gs_auth\auth.yml'),
-        @('vote.yml', 'server\addon\gs_vote\vote.yml'), @('loading.yml', 'server\addon\gs_core\loading.yml'),
-        @('rcon.yml', 'server\addon\gs_console\rcon.yml'), @('groups.yml', 'server\addon\gs_server\groups.yml'),
-        @('permissions.yml', 'server\addon\gs_server\permissions.yml'),
-        @('security.yml', 'server\addon\gs_server_security\security.yml'),
-        @('party.yml', 'server\addon\gs_party\party.yml'),
-        @('matchmaking.yml', 'server\addon\gs_matchmaking\matchmaking.yml'),
-        @('replay.yml', 'server\addon\gs_replay\replay.yml'),
-        @('admin_menu.yml', 'server\addon\gs_menu\admin_menu.yml'), @('maps.yml', 'server\addon\gs_map\maps.yml'),
-        @('addons.yml', 'content\addons.yml'), @('games.yml', 'content\games.yml'),
-        @('packs.yml', 'content\addons.yml'), @('game_rotation.yml', 'content\games.yml'),
-        @('content.yml', 'server\content\overrides.yml'), @('server.yml', 'server\server.yml')
-    )
+function Get-CfgShown([string]$Path) {
+    if ($Path.StartsWith($script:CfgRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
+        return $Path.Substring($script:CfgRoot.Length).TrimStart('\', '/')
+    }
+    return $Path
+}
+
+# Moves one file, unless something is already at the new path.
+function Move-CfgFile([string]$Src, [string]$Dst) {
+    if (-not (Test-Path -LiteralPath $Src -PathType Leaf)) { return }
+    $Src = [System.IO.Path]::GetFullPath($Src)
+    $Dst = [System.IO.Path]::GetFullPath($Dst)
+    $rel = Get-CfgShown $Src
+    $shown = Get-CfgShown $Dst
+    if (Test-CfgLink $Src) { Write-CfgLeft "$rel is a link; move it to $shown by hand"; return }
+    if ((Test-Path -LiteralPath $Dst) -or $script:CfgPlanned.ContainsKey($Dst)) {
+        Write-CfgLeft "conflict: $shown already exists; left $rel where it is, merge them by hand"
+        return
+    }
+    if ($DryRun) {
+        Note "would move $rel -> $shown"
+        $script:CfgPlanned[$Dst] = $true
+    } else {
+        try {
+            New-Item -ItemType Directory -Path (Split-Path -Parent $Dst) -Force -ErrorAction Stop | Out-Null
+            Save-CfgBackup $Src $rel
+            Move-Item -LiteralPath $Src -Destination $Dst -ErrorAction Stop
+        } catch {
+            Write-CfgLeft "could not move $rel to ${shown}: $($_.Exception.Message)"
+            return
+        }
+        Note "moved $rel -> $shown (copy in $($script:CfgRoot).bak\)"
+    }
+    $script:CfgMoved++
+}
+
+# Moves every file under <root>\<From> to the same place under <root>\<To>.
+function Move-CfgTree([string]$From, [string]$To) {
+    $dir = [System.IO.Path]::GetFullPath((Join-Path $script:CfgRoot $From))
+    if (-not (Test-Path -LiteralPath $dir -PathType Container)) { return }
+    if (Test-CfgLink $dir) { Write-CfgLeft "$From is a link; move its files to $To/ by hand"; return }
+    $names = Join-Path $Project 'cfg/addon/namespaces.txt'
+    foreach ($file in @(Get-ChildItem -LiteralPath $dir -Recurse -File -Force)) {
+        $rel = $file.FullName.Substring($dir.Length).TrimStart('\', '/') -replace '\\', '/'
+        # A game's server.yml goes to the operator's tier, never to game\.
+        if ($From -eq 'games' -and $rel -match '^[^/]+/server\.yml$') { continue }
+        if ($To -eq 'server/addon' -or $To -eq 'user/addon') {
+            if ($rel -eq 'namespaces.txt') { Move-CfgFile $file.FullName $names; continue }
+            $rel = $rel -replace '^gs-spawn/', 'gs_spawn/'
+        }
+        Move-CfgFile $file.FullName (Join-Path $script:CfgRoot "$To/$rel")
+    }
+}
+
+# The new folder for the pre-mirror server\<Name>\, which held an addon's files or a profile kind.
+function Get-CfgServerDest([string]$Name, [string]$Game) {
+    switch -Regex ($Name) {
+        '^npc$' { return 'server/addon/gs-npc/npc' }
+        '^class$' { return 'server/addon/gs-player-class/class' }
+        '^box$' { return 'server/addon/gs-profile/box' }
+        '^waves$' { return 'server/addon/gs_npc_ai_director/waves' }
+        '^(spawner|spawn|map_zone|weapon_spawn)$' { return "server/addon/gs_spawn/$Name" }
+        '^gs-spawn$' { return 'server/addon/gs_spawn' }
+        '^(gs_.*|gs-.*|.*_weapons)$' { return "server/addon/$Name" }
+    }
+    if ((Test-Path -LiteralPath (Join-Path $Project "addons/$Name") -PathType Container) -or
+        (Test-Path -LiteralPath (Join-Path $Project "cfg/addon/$Name") -PathType Container)) {
+        return "server/addon/$Name"
+    }
+    if ($Game -match '^[A-Za-z0-9_-]+$') { return "server/game/$Game/$Name" }
+    return $null
+}
+
+# The game this server runs: --game, TMC_GAME, then game: in server.yml.
+function Get-CfgGame([string]$Dir) {
+    # owner/repo@version means repo.
+    function Get-Bare([string]$Id) { return (($Id -replace '@.*$', '') -replace '^.*/', '') }
+    for ($j = 0; $j -lt $Overrides.Count - 1; $j++) {
+        if ($Overrides[$j] -eq '--game') { return Get-Bare ([string]$Overrides[$j + 1]) }
+    }
+    if ($env:TMC_GAME) { return Get-Bare $env:TMC_GAME }
+    foreach ($rel in 'server/server.yml', 'server.yml') {
+        $file = Join-Path $Dir $rel
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { continue }
+        foreach ($line in (Get-Content -LiteralPath $file)) {
+            if ($line -match '^game:\s*["'']?([A-Za-z0-9_./@-]+)') { return Get-Bare $Matches[1] }
+        }
+    }
+    return ''
+}
+
+# One root. Sources run strongest first, so where two old files share a new path the one the server
+# was reading wins it and the other is reported.
+function Move-CfgRoot([bool]$Main, [string]$Game) {
+    Move-CfgTree 'server/games' 'server/game'
+    Move-CfgTree 'server/addons' 'server/addon'
+    $serverDir = Join-Path $script:CfgRoot 'server'
+    if (Test-Path -LiteralPath $serverDir -PathType Container) {
+        foreach ($sub in @(Get-ChildItem -LiteralPath $serverDir -Force | Where-Object { $_.PSIsContainer })) {
+            $x = $sub.Name
+            if (@('addon', 'addons', 'game', 'games', 'content') -contains $x) { continue }
+            if (-not (Get-ChildItem -LiteralPath $sub.FullName -Recurse -File -Force | Select-Object -First 1)) { continue }
+            $to = Get-CfgServerDest $x $Game
+            if (-not $to) {
+                Write-CfgLeft "server/$x/: cannot tell which addon or game it belongs to; move it to server/addon/<addon>/$x/ or server/game/<game>/$x/ by hand"
+                continue
+            }
+            if ($to -like 'server/game/*') { Note "server/$x/ goes to $to/, so it now applies to $Game only" }
+            Move-CfgTree "server/$x" $to
+        }
+    }
+    Move-CfgTree 'addons' 'server/addon'
+    # A game folder holding the operator's server.yml (the previous layout) is the operator's tier now.
+    foreach ($f in 'game', 'games') {
+        $gameDir = Join-Path $script:CfgRoot $f
+        if (-not (Test-Path -LiteralPath $gameDir -PathType Container)) { continue }
+        foreach ($sub in @(Get-ChildItem -LiteralPath $gameDir -Force | Where-Object { $_.PSIsContainer })) {
+            Move-CfgFile (Join-Path $sub.FullName 'server.yml') (Join-Path $script:CfgRoot "server/game/$($sub.Name)/server.yml")
+        }
+    }
+    Move-CfgTree 'games' 'game'
+    Move-CfgTree 'user/addons' 'user/addon'
+    $names = Join-Path $Project 'cfg/addon/namespaces.txt'
+    Move-CfgFile (Join-Path $script:CfgRoot 'server/addon/namespaces.txt') $names
+    $own = [System.IO.Path]::GetFullPath((Join-Path $Project 'cfg'))
+    if ($script:CfgRoot -ne $own) { Move-CfgFile (Join-Path $script:CfgRoot 'addon/namespaces.txt') $names }
+
+    # The flat files, weakest of all. Only maps.yml is read flat outside the --config root.
+    $moves = @(, @('maps.yml', 'server/addon/gs_map/maps.yml'))
+    if ($Main) {
+        $moves += @(
+            @('log.yml', 'server/addon/gs_log/log.yml'), @('auth.yml', 'server/addon/gs_auth/auth.yml'),
+            @('vote.yml', 'server/addon/gs_vote/vote.yml'), @('loading.yml', 'server/addon/gs_core/loading.yml'),
+            @('rcon.yml', 'server/addon/gs_console/rcon.yml'), @('groups.yml', 'server/addon/gs_server/groups.yml'),
+            @('permissions.yml', 'server/addon/gs_server/permissions.yml'),
+            @('security.yml', 'server/addon/gs_server_security/security.yml'),
+            @('party.yml', 'server/addon/gs_party/party.yml'),
+            @('matchmaking.yml', 'server/addon/gs_matchmaking/matchmaking.yml'),
+            @('replay.yml', 'server/addon/gs_replay/replay.yml'),
+            @('bot_record.yml', 'server/addon/gs_bot_record/bot_record.yml'),
+            @('admin_menu.yml', 'server/addon/gs_menu/admin_menu.yml'),
+            @('addons.yml', 'content/addons.yml'), @('games.yml', 'content/games.yml'),
+            @('packs.yml', 'content/addons.yml'), @('game_rotation.yml', 'content/games.yml'),
+            @('content.yml', 'server/content/overrides.yml'), @('server.yml', 'server/server.yml')
+        )
+    }
     foreach ($m in $moves) {
-        $src = Join-Path $dir $m[0]
-        $dst = Join-Path $dir $m[1]
-        if (-not (Test-Path -LiteralPath $src)) { continue }
-        if (Test-Path -LiteralPath $dst) { Note "kept $($m[1]); delete the old $($m[0]) by hand"; continue }
-        if ($DryRun) { Note "would move $($m[0]) -> $($m[1])" }
-        else {
-            Save-Backup $src
-            New-Item -ItemType Directory -Path (Split-Path -Parent $dst) -Force | Out-Null
-            Move-Item -LiteralPath $src -Destination $dst
-            Note "moved $($m[0]) -> $($m[1]) (copy in $bak\)"
-        }
-        $moved++
+        Move-CfgFile (Join-Path $script:CfgRoot $m[0]) (Join-Path $script:CfgRoot $m[1])
     }
+    if ($Main) {
+        Move-CfgNet
+        Move-CfgContent
+    }
+}
 
-    # The plural addons\<addon>\ and server\addons\<addon>\ folders and game\<game>\server.yml are the operator's now.
-    $olds = @()
-    foreach ($pat in 'addons\*\*.yml', 'server\addons\*\*.yml') {
-        $olds += Get-ChildItem -Path (Join-Path $dir $pat) -File -ErrorAction SilentlyContinue | ForEach-Object { @($_.FullName, ("server\addon\" + (Split-Path -Leaf (Split-Path -Parent $_.FullName)) + "\" + $_.Name)) -join '|' }
-    }
-    $olds += Get-ChildItem -Path (Join-Path $dir 'game\*\server.yml') -File -ErrorAction SilentlyContinue | ForEach-Object { @($_.FullName, ("server\game\" + (Split-Path -Leaf (Split-Path -Parent $_.FullName)) + "\server.yml")) -join '|' }
-    foreach ($o in $olds) {
-        $srcFull, $rel = $o -split '\|', 2
-        $dst = Join-Path $dir $rel
-        $shown = $srcFull.Substring($dir.Length + 1)
-        if (Test-Path -LiteralPath $dst) { Note "kept $rel; delete the old $shown by hand"; continue }
-        if ($DryRun) { Note "would move $shown -> $rel" }
-        else {
-            Save-Backup $srcFull
-            New-Item -ItemType Directory -Path (Split-Path -Parent $dst) -Force | Out-Null
-            Move-Item -LiteralPath $srcFull -Destination $dst
-            Note "moved $shown -> $rel (copy in $bak\)"
-        }
-        $moved++
-    }
-
-    # net.yml into server\server.yml: appended whole unless it already names one of its keys.
-    $net = Join-Path $dir 'net.yml'
-    $server = Join-Path $dir 'server\server.yml'
-    if (Test-Path -LiteralPath $net) {
-        $clash = $null
-        if (Test-Path -LiteralPath $server) {
-            $have = Get-Content -LiteralPath $server
-            foreach ($line in (Get-Content -LiteralPath $net)) {
-                if ($line -match '^([A-Za-z_]+):') {
-                    $key = $Matches[1]
-                    if ($have | Where-Object { $_ -match "^$key\s*:" }) { $clash = $key; break }
+# net.yml into server\server.yml: appended whole unless server.yml already names one of its keys.
+function Move-CfgNet {
+    $net = Join-Path $script:CfgRoot 'net.yml'
+    $server = Join-Path $script:CfgRoot 'server/server.yml'
+    if (-not (Test-Path -LiteralPath $net -PathType Leaf)) { return }
+    if (Test-Path -LiteralPath $server) {
+        $have = Get-Content -LiteralPath $server
+        foreach ($line in (Get-Content -LiteralPath $net)) {
+            if ($line -match '^([A-Za-z_]+):') {
+                $key = $Matches[1]
+                if ($have | Where-Object { $_ -match "^$key\s*:" }) {
+                    Write-CfgLeft "kept net.yml: server.yml already sets $key; merge them by hand"
+                    return
                 }
             }
         }
-        if ($clash) { Note "kept net.yml: server.yml already sets $clash; merge them by hand" }
-        else {
-            if ($DryRun) { Note 'would append net.yml to server\server.yml' }
-            else {
-                Save-Backup $net
-                New-Item -ItemType Directory -Path (Split-Path -Parent $server) -Force | Out-Null
-                if (-not (Test-Path -LiteralPath $server)) { New-Item -ItemType File -Path $server | Out-Null }
-                $text = "`n# Network (moved from net.yml)`n" + ((Get-Content -LiteralPath $net) -join "`n") + "`n"
-                Add-Content -LiteralPath $server -Value $text -NoNewline
-                Remove-Item -LiteralPath $net
-                Note "moved net.yml -> server\server.yml (copy in $bak\)"
-            }
-            $moved++
+    }
+    if ($DryRun) { Note 'would append net.yml to server/server.yml' }
+    else {
+        try { Save-CfgBackup $net 'net.yml' } catch { Write-CfgLeft 'could not back up net.yml; left it'; return }
+        New-Item -ItemType Directory -Path (Split-Path -Parent $server) -Force | Out-Null
+        if (-not (Test-Path -LiteralPath $server)) { New-Item -ItemType File -Path $server | Out-Null }
+        $text = "`n# Network (moved from net.yml)`n" + ((Get-Content -LiteralPath $net) -join "`n") + "`n"
+        Add-Content -LiteralPath $server -Value $text -NoNewline
+        Remove-Item -LiteralPath $net
+        Note "moved net.yml -> server/server.yml (copy in $($script:CfgRoot).bak\)"
+    }
+    $script:CfgMoved++
+}
+
+# The overrides' games: entries into server\game\<game>\server.yml, dedented; defaults: stays.
+function Move-CfgContent {
+    $content = Join-Path $script:CfgRoot 'server/content/overrides.yml'
+    if (-not (Test-Path -LiteralPath $content)) { $content = Join-Path $script:CfgRoot 'content.yml' }
+    if (-not ((Test-Path -LiteralPath $content) -and (Select-String -LiteralPath $content -Pattern '^games:\s*$' -Quiet))) { return }
+    $contentName = Get-CfgShown ([System.IO.Path]::GetFullPath($content))
+    $inGames = $false
+    $current = $null
+    $sections = [ordered]@{}
+    $rest = New-Object System.Collections.Generic.List[string]
+    foreach ($line in (Get-Content -LiteralPath $content)) {
+        if ($line -match '^games:') { $inGames = $true; $rest.Add('games: {}'); continue }
+        if ($inGames -and $line -match '^[A-Za-z_]') { $inGames = $false }
+        if (-not $inGames) { $rest.Add($line); continue }
+        if ($line -match '^  ([^ #][^:]*):\s*$') {
+            $current = $Matches[1].Trim('"', "'")
+            $sections[$current] = New-Object System.Collections.Generic.List[string]
+            continue
+        }
+        if ($null -ne $current) { $sections[$current].Add(($line -replace '^  ', '')) }
+    }
+    foreach ($g in $sections.Keys) {
+        if (Test-Path -LiteralPath (Join-Path $script:CfgRoot "server/game/$g/server.yml")) {
+            Write-CfgLeft "kept server/game/$g/server.yml; its entry stays in $contentName"
+            return
         }
     }
-
-    # The overrides' games: entries into server\game\<game>\server.yml, dedented; defaults: stays.
-    $content = Join-Path $dir 'server\content\overrides.yml'
-    if (-not (Test-Path -LiteralPath $content)) { $content = Join-Path $dir 'content.yml' }
-    $contentName = $content.Substring($dir.Length + 1)
-    if ((Test-Path -LiteralPath $content) -and (Select-String -LiteralPath $content -Pattern '^games:' -Quiet)) {
-        $inGames = $false
-        $current = $null
-        $sections = [ordered]@{}
-        $rest = New-Object System.Collections.Generic.List[string]
-        foreach ($line in (Get-Content -LiteralPath $content)) {
-            if ($line -match '^games:') { $inGames = $true; $rest.Add('games: {}'); continue }
-            if ($inGames -and $line -match '^[A-Za-z_]') { $inGames = $false }
-            if (-not $inGames) { $rest.Add($line); continue }
-            if ($line -match '^  ([^ #][^:]*):\s*$') {
-                $current = $Matches[1].Trim('"', "'")
-                $sections[$current] = New-Object System.Collections.Generic.List[string]
-                continue
-            }
-            if ($null -ne $current) { $sections[$current].Add(($line -replace '^  ', '')) }
-        }
-        $clash = $sections.Keys | Where-Object { Test-Path -LiteralPath (Join-Path $dir "server\game\$_\server.yml") } | Select-Object -First 1
-        if ($clash) { Note "kept server\game\$clash\server.yml; its entry stays in $contentName" }
-        else {
-            if (-not $DryRun) { Save-Backup $content }
-            foreach ($g in $sections.Keys) {
-                if ($DryRun) { Note "would write server\game\$g\server.yml from $contentName"; continue }
-                $target = Join-Path $dir "server\game\$g"
-                New-Item -ItemType Directory -Path $target -Force | Out-Null
-                Set-Content -LiteralPath (Join-Path $target 'server.yml') -Value $sections[$g]
-                Note "wrote server\game\$g\server.yml from $contentName"
-            }
-            if (-not $DryRun) { Set-Content -LiteralPath $content -Value $rest }
-            $moved++
-        }
+    if (-not $DryRun) {
+        try { Save-CfgBackup $content (Split-Path -Leaf $content) } catch { Write-CfgLeft "could not back up $contentName; left it"; return }
     }
+    foreach ($g in $sections.Keys) {
+        if ($DryRun) { Note "would write server/game/$g/server.yml from $contentName"; continue }
+        $target = Join-Path $script:CfgRoot "server/game/$g"
+        New-Item -ItemType Directory -Path $target -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $target 'server.yml') -Value $sections[$g]
+        Note "wrote server/game/$g/server.yml from $contentName"
+    }
+    if (-not $DryRun) { Set-Content -LiteralPath $content -Value $rest }
+    $script:CfgMoved++
+}
 
-    if ($moved -eq 0) { Note "nothing to move: $dir already uses the new layout" }
+function Invoke-CfgMigrate {
+    $dir = if ([System.IO.Path]::IsPathRooted($ConfigDir)) { $ConfigDir } else { Join-Path $Project $ConfigDir }
+    if (-not (Test-Path -LiteralPath $dir -PathType Container)) { Die "no config directory at $dir" 2 }
+    $script:CfgMoved = 0
+    $script:CfgLeft = 0
+    $script:CfgPlanned = @{}
+    $game = Get-CfgGame $dir
+    $roots = @($dir, (Join-Path $Project 'cfg'))
+    if ($env:APPDATA) { $roots += Join-Path $env:APPDATA 'TMC server\cfg' }
+    if ($Godot -and (Split-Path -Parent $Godot)) { $roots += Join-Path (Split-Path -Parent $Godot) 'cfg' }
+    $seen = @{}
+    $main = $true
+    foreach ($root in $roots) {
+        if (-not (Test-Path -LiteralPath $root -PathType Container)) { continue }
+        $full = [System.IO.Path]::GetFullPath($root).TrimEnd('\', '/')
+        if ($seen.ContainsKey($full)) { continue }
+        $seen[$full] = $true
+        $script:CfgRoot = $full
+        if (-not $main) { Note "also checking $full" }
+        Move-CfgRoot $main $game
+        $main = $false
+    }
+    if ($script:CfgLeft -gt 0) {
+        Write-Host "  $($script:CfgLeft) item(s) left at the old path (see above); the old paths stop being read after 2026-12-31" -ForegroundColor Yellow
+    } elseif ($script:CfgMoved -eq 0) {
+        Note "nothing to move: $dir already uses the new layout"
+    }
     exit 0
 }
 

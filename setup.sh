@@ -2560,7 +2560,7 @@ while IFS= read -r template; do
         server/content/overrides.yml) [ -f cfg/content.yml ] && continue ;;
         server/addon/*/*.yml)
             addon="$(basename "$(dirname "$rel")")"
-            { [ -f "cfg/$base" ] || [ -f "cfg/addons/$addon/$base" ] || [ -f "cfg/server/addons/$addon/$base" ]; } && continue ;;
+            { [ -f "cfg/$base" ] || [ -f "cfg/addons/$addon/$base" ] || [ -f "cfg/server/addons/$addon/$base" ] || [ -f "cfg/server/$addon/$base" ]; } && continue ;;
     esac
     mkdir -p "$(dirname "$target")"
 
@@ -2576,7 +2576,9 @@ while IFS= read -r template; do
 
     printf '    %s+%s    %s\n' "$GRN" "$OFF" "$target"
 done < <(find cfg.example -type f \( -name '*.yml' -o -name '*.md' \) | sort)
-[ -d cfg/addons ] && printf '    %s!%s    cfg/addons/ is the old layout; run ./server cfg-migrate (edits belong in cfg/server/addon/)\n' "$YLW" "$OFF"
+for old in cfg/addons cfg/games cfg/server/addons cfg/server/games; do
+    [ -n "$(find "$old" -type f 2>/dev/null | head -1)" ] && printf '    %s!%s    %s/ is the old layout; run ./server cfg-migrate (edits belong in cfg/server/)\n' "$YLW" "$OFF" "$old"
+done
 
 # The vote file an exclusion goes into: the flat one while an older box still has it.
 VOTE_YML=cfg/server/addon/gs_vote/vote.yml

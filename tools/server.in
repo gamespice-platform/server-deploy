@@ -216,11 +216,11 @@ usage() {
                         a publish a server INSTALLS from. Run it after
                         `pack --all`; a stale index points servers at versions
                         the origin no longer has.
-    cfg-migrate         Move the flat cfg/*.yml files of an older install under
-                        cfg/server/addon/<addon>/, cfg/content/addons.yml and games.yml,
-                        cfg/server/content/overrides.yml;
-                        net.yml into server/server.yml, overrides.yml's games: into
-                        cfg/server/game/<game>/server.yml; keeping a copy in cfg.bak/. --dry-run lists the moves.
+    cfg-migrate         Move config files from older layouts (flat cfg/*.yml,
+                        games/, addons/, server/<addon>/, the user folder) to
+                        cfg/server/, cfg/content/ and the other current folders.
+                        Conflicts are reported and left. Copies go to <cfg>.bak/.
+                        --dry-run lists the moves.
     install-games       Fetch the descriptors and packs for --games from the
                         content origin, into content/ and data/content_cache.
                         `run` does this for you when TMC_GAMES is set.
@@ -1015,63 +1015,183 @@ do_pack() {
     exit 0
 }
 
-## ./server cfg-migrate: moves each file the older layouts used to its new home, and keeps the
-## original in cfg.bak/ first. Operator edits land in cfg/server/ (never touched by an update), the
-## download and rotation files in cfg/content/. Never overwrites a file that already exists at the new path.
+# cfg_migrate_begin
+## ./server cfg-migrate: moves every file GSCfgLegacy still reads from an older layout to its new home,
+## and keeps the original in <root>.bak/ first. Operator edits land in cfg/server/ (never touched by an
+## update), the download and rotation files in cfg/content/. Never overwrites a file at the new path and
+## never deletes one. Roots: --config, the project's cfg/, the server's user://cfg and the runtime's cfg/.
 do_cfg_migrate() {
-    local dry="${DRY_RUN:-}" moves f src dst moved=0 old
-    [ -d "$CONFIG_DIR" ] || die "no config directory at $CONFIG_DIR" 2
-    moves="log.yml:server/addon/gs_log auth.yml:server/addon/gs_auth vote.yml:server/addon/gs_vote
-loading.yml:server/addon/gs_core rcon.yml:server/addon/gs_console groups.yml:server/addon/gs_server
-permissions.yml:server/addon/gs_server security.yml:server/addon/gs_server_security
-party.yml:server/addon/gs_party matchmaking.yml:server/addon/gs_matchmaking replay.yml:server/addon/gs_replay
-admin_menu.yml:server/addon/gs_menu maps.yml:server/addon/gs_map addons.yml:content games.yml:content
-packs.yml:content=addons.yml game_rotation.yml:content=games.yml content.yml:server/content=overrides.yml
-server.yml:server"
-    for f in $moves; do
-        old="${f%%:*}"
-        dst="$CONFIG_DIR/${f##*:}/$old"
-        case "$f" in *=*) dst="$CONFIG_DIR/${f#*:}"; dst="${dst%%=*}/${f##*=}" ;; esac
-        src="$CONFIG_DIR/$old"
-        migrate_move "$src" "$dst" || continue
-        moved=$((moved + 1))
+    local dir root done_roots=()
+    local ROOT main seen r
+    dir="$(abs "$CONFIG_DIR")"
+    [ -d "$dir" ] || die "no config directory at $dir" 2
+    CFG_MIGRATED=0 CFG_LEFT=0 CFG_PLANNED=$'\n'
+    # OPT_GAME is empty when the file sets game:, and GAME_NOW has it either way; owner/repo@version means repo.
+    CFG_GAME="${GAME_NOW:-${OPT_GAME:-}}"
+    CFG_GAME="${CFG_GAME%@*}"
+    CFG_GAME="${CFG_GAME##*/}"
+    main=1
+    for root in "$dir" "$PROJECT/cfg" "$(cfg_user_dir)" "${GODOT:+$(dirname "$GODOT")/cfg}"; do
+        [ -n "$root" ] && [ -d "$root" ] || continue
+        seen=""
+        for r in ${done_roots[@]+"${done_roots[@]}"}; do [ "$r" -ef "$root" ] && seen=1; done
+        [ -z "$seen" ] || continue
+        done_roots+=("$root")
+        ROOT="$root"
+        [ "$main" = 1 ] || note "also checking $root"
+        migrate_root "$main"
+        main=0
     done
-    # The plural addons/<addon>/ and server/addons/<addon>/ folders: operator edits, so server/addon/.
-    for src in "$CONFIG_DIR"/addons/*/*.yml "$CONFIG_DIR"/server/addons/*/*.yml; do
-        [ -f "$src" ] || continue
-        f="${src#"$CONFIG_DIR"/}"; f="${f#server/}"; f="${f#addons/}"
-        migrate_move "$src" "$CONFIG_DIR/server/addon/$f" && moved=$((moved + 1))
-    done
-    # A game folder holding the operator's server.yml (the previous layout) is the operator's tier now.
-    for src in "$CONFIG_DIR"/game/*/server.yml; do
-        [ -f "$src" ] || continue
-        f="${src#"$CONFIG_DIR"/game/}"
-        migrate_move "$src" "$CONFIG_DIR/server/game/$f" && moved=$((moved + 1))
-    done
-    cfg_migrate_net
-    cfg_migrate_content
-    moved=$((moved + CFG_MIGRATED))
-    [ "$moved" -gt 0 ] || note "nothing to move: $CONFIG_DIR already uses the new layout"
+    if [ "$CFG_LEFT" -gt 0 ]; then
+        warn "$CFG_LEFT item(s) left at the old path (see above); the old paths stop being read after 2026-12-31"
+    elif [ "$CFG_MIGRATED" -eq 0 ]; then
+        note "nothing to move: $dir already uses the new layout"
+    fi
     exit 0
 }
 
-## Moves one file for cfg-migrate; returns 1 when there is nothing to do or the target exists.
+## Where Godot keeps the server's user:// (project.godot's custom user dir), plus cfg.
+cfg_user_dir() {
+    case "$(uname -s)" in
+        Darwin) printf '%s' "${HOME:-/nonexistent}/Library/Application Support/TMC/cfg" ;;
+        *) printf '%s' "${XDG_DATA_HOME:-${HOME:-/nonexistent}/.local/share}/TMC server/cfg" ;;
+    esac
+}
+
+## One root. Sources run strongest first, so where two old files share a new path the one the server
+## was reading wins it and the other is reported. $1 = 1 for the --config root.
+migrate_root() {
+    local main="$1" moves f src dst old x to
+    migrate_tree server/games server/game
+    migrate_tree server/addons server/addon
+    for src in "$ROOT"/server/*; do
+        x="${src##*/}"
+        case "$x" in addon|addons|game|games|content) continue ;; esac
+        [ -d "$src" ] && [ -n "$(find "$src/" ! -type d -print -quit)" ] || continue
+        to="$(cfg_server_dest "$x")"
+        if [ -z "$to" ]; then
+            cfg_left "server/$x/: cannot tell which addon or game it belongs to; move it to server/addon/<addon>/$x/ or server/game/<game>/$x/ by hand"
+            continue
+        fi
+        case "$to" in server/game/*) note "server/$x/ goes to $to/, so it now applies to $CFG_GAME only" ;; esac
+        migrate_tree "server/$x" "$to"
+    done
+    migrate_tree addons server/addon
+    # A game folder holding the operator's server.yml (the previous layout) is the operator's tier now.
+    for f in game games; do
+        for src in "$ROOT/$f"/*/server.yml; do
+            x="${src#"$ROOT/$f"/}"
+            migrate_move "$src" "$ROOT/server/game/$x"
+        done
+    done
+    migrate_tree games game
+    migrate_tree user/addons user/addon
+    migrate_move "$ROOT/server/addon/namespaces.txt" "$PROJECT/cfg/addon/namespaces.txt"
+    [ "$ROOT" -ef "$PROJECT/cfg" ] || migrate_move "$ROOT/addon/namespaces.txt" "$PROJECT/cfg/addon/namespaces.txt"
+    # The flat files, weakest of all. Only maps.yml is read flat outside the --config root.
+    moves="maps.yml:server/addon/gs_map"
+    [ "$main" = 1 ] && moves="$moves log.yml:server/addon/gs_log auth.yml:server/addon/gs_auth
+vote.yml:server/addon/gs_vote loading.yml:server/addon/gs_core rcon.yml:server/addon/gs_console
+groups.yml:server/addon/gs_server permissions.yml:server/addon/gs_server
+security.yml:server/addon/gs_server_security party.yml:server/addon/gs_party
+matchmaking.yml:server/addon/gs_matchmaking replay.yml:server/addon/gs_replay
+bot_record.yml:server/addon/gs_bot_record admin_menu.yml:server/addon/gs_menu addons.yml:content
+games.yml:content packs.yml:content=addons.yml game_rotation.yml:content=games.yml
+content.yml:server/content=overrides.yml server.yml:server"
+    for f in $moves; do
+        old="${f%%:*}"
+        dst="${f#*:}"
+        case "$dst" in *=*) dst="${dst%%=*}/${dst##*=}" ;; *) dst="$dst/$old" ;; esac
+        migrate_move "$ROOT/$old" "$ROOT/$dst"
+    done
+    [ "$main" = 1 ] || return 0
+    cfg_migrate_net
+    cfg_migrate_content
+}
+
+## The new folder for the pre-mirror server/<$1>/, which held either an addon's files or a profile kind.
+cfg_server_dest() {
+    case "$1" in
+        npc) printf 'server/addon/gs-npc/npc' ;;
+        class) printf 'server/addon/gs-player-class/class' ;;
+        box) printf 'server/addon/gs-profile/box' ;;
+        waves) printf 'server/addon/gs_npc_ai_director/waves' ;;
+        spawner|spawn|map_zone|weapon_spawn) printf 'server/addon/gs_spawn/%s' "$1" ;;
+        gs-spawn) printf 'server/addon/gs_spawn' ;;
+        gs_*|gs-*|*_weapons) printf 'server/addon/%s' "$1" ;;
+        *)
+            if [ -d "$PROJECT/addons/$1" ] || [ -d "$PROJECT/cfg/addon/$1" ]; then
+                printf 'server/addon/%s' "$1"
+            elif [[ "${CFG_GAME:-}" =~ ^[A-Za-z0-9_-]+$ ]]; then
+                printf 'server/game/%s/%s' "$CFG_GAME" "$1"
+            fi ;;
+    esac
+}
+
+## Moves every file under $ROOT/$1 to the same place under $ROOT/$2.
+migrate_tree() {
+    local from="$ROOT/$1" to="$2" src rel
+    if [ -L "$from" ]; then
+        cfg_left "$1 is a link; move its files to $to/ by hand"
+        return 0
+    fi
+    [ -d "$from" ] || return 0
+    while IFS= read -r -d '' src; do
+        rel="${src#"$from"/}"
+        # A game's server.yml goes to the operator's tier, never to game/.
+        case "$1:$rel" in games:*/*/*) ;; games:*/server.yml) continue ;; esac
+        case "$to:$rel" in
+            server/addon:namespaces.txt|user/addon:namespaces.txt)
+                migrate_move "$src" "$PROJECT/cfg/addon/namespaces.txt"
+                continue ;;
+            server/addon:gs-spawn/*|user/addon:gs-spawn/*) rel="gs_spawn/${rel#*/}" ;;
+        esac
+        migrate_move "$src" "$ROOT/$to/$rel"
+    done < <(find "$from" \( -type f -o -type l \) -print0)
+}
+
+## Reports something cfg-migrate leaves for the operator.
+cfg_left() {
+    warn "$1"
+    CFG_LEFT=$((CFG_LEFT + 1))
+}
+
+## Copies $1 to $ROOT.bak/$2, under a numbered name when an earlier, different copy is there.
+cfg_backup() {
+    local src="$1" copy="$ROOT.bak/$2" n=1
+    mkdir -p "$(dirname "$copy")" || return 1
+    while [ -e "$copy" ]; do
+        cmp -s "$src" "$copy" && return 0
+        copy="$ROOT.bak/$2.$n"
+        n=$((n + 1))
+    done
+    cp -p "$src" "$copy"
+}
+
+## Moves one file for cfg-migrate, unless something is already at the new path.
 migrate_move() {
-    local src="$1" dst="$2" rel
-    [ -f "$src" ] || return 1
-    rel="${src#"$CONFIG_DIR"/}"
-    if [ -f "$dst" ]; then
-        note "kept ${dst#"$CONFIG_DIR"/}; delete the old $rel by hand"
-        return 1
+    local src="$1" dst="$2" rel shown
+    [ -f "$src" ] || [ -L "$src" ] || return 0
+    rel="${src#"$ROOT"/}"
+    shown="${dst#"$ROOT"/}"
+    if [ -L "$src" ]; then
+        cfg_left "$rel is a link; move it to $shown by hand"
+        return 0
+    fi
+    if [ -e "$dst" ] || [ -L "$dst" ] || [[ "$CFG_PLANNED" == *$'\n'"$dst"$'\n'* ]]; then
+        cfg_left "conflict: $shown already exists; left $rel where it is, merge them by hand"
+        return 0
     fi
     if [ -n "${DRY_RUN:-}" ]; then
-        note "would move $rel -> ${dst#"$CONFIG_DIR"/}"
+        note "would move $rel -> $shown"
+        CFG_PLANNED+="$dst"$'\n'
+    elif mkdir -p "$(dirname "$dst")" && cfg_backup "$src" "$rel" && mv "$src" "$dst"; then
+        note "moved $rel -> $shown (copy in $ROOT.bak/)"
     else
-        mkdir -p "$CONFIG_DIR.bak/$(dirname "$rel")" "$(dirname "$dst")"
-        [ -e "$CONFIG_DIR.bak/$rel" ] || cp -p "$src" "$CONFIG_DIR.bak/$rel"
-        mv "$src" "$dst" && note "moved $rel -> ${dst#"$CONFIG_DIR"/} (copy in $CONFIG_DIR.bak/)"
+        cfg_left "could not move $rel to $shown"
+        return 0
     fi
-    return 0
+    CFG_MIGRATED=$((CFG_MIGRATED + 1))
 }
 
 CFG_MIGRATED=0
@@ -1079,12 +1199,12 @@ CFG_MIGRATED=0
 ## net.yml into server.yml: appended whole when server.yml names none of its keys, else left for
 ## the operator (a duplicate key in one YAML file is the worse outcome).
 cfg_migrate_net() {
-    local src="$CONFIG_DIR/net.yml" dst="$CONFIG_DIR/server/server.yml" k
+    local src="$ROOT/net.yml" dst="$ROOT/server/server.yml" k
     [ -f "$src" ] || return 0
     if [ -f "$dst" ]; then
         for k in $(grep -oE '^[A-Za-z_]+:' "$src" | tr -d ':'); do
             if grep -qE "^$k[[:space:]]*:" "$dst"; then
-                note "kept net.yml: server.yml already sets $k; merge them by hand"
+                cfg_left "kept net.yml: server.yml already sets $k; merge them by hand"
                 return 0
             fi
         done
@@ -1092,44 +1212,43 @@ cfg_migrate_net() {
     if [ -n "${DRY_RUN:-}" ]; then
         note "would append net.yml to server/server.yml"
     else
-        mkdir -p "$CONFIG_DIR.bak" "$(dirname "$dst")"
-        [ -e "$CONFIG_DIR.bak/net.yml" ] || cp -p "$src" "$CONFIG_DIR.bak/net.yml"
+        mkdir -p "$(dirname "$dst")"
+        cfg_backup "$src" net.yml || { cfg_left "could not back up net.yml; left it"; return 0; }
         [ -f "$dst" ] && [ -n "$(tail -c 1 "$dst")" ] && printf '\n' >> "$dst"
         { printf '\n# Network (moved from net.yml)\n'; cat "$src"; } >> "$dst" && rm -f "$src" \
-            && note "moved net.yml -> server/server.yml (copy in $CONFIG_DIR.bak/)"
+            && note "moved net.yml -> server/server.yml (copy in $ROOT.bak/)"
     fi
     CFG_MIGRATED=$((CFG_MIGRATED + 1))
 }
 
 ## content.yml's games: entries into game/<game>/server.yml (same keys, dedented); defaults: stays.
 cfg_migrate_content() {
-    local src="$CONFIG_DIR/server/content/overrides.yml" g n=0 games rest
-    [ -f "$src" ] || src="$CONFIG_DIR/content.yml"
+    local src="$ROOT/server/content/overrides.yml" g n=0 games rest
+    [ -f "$src" ] || src="$ROOT/content.yml"
     [ -f "$src" ] && grep -qE '^games:' "$src" || return 0
     games="$(awk '/^games:/ {inb=1; next} inb && /^[A-Za-z_]/ {inb=0} inb && /^  [^ #][^:]*:[[:space:]]*$/ {k=$1; sub(/:$/,"",k); gsub(/["'"'"']/,"",k); print k}' "$src")"
     for g in $games; do
-        if [ -f "$CONFIG_DIR/server/game/$g/server.yml" ]; then
-            note "kept server/game/$g/server.yml; its entry stays in ${src#"$CONFIG_DIR"/}"
+        if [ -f "$ROOT/server/game/$g/server.yml" ]; then
+            cfg_left "kept server/game/$g/server.yml; its entry stays in ${src#"$ROOT"/}"
             return 0
         fi
     done
     if [ -n "${DRY_RUN:-}" ]; then
-        for g in $games; do note "would write server/game/$g/server.yml from ${src#"$CONFIG_DIR"/}"; done
+        for g in $games; do note "would write server/game/$g/server.yml from ${src#"$ROOT"/}"; done
         CFG_MIGRATED=$((CFG_MIGRATED + 1))
         return 0
     fi
-    mkdir -p "$CONFIG_DIR.bak"
-    [ -e "$CONFIG_DIR.bak/${src##*/}" ] || cp -p "$src" "$CONFIG_DIR.bak/${src##*/}"
+    cfg_backup "$src" "${src##*/}" || { cfg_left "could not back up ${src#"$ROOT"/}; left it"; return 0; }
     for g in $games; do
-        mkdir -p "$CONFIG_DIR/server/game/$g"
+        mkdir -p "$ROOT/server/game/$g"
         awk -v want="$g" '
             /^games:/ {inb=1; next}
             inb && /^[A-Za-z_]/ {inb=0}
             !inb {next}
             /^  [^ #][^:]*:[[:space:]]*$/ {k=$1; sub(/:$/,"",k); gsub(/["'"'"']/,"",k); cur=(k==want); next}
             cur {sub(/^  /,""); print}
-        ' "$src" > "$CONFIG_DIR/server/game/$g/server.yml"
-        note "wrote server/game/$g/server.yml from ${src#"$CONFIG_DIR"/}"
+        ' "$src" > "$ROOT/server/game/$g/server.yml"
+        note "wrote server/game/$g/server.yml from ${src#"$ROOT"/}"
         n=$((n + 1))
     done
     rest="$(mktemp)"
@@ -1137,6 +1256,7 @@ cfg_migrate_content() {
     cat "$rest" > "$src"; rm -f "$rest"
     CFG_MIGRATED=$((CFG_MIGRATED + 1))
 }
+# cfg_migrate_end
 
 INSTALL_TOOL="res://tools/install_games.gd"
 
