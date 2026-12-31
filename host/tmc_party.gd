@@ -359,18 +359,7 @@ func _chat_router() -> Object:
 
 
 func _players() -> Array:
-	var out := []
-	TmcScore.sync(server)
-
-	for session in server.playing_sessions():
-		out.append({
-			"name": session.display_name,
-			"uid": session.uid(),
-			"score": session.score,
-			"seconds": session.connected_seconds(),
-		})
-
-	return out
+	return TmcScore.party_rows(server)
 
 
 func _on_spawned(session: GSClientSession) -> void:

@@ -5,8 +5,6 @@ extends RefCounted
 ## [member GSClientSession.score], and no game writes it. The game's own points come first (the Tab
 ## board's `score` or `points` field), then the running [GSMatch]'s scoreboard.
 
-## The Tab board fields that are a score, best first.
-const FIELDS: Array[String] = ["score", "points"]
 ## What the site accepts; one score outside it would refuse the whole report.
 const LIMIT := 1_000_000
 
@@ -18,29 +16,21 @@ static func record_of(board: GSScoreboard, userid: int) -> GSPlayerScore:
 
 
 static func of(server: GSServer, session: GSClientSession) -> int:
-	return clampi(_raw(server, session), -LIMIT, LIMIT)
-
-
-static func _raw(server: GSServer, session: GSClientSession) -> int:
-	if server.scoreboard_fields.is_valid():
-		var fields: Variant = server.scoreboard_fields.call(session)
-		if fields is Dictionary:
-			for field in FIELDS:
-				var value: Variant = (fields as Dictionary).get(field)
-				if value is int or value is float:
-					return int(value)
-
-	var game := TmcMatch.current()
-	if game != null and game.scoreboard != null:
-		var record := record_of(game.scoreboard, session.userid)
-		if record != null:
-			return record.score
-
-	return session.score
+	return GSSimSiteReport.score_of(server, session, _board())
 
 
 ## Writes every playing session's score, before a report reads it.
 static func sync(server: GSServer) -> void:
 	TmcMatch.follow(server.get_tree())
-	for session in server.playing_sessions():
-		session.score = of(server, session)
+	GSSimSiteReport.sync_scores(server, _board())
+
+
+## Writes the scores and returns the rows a party report carries.
+static func party_rows(server: GSServer) -> Array:
+	TmcMatch.follow(server.get_tree())
+	return GSSimSiteReport.party_rows(server, _board())
+
+
+static func _board() -> GSScoreboard:
+	var game := TmcMatch.current()
+	return game.scoreboard if game != null else null
