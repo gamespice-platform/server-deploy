@@ -1,5 +1,5 @@
 class_name TmcRadio
-extends Node
+extends GSSimTmcRadio
 
 ## GameSpice Radio on the server, when the addon is linked and `radio.yml` turns it on. Never fatal.
 
@@ -76,11 +76,6 @@ func start(cfg: Dictionary, data_dir: String) -> GSResult:
 	if cfg.has("radio_max_track_mb"):
 		block["max_track_mb"] = float(cfg["radio_max_track_mb"])
 	return http.start_from_config(block)
-
-
-func _process(_delta: float) -> void:
-	if http != null:
-		http.poll()
 
 
 func _exit_tree() -> void:
