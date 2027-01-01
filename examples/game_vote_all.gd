@@ -352,7 +352,7 @@ func _physics_process(_delta: float) -> void:
 	for d in votes.game_directors():
 		if d.is_voting():
 			var current := _server().games.current()
-			var key := current.game_id if current != null else "?"
+			var key: String = current.game_id if current != null else "?"
 			_overlaps[key] = int(_overlaps.get(key, 0)) + 1
 
 

@@ -42,6 +42,16 @@ func feed(done: int, total: int, now_msec: int) -> void:
 		_samples.pop_front()
 
 
+## Bytes received so far, as last reported.
+func done_bytes() -> int:
+	return _done
+
+
+## Bytes the whole download needs, as last reported.
+func total_bytes() -> int:
+	return _total
+
+
 ## Bytes per second over the window ending at [param now_msec]; 0 when stalled or too little is known.
 func rate(now_msec: int) -> float:
 	if _samples.size() < 2 or is_stalled(now_msec):

@@ -647,7 +647,7 @@ func _party_of_everybody_here(party_id: String) -> GSParty:
 	p.name = "party %s" % party_id
 
 	for session in server.sessions():
-		var uid := session.uid()
+		var uid: String = session.uid()
 		if session.is_active() and uid.begins_with("backbone:"):
 			p.roster.append(GSPartyMember.of(uid.trim_prefix("backbone:"), session.display_name))
 

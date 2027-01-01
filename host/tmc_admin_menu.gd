@@ -827,7 +827,7 @@ func _on_kind(peer_id: int, payload: Dictionary) -> void:
 		return
 	session.touch()
 	var path := GSEnvelope.text(payload, "path").substr(0, MAX_PATH)
-	var ctx := session.make_context(NAV_COMMAND, GSConsole.tokenize(path), GSCmdContext.Source.CHAT,
+	var ctx: GSCmdContext = session.make_context(NAV_COMMAND, GSConsole.tokenize(path), GSCmdContext.Source.CHAT,
 		func(line: String) -> void:
 			if server.chat != null:
 				server.chat.send_system_to(session, line))
