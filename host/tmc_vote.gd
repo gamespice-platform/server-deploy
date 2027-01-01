@@ -271,14 +271,7 @@ func _wire() -> void:
 
 	# Only the people who are actually in the game. A player still joining is not a
 	# vote that has been offered and would make the quorum unreachable by arithmetic.
-	director.voters_fn = func() -> Array:
-		var out := []
-
-		for session in server.sessions():
-			if session.is_playing():
-				out.append(_voter_id(session))
-
-		return out
+	director.voters_fn = GSSimStatic.of(&"GSSimVoteTick", &"seated_at").bind(get_instance_id(), "u")
 
 	# The map flag, which is what the vote's admin commands are gated on too.
 	director.is_admin_fn = func(voter: StringName) -> bool:
@@ -293,7 +286,7 @@ func _wire() -> void:
 	# `round_based` says the game HAS rounds; this says one is being played. Without it a
 	# game in warmup or waiting for players held a `finish_round` change for the whole
 	# `finish_round_max_sec` (for ever at 0) for a round that had not started.
-	director.round_in_progress_fn = round_in_progress
+	director.round_in_progress_fn = GSSimStatic.of(&"GSSimVoteTick", &"hosted_live").bind(get_instance_id())
 
 	director.is_spectator_fn = func(voter: StringName) -> bool:
 		var session := _session_for(voter)
@@ -512,43 +505,11 @@ func _on_game_round_ended(_played: int, _limit: int) -> void:
 ## director under [code]time_up: finish_round[/code] once the clock has run out.
 # hot-script: rules asked only once the clock has run out under finish_round. Per-tick work here: WRITE IT IN RUST.
 func round_in_progress() -> bool:
-	var found := _rounds_match()
-	return found == null or found.state == GSMatch.State.LIVE
+	return GSSimVoteTick.hosted_live(get_instance_id())
 
 
-# hot-script: rules asked only once the clock has run out under finish_round. Per-tick work here: WRITE IT IN RUST.
 func _rounds_match() -> GSMatch:
-	if _match_ref != null:
-		var cached := _match_ref.get_ref() as GSMatch
-		if cached != null and is_instance_valid(cached) and cached.is_inside_tree():
-			return cached
-		_match_ref = null
-
-	# A game change frees the old game's director before the next periodic scan finds the
-	# new one, and a freed director has no match beside it: scan now rather than answer for
-	# a game that is gone.
-	if _rounds_from != null and not is_instance_valid(_rounds_from):
-		_rescan()
-
-	if _rounds_from == null or not is_instance_valid(_rounds_from):
-		return null
-
-	var node: Node = _rounds_from
-
-	while node != null:
-		var matches := node.find_children("*", "GSMatch", true, false)
-
-		if not matches.is_empty():
-			var found := matches[0] as GSMatch
-			_match_ref = weakref(found)
-			return found
-
-		if node == server or node == get_tree().root:
-			break
-
-		node = node.get_parent()
-
-	return null
+	return GSSimVoteTick.match_of(get_instance_id()) as GSMatch
 
 
 ## Forgets a player who left. Their rock-the-vote goes and their nominations stay — GameSpice Vote's
