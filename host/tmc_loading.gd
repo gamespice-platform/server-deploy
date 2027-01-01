@@ -82,7 +82,7 @@ static func install(
 	node.map_session_fn = p_map_session_fn
 	node.broadcast_fn = func(data: Dictionary) -> int:
 		return p_server.broadcast_notice(GSNotice.make(&"", "", -1.0, TOPIC, data))
-	node.send_fn = func(session: GSClientSession, data: Dictionary) -> bool:
+	node.send_fn = func(session: GSClientSession, data: Dictionary) -> bool:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		return p_server.send_notice(session, GSNotice.make(&"", "", -1.0, TOPIC, data))
 
 	host.add_child(node)

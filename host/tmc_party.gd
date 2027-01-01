@@ -157,7 +157,7 @@ func _build_reservations(backbone: Object) -> void:
 func _quiet_first_fetch_failure() -> void:
 	var fetch := reservations.fetch_fn
 
-	reservations.fetch_fn = func() -> GSResult:
+	reservations.fetch_fn = func() -> GSResult:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		var res: GSResult = await fetch.call()
 
 		if not res.ok and not _warned_fetch:

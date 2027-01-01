@@ -302,11 +302,11 @@ static func install(
 	menu.server = p_server
 	menu.console = p_server.console
 	menu.sessions_fn = p_server.playing_sessions
-	menu.send_fn = func(session: GSClientSession, page: Dictionary) -> bool:
+	menu.send_fn = func(session: GSClientSession, page: Dictionary) -> bool:  # hot-script: menu editor or admin tool, driven by input. Per-tick work here: WRITE IT IN RUST.
 		if page.is_empty():
 			return p_server.send_notice(session, GSNotice.clear(TOPIC))
 		return p_server.send_notice(session, GSNotice.make(&"", "", -1.0, TOPIC, {"menu": page}))
-	menu.games_fn = func() -> Array:
+	menu.games_fn = func() -> Array:  # hot-script: menu editor or admin tool, driven by input. Per-tick work here: WRITE IT IN RUST.
 		var out := []
 		if p_server.games == null:
 			return out
@@ -319,7 +319,7 @@ static func install(
 			var d := p_server.games.find_game(id)
 			out.append([id, d.display_name_or_id() if d != null else id])
 		return out
-	menu.maps_fn = func() -> Array:
+	menu.maps_fn = func() -> Array:  # hot-script: menu editor or admin tool, driven by input. Per-tick work here: WRITE IT IN RUST.
 		return TmcAdminMenu.maps_of(map_session_fn.call() if map_session_fn.is_valid() else null)
 	menu.moderation_fn = func() -> Object:
 		return GSRegistry.get_service(MODERATION_SERVICE)
@@ -1139,7 +1139,7 @@ func _advance(ctx: GSCmdContext, item: Dictionary, values: PackedStringArray, co
 
 ## The page that asks for step [param index] of [param item].
 # hot-script: rules runs when a host panel, vote, party or score board is asked for. Per-tick work here: WRITE IT IN RUST.
-func step_page(
+func step_page(  # hot-script: menu editor or admin tool, driven by input. Per-tick work here: WRITE IT IN RUST.
 	ctx: GSCmdContext, item: Dictionary, index: int,
 	path: PackedStringArray, said: PackedStringArray
 ) -> Dictionary:

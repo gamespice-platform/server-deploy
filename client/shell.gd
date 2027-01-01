@@ -226,7 +226,7 @@ func _ready() -> void:
 	loading = TmcLoadingScreen.new()
 	loading.name = "Loading"
 	loading.site_url = _workshop_site()
-	loading.in_game_fn = func() -> bool:
+	loading.in_game_fn = func() -> bool:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		return _joining or _solo_launching or (_has_spawned and _menu != null and not _menu.visible)
 	add_child(loading)
 	# A portrait phone sees the cover fitted, not letterboxed; it is handed back as the game takes over.
@@ -319,7 +319,7 @@ func _build_notice_panels() -> void:
 	# Read through `link` at the moment of the choice, as the ballot's is. The menu's own
 	# kind first; the typed command for a server that does not know it, which costs a
 	# chat line per choice against chat's flood limit -- see `host/tmc_admin_menu.gd`.
-	admin_menu.send_fn = func(path: String) -> void:
+	admin_menu.send_fn = func(path: String) -> void:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		if link == null:
 			return
 		if not link.call(&"send_kind", TmcAdminMenuPanel.KIND, {"path": path}, GSEnvelope.Lane.EVENT):

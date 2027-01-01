@@ -26,7 +26,7 @@ func _init(owner_shell: Node) -> void:
 
 ## Called when a solo game has just been put on screen. Lists every map the packs hold (a game downloads one when it is picked, [method fetch_map]); then a player who said yes, or has the packs on the disk, gets them all mounted.
 func after_start(session: TmcSoloSession) -> void:
-	session.fetch_fn = func(id: StringName) -> GSResult:
+	session.fetch_fn = func(id: StringName) -> GSResult:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		return await fetch_map(session, id)
 	var packs := TmcSolo.map_packs(session.content_id)
 	if packs.is_empty():

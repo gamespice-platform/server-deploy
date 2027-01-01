@@ -54,7 +54,7 @@ func _ready() -> void:
 		var http := GSHttp.new()
 		http.name = "TrailImages"
 		add_child(http)
-		client.image_fn = func(url: String, max_bytes: int) -> GSResult: return await http.get_bytes(url, {}, max_bytes)
+		client.image_fn = func(url: String, max_bytes: int) -> GSResult: return await http.get_bytes(url, {}, max_bytes)  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 	client.changed.connect(func(_actor: int, _id: String) -> void:
 		var screen: Object = _screen.get_ref() if _screen != null else null
 		if screen != null:

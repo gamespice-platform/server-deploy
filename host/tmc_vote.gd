@@ -266,7 +266,7 @@ static func votable_count(p_source: GSVoteGameSource, manager: GSGameManager) ->
 
 
 func _wire() -> void:
-	director.player_count_fn = func() -> int:
+	director.player_count_fn = func() -> int:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		return server.player_count()
 
 	# Only the people who are actually in the game. A player still joining is not a
@@ -274,13 +274,13 @@ func _wire() -> void:
 	director.voters_fn = GSSimStatic.of(&"GSSimVoteTick", &"seated_at").bind(get_instance_id(), "u")
 
 	# The map flag, which is what the vote's admin commands are gated on too.
-	director.is_admin_fn = func(voter: StringName) -> bool:
+	director.is_admin_fn = func(voter: StringName) -> bool:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		var session := _session_for(voter)
 		return session != null and session.has_permission(GSAdminFlags.CHANGEMAP)
 
 	# A votekick on screen, or the loaded game's own ballot: a ballot opened on top of either would be
 	# two menus fighting for the same number keys. The due vote waits, through GameSpice Vote's own retry.
-	director.busy_fn = func() -> bool:
+	director.busy_fn = func() -> bool:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		return (server.votes != null and server.votes.is_active()) or game_ballot_up()
 
 	# `round_based` says the game HAS rounds; this says one is being played. Without it a
