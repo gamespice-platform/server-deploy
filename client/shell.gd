@@ -322,7 +322,7 @@ func _build_notice_panels() -> void:
 	admin_menu.send_fn = func(path: String) -> void:
 		if link == null:
 			return
-		if not link.send_kind(TmcAdminMenuPanel.KIND, {"path": path}, GSEnvelope.Lane.EVENT):
+		if not link.call(&"send_kind", TmcAdminMenuPanel.KIND, {"path": path}, GSEnvelope.Lane.EVENT):
 			link.send_chat("/%s %s" % [TmcAdminMenuPanel.NAV_COMMAND, path])
 	# An admin who opened a menu meant the number keys for it, not for a ballot.
 	admin_menu.opened.connect(func() -> void:

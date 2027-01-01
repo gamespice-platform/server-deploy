@@ -433,7 +433,7 @@ func _test_two_builds_on_one_socket() -> void:
 		"the server does not send the client a kind it lacks"
 	)
 	_check(
-		not _link.send_kind(&"skew.client_news", {"x": 1}),
+		not _link.call(&"send_kind", &"skew.client_news", {"x": 1}),
 		"nor the client the server"
 	)
 
