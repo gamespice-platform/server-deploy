@@ -495,7 +495,7 @@ func game_directors() -> Array[GSVoteDirector]:
 
 
 ## Whether the loaded game's own ballot is on screen, or counting down to it.
-# hot-script: rules runs when a host panel, vote, party or score board is asked for. Per-tick work here: WRITE IT IN RUST.
+# hot-script: rules runs when a due ballot is tried, at the retry interval, and for the status line. Per-tick work here: WRITE IT IN RUST.
 func game_ballot_up() -> bool:
 	for d in game_directors():
 		if d.is_voting() or d.is_counting_down():
@@ -510,13 +510,13 @@ func _on_game_round_ended(_played: int, _limit: int) -> void:
 
 ## Whether the loaded game is playing a round right now: its GameSpice Match match is LIVE. Asked by the
 ## director under [code]time_up: finish_round[/code] once the clock has run out.
-# hot-script: rules runs when a host panel, vote, party or score board is asked for. Per-tick work here: WRITE IT IN RUST.
+# hot-script: rules asked only once the clock has run out under finish_round. Per-tick work here: WRITE IT IN RUST.
 func round_in_progress() -> bool:
 	var found := _rounds_match()
 	return found == null or found.state == GSMatch.State.LIVE
 
 
-# hot-script: rules runs when a host panel, vote, party or score board is asked for. Per-tick work here: WRITE IT IN RUST.
+# hot-script: rules asked only once the clock has run out under finish_round. Per-tick work here: WRITE IT IN RUST.
 func _rounds_match() -> GSMatch:
 	if _match_ref != null:
 		var cached := _match_ref.get_ref() as GSMatch
