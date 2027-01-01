@@ -18,6 +18,7 @@ var doc_icons: Dictionary = {}
 
 
 ## Forgets what this connection knew: a new server has its own games and hint.
+# hot-script: rules runs when a new server is joined. Per-tick work here: WRITE IT IN RUST.
 func forget() -> void:
 	icons.clear()
 	hint_icon = null
