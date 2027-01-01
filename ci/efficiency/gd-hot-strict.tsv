@@ -1,7 +1,5 @@
 # gd-native-strict
 # Baselines only shrink: scripts/<gate> --update lowers or drops entries and refuses to add.
-client/admin_menu_panel.gd::is_open::unported_gdscript	1
-client/loading_screen.gd::is_showing::unported_gdscript	1
 client/loading_screen.gd::set_progress::unported_gdscript	13
 client/shell.gd::_bytes_pair::unported_gdscript	6
 client/shell.gd::_eta_text::unported_gdscript	7
@@ -11,26 +9,15 @@ client/shell.gd::_size_text::unported_gdscript	10
 client/shell.gd::_text::unported_gdscript	3
 client/tmc_addon_namespaces.gd::is_valid::unported_gdscript	12
 client/tmc_download_watch.gd::eta_sec::unported_gdscript	4
-client/tmc_download_watch.gd::feed::unported_gdscript	9
 client/tmc_download_watch.gd::is_stalled::unported_gdscript	1
 client/tmc_download_watch.gd::quiet_sec::unported_gdscript	3
 client/tmc_download_watch.gd::rate::unported_gdscript	8
 client/tmc_download_watch.gd::take_stall_report::unported_gdscript	4
 client/tmc_friends.gd::join::unported_gdscript	3
-client/tmc_image_header.gd::_be32::unported_gdscript	1
-client/tmc_image_header.gd::declared::unported_gdscript	32
 client/tmc_native_status.gd::line::unported_gdscript	9
-client/tmc_powered_by.gd::add_to::unported_gdscript	6
-client/tmc_powered_by.gd::enabled::unported_gdscript	1
 client/tmc_workshop_panel.gd::_open::unported_gdscript	8
 host/tmc_content.gd::answers_to_former::unported_gdscript	8
 host/tmc_content.gd::find::unported_gdscript	19
-host/tmc_content_lists.gd::_all_in::unported_gdscript	4
-host/tmc_content_lists.gd::_entry::unported_gdscript	75
-host/tmc_content_lists.gd::_game_id::unported_gdscript	1
-host/tmc_loading.gd::_hint::unported_gdscript	16
-host/tmc_loading.gd::encoded_size::unported_gdscript	1
 host/tmc_loading.gd::is_empty::unported_gdscript	1
 host/tmc_script_watch.gd::count::unported_gdscript	4
-host/tmc_vote.gd::is_on_screen::unported_gdscript	1
 host/tmc_yaml.gd::at::unported_gdscript	1
