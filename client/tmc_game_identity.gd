@@ -80,6 +80,7 @@ static func icon_from_mount(prefix: String, rel: String) -> Texture2D:
 	return texture_from_bytes(bytes, path.get_extension().to_lower())
 
 
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 static func texture_from_bytes(bytes: PackedByteArray, ext: String) -> Texture2D:
 	var img := Image.new()
 	var err := ERR_FILE_UNRECOGNIZED

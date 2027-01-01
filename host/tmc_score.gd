@@ -26,11 +26,13 @@ static func sync(server: GSServer) -> void:
 
 
 ## Writes the scores and returns the rows a party report carries.
+# hot-script: rules runs when a host panel, vote, party or score board is asked for. Per-tick work here: WRITE IT IN RUST.
 static func party_rows(server: GSServer) -> Array:
 	TmcMatch.follow(server.get_tree())
 	return GSSimSiteReport.party_rows(server, _board())
 
 
+# hot-script: rules runs when a host panel, vote, party or score board is asked for. Per-tick work here: WRITE IT IN RUST.
 static func _board() -> GSScoreboard:
 	var game := TmcMatch.current()
 	return game.scoreboard if game != null else null

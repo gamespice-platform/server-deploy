@@ -405,10 +405,12 @@ func _on_client_spawned(session: GSClientSession) -> void:
 ## The id a session votes under. `u<userid>` matches [GSVoteCommands]'s default, which is what
 ## actually reads it — two spellings of one key is the shape of the bug where a module looks a
 ## session up by `peer_id` and gets null every time, silently.
+# hot-script: rules runs when a host panel, vote, party or score board is asked for. Per-tick work here: WRITE IT IN RUST.
 func _voter_id(session: GSClientSession) -> StringName:
 	return StringName("u%d" % session.userid)
 
 
+# hot-script: rules runs when a host panel, vote, party or score board is asked for. Per-tick work here: WRITE IT IN RUST.
 func _session_for(voter: StringName) -> GSClientSession:
 	var text := String(voter)
 
@@ -480,6 +482,7 @@ func _refresh_offer() -> void:
 
 
 ## The loaded game's own vote directors (its map, mode or layout vote), found in the tree.
+# hot-script: rules runs when a host panel, vote, party or score board is asked for. Per-tick work here: WRITE IT IN RUST.
 func game_directors() -> Array[GSVoteDirector]:
 	var live: Array[GSVoteDirector] = []
 
@@ -492,6 +495,7 @@ func game_directors() -> Array[GSVoteDirector]:
 
 
 ## Whether the loaded game's own ballot is on screen, or counting down to it.
+# hot-script: rules runs when a host panel, vote, party or score board is asked for. Per-tick work here: WRITE IT IN RUST.
 func game_ballot_up() -> bool:
 	for d in game_directors():
 		if d.is_voting() or d.is_counting_down():
@@ -506,11 +510,13 @@ func _on_game_round_ended(_played: int, _limit: int) -> void:
 
 ## Whether the loaded game is playing a round right now: its GameSpice Match match is LIVE. Asked by the
 ## director under [code]time_up: finish_round[/code] once the clock has run out.
+# hot-script: rules runs when a host panel, vote, party or score board is asked for. Per-tick work here: WRITE IT IN RUST.
 func round_in_progress() -> bool:
 	var found := _rounds_match()
 	return found == null or found.state == GSMatch.State.LIVE
 
 
+# hot-script: rules runs when a host panel, vote, party or score board is asked for. Per-tick work here: WRITE IT IN RUST.
 func _rounds_match() -> GSMatch:
 	if _match_ref != null:
 		var cached := _match_ref.get_ref() as GSMatch

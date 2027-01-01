@@ -213,6 +213,7 @@ func _give_numbers_to(owner: GSBallotPanel) -> void:
 
 
 ## A voter's picture, or null until it has arrived. Fetched once per URL.
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 func _avatar_texture(_voter: String, url: String) -> Texture2D:
 	if _avatars.has(url):
 		return _avatars[url]
@@ -355,6 +356,7 @@ func _fit_column() -> void:
 
 ## Wall time, in seconds. Not the engine's process time: a browser tab that was hidden
 ## stopped its frames, and a countdown should read what is true when it comes back.
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
 

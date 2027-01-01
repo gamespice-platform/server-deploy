@@ -43,11 +43,13 @@ func feed(done: int, total: int, now_msec: int) -> void:
 
 
 ## Bytes received so far, as last reported.
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 func done_bytes() -> int:
 	return _done
 
 
 ## Bytes the whole download needs, as last reported.
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 func total_bytes() -> int:
 	return _total
 

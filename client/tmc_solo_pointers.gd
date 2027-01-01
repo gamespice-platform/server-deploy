@@ -31,6 +31,7 @@ static func load_kept(url: String, dir: String = DIR) -> Dictionary:
 
 
 ## The pointer of [param url] when it was fetched less than [constant FRESH_SEC] ago, else null.
+# hot-script: rules runs when a solo pack is picked, resolved or fetched. Per-tick work here: WRITE IT IN RUST.
 static func fresh(url: String, now: int = int(Time.get_unix_time_from_system()), dir: String = DIR) -> Variant:
 	var kept := load_kept(url, dir)
 	if kept.is_empty():
@@ -40,12 +41,14 @@ static func fresh(url: String, now: int = int(Time.get_unix_time_from_system()),
 
 
 ## The pointer of [param url] however old, or null: what an unreachable network falls back to.
+# hot-script: rules runs when a solo pack is picked, resolved or fetched. Per-tick work here: WRITE IT IN RUST.
 static func stale(url: String, dir: String = DIR) -> Variant:
 	var kept := load_kept(url, dir)
 	return null if kept.is_empty() else kept["value"]
 
 
 ## Keeps [param value] as what [param url] answered just now. A failed write only costs the next launch a request.
+# hot-script: rules runs when a solo pack is picked, resolved or fetched. Per-tick work here: WRITE IT IN RUST.
 static func remember(url: String, value: Dictionary, now: int = int(Time.get_unix_time_from_system()), dir: String = DIR) -> void:
 	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir)) != OK:
 		return

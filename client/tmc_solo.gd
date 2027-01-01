@@ -38,6 +38,7 @@ const VERSION_PATTERN := "^[0-9A-Za-z][0-9A-Za-z._+-]{0,63}$"
 
 
 ## Whether [param id] is a pack id this shell will ask for.
+# hot-script: rules runs when a solo pack is picked, resolved or fetched. Per-tick work here: WRITE IT IN RUST.
 static func valid_id(id: String) -> bool:
 	var re := RegEx.new()
 	re.compile(ID_PATTERN)
@@ -63,6 +64,7 @@ static func client_refusal(api: GSAddonApi, text: String) -> String:
 
 
 ## Whether [param map] is a map id a solo game may be started on.
+# hot-script: rules runs when a solo pack is picked, resolved or fetched. Per-tick work here: WRITE IT IN RUST.
 static func valid_map(map: String) -> bool:
 	var re := RegEx.new()
 	re.compile(MAP_PATTERN)
@@ -70,6 +72,7 @@ static func valid_map(map: String) -> bool:
 
 
 ## Whether [param version] can be a pack version. Empty is allowed: it means the newest.
+# hot-script: rules runs when a solo pack is picked, resolved or fetched. Per-tick work here: WRITE IT IN RUST.
 static func valid_version(version: String) -> bool:
 	if version == "":
 		return true
@@ -157,6 +160,7 @@ static func falls_back(pinned: String, latest: String) -> bool:
 
 ## Reads one `latest.json` body: `{version, moved_to}`. Pure, so the selftest drives it. [param hop]
 ## is how many `moved_to` links were already followed.
+# hot-script: rules runs when a solo pack is picked, resolved or fetched. Per-tick work here: WRITE IT IN RUST.
 static func follow_pointer(content_id: String, body: Variant, hop: int) -> GSResult:
 	if not body is Dictionary:
 		return GSResult.fail(GSError.CODE_IO, "%s is not an object" % LATEST_FILE)
@@ -190,6 +194,7 @@ static func follow_pointer(content_id: String, body: Variant, hop: int) -> GSRes
 
 ## The newest published version of [param id], from `latest.json` under each base in turn: `{id, version}`. With [param cache_first] a pointer kept on this machine is
 ## answered at once however old, and refreshed in the background for the next launch: a solo start never waits on a slow origin when it has played this game before.
+# hot-script: rules runs when a solo pack is picked, resolved or fetched. Per-tick work here: WRITE IT IN RUST.
 static func resolve_latest(host: Node, id: String, bases: PackedStringArray, cache_first: bool = false) -> GSResult:
 	var first := await _fetch_pointer(host, id, bases, 0, cache_first)
 
@@ -213,6 +218,7 @@ static func resolve_latest(host: Node, id: String, bases: PackedStringArray, cac
 
 
 ## Asks [param url] for its pointer and keeps the answer; the background half of a cache-first resolve.
+# hot-script: rules runs when a solo pack is picked, resolved or fetched. Per-tick work here: WRITE IT IN RUST.
 static func _refresh_pointer(host: Node, url: String) -> void:
 	var http := GSHttp.new()
 	http.name = "SoloLatestRefresh"
@@ -223,6 +229,7 @@ static func _refresh_pointer(host: Node, url: String) -> void:
 	http.queue_free()
 
 
+# hot-script: rules runs when a solo pack is picked, resolved or fetched. Per-tick work here: WRITE IT IN RUST.
 static func _fetch_pointer(host: Node, id: String, bases: PackedStringArray, hop: int, cache_first: bool = false) -> GSResult:
 	var http := GSHttp.new()
 	http.name = "SoloLatest"
@@ -277,6 +284,7 @@ static func _fetch_pointer(host: Node, id: String, bases: PackedStringArray, hop
 
 ## Every address a pointer was asked of and why each said no, one per line. Naming only the LAST base (always the default `/content`) would make a wrong id behind a good
 ## `--content-url` read as "the flag was ignored".
+# hot-script: rules runs when a solo pack is picked, resolved or fetched. Per-tick work here: WRITE IT IN RUST.
 static func tried_summary(tried: PackedStringArray) -> String:
 	return "no content address is configured" if tried.is_empty() else "\n".join(tried)
 
@@ -412,6 +420,7 @@ static func per_map_key(bulk_key: String, map: String) -> String:
 
 
 ## The download groups a solo launch asks of a map pack. Natively every group ("*"): a solo host serves any map and a disk holds them. On the web only the files no group holds plus [param map]'s group (none when no start map is named): a tab holds what it fetched in memory, and a game whose maps pack is grouped fetches a course's group when it is played (mg-wipeout's `WoWorld.fetch`), as it does on an online join. A pack without groups is fetched whole either way.
+# hot-script: rules runs when a solo pack is picked, resolved or fetched. Per-tick work here: WRITE IT IN RUST.
 static func map_groups(web: bool, map: String) -> PackedStringArray:
 	if not web:
 		return PackedStringArray(["*"])
@@ -449,6 +458,7 @@ const MAP_GROUP := "map-"
 
 
 ## `<id>@<version>` split, version "" when there is none.
+# hot-script: rules runs when a solo pack is picked, resolved or fetched. Per-tick work here: WRITE IT IN RUST.
 static func split_key(key: String) -> Dictionary:
 	var at := key.rfind("@")
 	if at > 0:

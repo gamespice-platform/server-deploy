@@ -1868,6 +1868,7 @@ func _on_workshop_progress(done: int, total: int, bytes_done: int, bytes_total: 
 
 ## "Download 120 MB of subscribed content?", awaited by the sync before it fetches. A late sync
 ## never opens it over a running game: the player chose "all", so it goes on unless metered.
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 func _ask_download(summary: Dictionary) -> bool:
 	if workshop_ask_override.is_valid():
 		return bool(await workshop_ask_override.call(summary))
@@ -2197,6 +2198,7 @@ func _log_join() -> void:
 
 ## Says something whether or not the menu is on screen: the status label lives in the menu, which is hidden while a game runs,
 ## so a failure after signon was written to an invisible node and the page sat grey.
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 func _say(text: String) -> void:
 	if _status != null:
 		_status.text = text
@@ -2287,6 +2289,7 @@ func _ask_clear() -> void:
 
 ## Centres [param dialog] at [member dialog_width], or narrower on a window that is narrower
 ## (a phone held upright), so its message wraps on screen instead of running off it.
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 func _popup_dialog(dialog: AcceptDialog) -> void:
 	var area := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(1280, 720)
 	dialog.popup_centered(Vector2i(TmcShellStyle.dialog_width(area, dialog_width, menu_fit_margin), 0))

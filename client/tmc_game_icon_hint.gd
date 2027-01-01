@@ -58,6 +58,7 @@ static func requested() -> String:
 
 
 ## Why [param raw] cannot be fetched as an icon, or "" when it can.
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 static func refuse(raw: String, web: bool) -> String:
 	var text := raw.strip_edges()
 	if not (text.begins_with("https://") or text.begins_with("http://")):
@@ -70,6 +71,7 @@ static func refuse(raw: String, web: bool) -> String:
 
 
 ## Starts the fetch of [param raw]. False (and [member refusal] says why) when it is not one to fetch.
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 func fetch(raw: String, web: bool = GSPlatform.is_web()) -> bool:
 	url = raw.strip_edges()
 	refusal = refuse(url, web)
@@ -98,6 +100,7 @@ func fetch(raw: String, web: bool = GSPlatform.is_web()) -> bool:
 
 
 ## The icon in [param body]: by its content type when the server named one, else by its bytes.
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 static func texture_of(body: PackedByteArray, headers: PackedStringArray = PackedStringArray()) -> Texture2D:
 	if body.is_empty() or body.size() > MAX_BYTES:
 		return null

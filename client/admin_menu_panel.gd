@@ -100,6 +100,7 @@ func show_page(page: Dictionary) -> void:
 
 
 ## Takes it down and gives the mouse back. Safe when it is already closed.
+# hot-script: menu the admin menu panel; runs on a key press or when its rows change. Per-tick work here: WRITE IT IN RUST.
 func close() -> void:
 	_cancel_input()
 	if not _open:
@@ -117,6 +118,7 @@ func close() -> void:
 
 ## Presses a number key: 1-7 a row, 8 back, 9 next, 0 close. True when it did something.
 ## Public so a suite can press keys without an event.
+# hot-script: menu the admin menu panel; runs on a key press or when its rows change. Per-tick work here: WRITE IT IN RUST.
 func press(number: int) -> bool:
 	if not _open:
 		return false
@@ -146,6 +148,7 @@ func press(number: int) -> bool:
 
 
 ## Back: the previous screen of this page, the previous page, or closed.
+# hot-script: menu the admin menu panel; runs on a key press or when its rows change. Per-tick work here: WRITE IT IN RUST.
 func back() -> bool:
 	if not _open:
 		return false
@@ -163,6 +166,7 @@ func back() -> bool:
 
 
 ## Chooses one of [method rows]'s entries.
+# hot-script: menu the admin menu panel; runs on a key press or when its rows change. Per-tick work here: WRITE IT IN RUST.
 func choose(row: Dictionary) -> void:
 	if row.has("go"):
 		_send_path(str(row["go"]))
@@ -173,6 +177,7 @@ func choose(row: Dictionary) -> void:
 
 
 ## The rows of the page on screen, as sent and cleaned. For a suite.
+# hot-script: menu the admin menu panel; runs on a key press or when its rows change. Per-tick work here: WRITE IT IN RUST.
 func rows() -> Array:
 	return _rows
 
@@ -192,6 +197,7 @@ func title_text() -> String:
 	return _title.text
 
 
+# hot-script: menu the admin menu panel; runs on a key press or when its rows change. Per-tick work here: WRITE IT IN RUST.
 func is_typing() -> bool:
 	return _text_box != null and _text_box.visible
 
@@ -205,12 +211,14 @@ func submit_text(text: String) -> void:
 
 
 
+# hot-script: menu the admin menu panel; runs on a key press or when its rows change. Per-tick work here: WRITE IT IN RUST.
 func _send_path(path: String) -> void:
 	if path == "" or not send_fn.is_valid():
 		return
 	send_fn.call(path)
 
 
+# hot-script: menu the admin menu panel; runs on a key press or when its rows change. Per-tick work here: WRITE IT IN RUST.
 func _begin_input(row: Dictionary) -> void:
 	_input_path = str(row["input"])
 	_input_hint.text = "%s — Enter to send, Esc to cancel" % GSNotice.sanitised_string(row.get("prompt", "Type it"))
@@ -220,6 +228,7 @@ func _begin_input(row: Dictionary) -> void:
 	_text_box.grab_focus()
 
 
+# hot-script: menu the admin menu panel; runs on a key press or when its rows change. Per-tick work here: WRITE IT IN RUST.
 func _cancel_input() -> void:
 	_input_path = ""
 	if _text_box != null:
@@ -246,6 +255,7 @@ static func clean_text(text: String) -> String:
 
 
 
+# hot-script: menu the admin menu panel; runs on a key press or when its rows change. Per-tick work here: WRITE IT IN RUST.
 func _input(event: InputEvent) -> void:
 	if not _open:
 		return
@@ -276,6 +286,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+# hot-script: menu the admin menu panel; runs on a key press or when its rows change. Per-tick work here: WRITE IT IN RUST.
 static func _number_of(key: Key) -> int:
 	if key >= KEY_0 and key <= KEY_9:
 		return key - KEY_0
@@ -304,11 +315,13 @@ func _clean_rows(given: Variant) -> Array:
 	return out
 
 
+# hot-script: menu the admin menu panel; runs on a key press or when its rows change. Per-tick work here: WRITE IT IN RUST.
 func _numbered() -> Array:
 	return _rows.filter(func(r: Dictionary) -> bool:
 		return r.has("go") or r.has("input") or r.has("back"))
 
 
+# hot-script: menu the admin menu panel; runs on a key press or when its rows change. Per-tick work here: WRITE IT IN RUST.
 func _render() -> void:
 	_title.text = GSNotice.sanitised_string(_page.get("title", "Admin menu"), 80)
 	var sub := GSNotice.sanitised_string(_page.get("subtitle", ""), 120)

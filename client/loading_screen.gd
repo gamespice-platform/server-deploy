@@ -459,6 +459,7 @@ static func is_safe_url(url: String) -> bool:
 ## Whether [param url] names this machine or a private network by address or by `localhost`. Such a
 ## URL is not fetched: a server must not be able to make every player's client send requests into
 ## that player's own network.
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 static func is_private_host(url: String) -> bool:
 	var host := host_of(url)
 	if host == "localhost" or host.ends_with(".localhost") or host.ends_with(".local"):
@@ -467,6 +468,7 @@ static func is_private_host(url: String) -> bool:
 
 
 ## The host part of [param url], lower-cased, without user, port or IPv6 brackets.
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 static func host_of(url: String) -> String:
 	var rest := url.substr(url.find("//") + 2)
 	var host := rest.get_slice("/", 0).get_slice("?", 0).get_slice("#", 0)
@@ -479,6 +481,7 @@ static func host_of(url: String) -> String:
 
 ## The eight 16-bit groups of an IPv6 address, `::` expanded and a trailing dotted IPv4
 ## folded into the last two. Empty when it is not one.
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 static func _ipv6_groups(address: String) -> PackedInt32Array:
 	var text := address.to_lower().get_slice("%", 0)
 	var tail := PackedInt32Array()
@@ -510,12 +513,14 @@ static func _ipv6_groups(address: String) -> PackedInt32Array:
 	return out
 
 
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 static func _is_address(host: String) -> bool:
 	return host.is_valid_ip_address()
 
 
 ## Whether [param address] is loopback, private, link-local, carrier-grade NAT or
 ## unspecified, in IPv4 or IPv6 (an IPv4-mapped IPv6 address is judged as its IPv4).
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 static func is_private_address(address: String) -> bool:
 	if address.contains(":"):
 		# Parsed into eight groups rather than matched as text: the engine's own resolver writes ::1 as

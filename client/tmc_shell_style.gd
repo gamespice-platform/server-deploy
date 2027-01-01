@@ -39,6 +39,7 @@ const CARD_RADIUS := 20
 
 ## The palette as a [GSUiTheme], for a view to adjust before building (the ballots make
 ## the background opaque).
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 static func palette() -> GSUiTheme:
 	var t := GSUiTheme.new()
 	t.background = Color(GLASS_STRONG, 0.90)
@@ -62,12 +63,14 @@ static func palette() -> GSUiTheme:
 
 ## The Theme every shell view sets on its root: the palette built, plus the glass card for
 ## PanelContainer and a visible focus ring for keyboard and gamepad.
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 static func theme() -> Theme:
 	return dress(palette().build())
 
 
 ## Adds the shell's own pieces to a Theme GameSpice UI built. Public so a view that changed the
 ## palette first ([method palette]) gets the same card and focus ring.
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 static func dress(t: Theme) -> Theme:
 	t.set_stylebox("panel", "PanelContainer", card())
 	var ring := focus_ring()
@@ -109,6 +112,7 @@ static func dress(t: Theme) -> Theme:
 
 ## Dresses a confirmation in the shell's look: the theme, a primary OK, a ghost Cancel, and
 ## a wrapping message so a phone-width window wraps it instead of growing past the screen.
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 static func dialog(box: ConfirmationDialog) -> ConfirmationDialog:
 	box.theme = theme()
 	box.get_label().autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -119,11 +123,13 @@ static func dialog(box: ConfirmationDialog) -> ConfirmationDialog:
 
 ## The width a dialog gets: [param preferred], or the window's width less [param margin] on
 ## each side when that is narrower (a phone held upright). Never under 1.
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 static func dialog_width(window: Vector2, preferred: float, margin: float) -> int:
 	return maxi(1, int(minf(preferred, window.x - margin * 2.0)))
 
 
 ## The glass card: `--glass-strong` with the white hairline and the site's long soft shadow.
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 static func card(radius: int = CARD_RADIUS, fill: Color = Color(GLASS_STRONG, 0.86)) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = fill
@@ -152,6 +158,7 @@ static func plate(alpha: float = 0.82, radius: int = 14) -> StyleBoxFlat:
 
 
 ## A 2 px accent ring drawn outside the control's own box, for keyboard and gamepad focus.
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 static func focus_ring(radius: int = RADIUS) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.draw_center = false
@@ -168,6 +175,7 @@ static func focus_ring(radius: int = RADIUS) -> StyleBoxFlat:
 
 ## The engine's font made heavier, for headings and the primary button: the only font the
 ## web export can count on is the built-in one, and embolden costs no download.
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 static func bold(weight: float = 0.6) -> FontVariation:
 	var font := FontVariation.new()
 	font.base_font = ThemeDB.fallback_font
@@ -177,6 +185,7 @@ static func bold(weight: float = 0.6) -> FontVariation:
 
 ## The site's `.btn-accent`: the accent filled, white bold text, and the glow under it.
 ## Overridden on the instance so every other button keeps the quiet style.
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 static func primary(button: Button) -> void:
 	button.add_theme_stylebox_override("normal", _fill(ACCENT, true))
 	button.add_theme_stylebox_override("hover", _fill(ACCENT_STRONG, true))
@@ -194,6 +203,7 @@ static func primary(button: Button) -> void:
 
 
 ## The site's `.btn-ghost`: glass, the hairline, the accent on hover.
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 static func ghost(button: Button) -> void:
 	var normal := _fill(GLASS, false)
 	normal.border_color = Color(1.0, 1.0, 1.0, 0.14)
@@ -272,6 +282,7 @@ static func fit_factor(window: Vector2, dpr: float, base: Vector2, card: Vector2
 	return maxf(1.0, minf(want, room))
 
 
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 static func _fill(colour: Color, glow: bool) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = colour

@@ -18,6 +18,7 @@ const SLICE_EXTENSIONS := ["tscn", "scn", "tres", "res"]
 
 
 ## The newest version of a pack named without one, resolved once per launch so the prefetch and the mount pass agree.
+# hot-script: rules runs when a solo pack is picked, resolved or fetched. Per-tick work here: WRITE IT IN RUST.
 func _resolve_solo_key(key: String) -> GSResult:
 	if shell._solo_key_cache.has(key):
 		return GSResult.success(shell._solo_key_cache[key])
@@ -148,6 +149,7 @@ func _solo_refs(keys: PackedStringArray) -> Array:
 ## Fetches and mounts one pack by `<id>[@<version>]`, resolving a missing version to the newest; returns the `<id>@<version>` mounted.
 ## [param announce] names what is fetched and its size in the status line, so a download the player did not ask for is named.
 ## [param groups] are the download groups asked: every one by default, a map pack's from [method TmcSolo.map_groups].
+# hot-script: rules runs when a solo pack is picked, resolved or fetched. Per-tick work here: WRITE IT IN RUST.
 func _ensure_solo_pack(key: String, announce: bool = false, groups: PackedStringArray = PackedStringArray(["*"])) -> GSResult:
 	var parts := TmcSolo.split_key(key)
 	var id := str(parts["id"])
@@ -178,6 +180,7 @@ func _ensure_solo_pack(key: String, announce: bool = false, groups: PackedString
 ## "Fetching maps: <name> (<size>)…". The size is what is still to download (a pack already
 ## on the disk is "already downloaded"), from the manifest alone. A manifest that will not
 ## resolve here only costs the size: [method GSCloudClient.ensure] reports the real failure.
+# hot-script: rules runs when a solo pack is picked, resolved or fetched. Per-tick work here: WRITE IT IN RUST.
 func _describe_solo_pack(id: String, version: String, groups: PackedStringArray = PackedStringArray(["*"])) -> String:
 	var pack_name := id.get_slice("/", 1)
 	var resolved: GSResult = await shell._cloud.resolve_manifest(StringName(id), version)

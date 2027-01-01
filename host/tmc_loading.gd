@@ -200,6 +200,7 @@ func entry_from(raw: Dictionary, where: String, prefix: String) -> Dictionary:
 	return out
 
 
+# hot-script: rules runs when a host panel, vote, party or score board is asked for. Per-tick work here: WRITE IT IN RUST.
 static func _list(value: Variant) -> PackedStringArray:
 	var out := PackedStringArray()
 	if value is Array:

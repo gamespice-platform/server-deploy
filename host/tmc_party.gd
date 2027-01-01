@@ -358,6 +358,7 @@ func _chat_router() -> Object:
 
 
 
+# hot-script: rules runs when a host panel, vote, party or score board is asked for. Per-tick work here: WRITE IT IN RUST.
 func _players() -> Array:
 	return TmcScore.party_rows(server)
 

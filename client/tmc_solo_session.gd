@@ -88,6 +88,7 @@ func fetch_map(id: StringName) -> GSResult:
 
 
 ## Where the pack [param id] at [param version] is mounted: a pack signed before the dot -> gs rename is under `res://dot_cloud/`.
+# hot-script: rules runs when a solo pack is picked, resolved or fetched. Per-tick work here: WRITE IT IN RUST.
 static func pack_root(id: StringName, version: String) -> String:
 	var root := GSCloudClient.mount_prefix_for(id, version)
 	var legacy := root.replace("res://gs_cloud/", "res://dot_cloud/")

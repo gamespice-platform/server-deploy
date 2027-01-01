@@ -35,6 +35,7 @@ static func enabled() -> bool:
 
 
 ## True when [param value] is a web address the pill may open.
+# hot-script: menu the credit button; runs on a click. Per-tick work here: WRITE IT IN RUST.
 static func is_openable(value: String) -> bool:
 	return value.begins_with("https://") or value.begins_with("http://")
 
@@ -82,6 +83,7 @@ func _ready() -> void:
 	offset_top = -10.0
 
 
+# hot-script: menu the credit button; runs on a click. Per-tick work here: WRITE IT IN RUST.
 func _gui_input(event: InputEvent) -> void:
 	var press := event as InputEventMouseButton
 	if press != null and press.pressed and press.button_index == MOUSE_BUTTON_LEFT:
@@ -95,6 +97,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 ## Opens the site. Returns whether it did, so a suite can tell a press that went nowhere.
+# hot-script: menu the credit button; runs on a click. Per-tick work here: WRITE IT IN RUST.
 func open() -> bool:
 	if not is_openable(url):
 		return false

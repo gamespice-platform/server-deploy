@@ -76,6 +76,7 @@ func list_available(session: TmcSoloSession, packs: PackedStringArray) -> int:
 
 
 ## Downloads and mounts one map: its one-map pack when one is published, else its game's map pack (on the web only the files no group holds plus the map's group). The busy panel shows the progress. Fails loudly; calling it again retries.
+# hot-script: rules runs when a solo pack is picked, resolved or fetched. Per-tick work here: WRITE IT IN RUST.
 func fetch_map(session: TmcSoloSession, id: StringName) -> GSResult:
 	var row: Dictionary = {}
 	for one: Variant in session.available:
@@ -130,6 +131,7 @@ func download(session: TmcSoloSession) -> int:
 
 
 ## Adds the mounted pack [param key] (`<id>@<version>`) to [param session]; false when it was already there.
+# hot-script: rules runs when a solo pack is picked, resolved or fetched. Per-tick work here: WRITE IT IN RUST.
 static func add_pack(session: TmcSoloSession, key: String) -> bool:
 	if session.map_keys.has(key):
 		return false
@@ -140,6 +142,7 @@ static func add_pack(session: TmcSoloSession, key: String) -> bool:
 
 
 ## True while [param session] is the one the shell is running.
+# hot-script: rules runs when a solo pack is picked, resolved or fetched. Per-tick work here: WRITE IT IN RUST.
 func _alive(session: TmcSoloSession) -> bool:
 	return is_instance_valid(shell) and is_instance_valid(session) and shell._solo_session == session
 

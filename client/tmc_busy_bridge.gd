@@ -10,6 +10,7 @@ const SOURCE := &"content"
 
 
 ## The indicator in use: the one a game or gate registered, else one made under [param host]; null when this gs-core has none. It follows [param cloud] from then on.
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 static func ensure(host: Node, cloud: Object) -> Node:
 	var found: Variant = GSRegistry.get_service(SERVICE)
 	var indicator: Node = found as Node if found is Node else null
@@ -40,6 +41,7 @@ static func end() -> void:
 		(found as Node).call(&"end", SOURCE)
 
 
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 static func _script_of(class_name_: String) -> Script:
 	for entry: Dictionary in ProjectSettings.get_global_class_list():
 		if str(entry.get("class", "")) == class_name_:

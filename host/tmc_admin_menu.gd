@@ -348,6 +348,7 @@ static func install(
 
 
 ## The maps a duck-typed map session's catalogue holds, as `[id, label]`.
+# hot-script: rules runs when a host panel, vote, party or score board is asked for. Per-tick work here: WRITE IT IN RUST.
 static func maps_of(session: Object) -> Array:
 	var out := []
 	if session == null:
@@ -974,6 +975,7 @@ static func _tools_of(cmd: GSConCommand) -> Object:
 
 ## What the loaded game's `give` can hand out, as `[value, label]`: its command's own
 ## `items_fn`, which every game that has `give` already fills for the command's completion.
+# hot-script: rules runs when a host panel, vote, party or score board is asked for. Per-tick work here: WRITE IT IN RUST.
 func _give_items() -> Array:
 	var cmd := console.find_command("give") if console != null else null
 	if cmd == null or not cmd.handler.is_valid() or cmd.handler.get_object() == null:
@@ -989,6 +991,7 @@ func _give_items() -> Array:
 
 
 ## A list's options as `{label, value}` rows: its own, or what its `source` returns now.
+# hot-script: rules runs when a host panel, vote, party or score board is asked for. Per-tick work here: WRITE IT IN RUST.
 func _options_of(list: Dictionary) -> Array:
 	var source := String(list.get("source", ""))
 	if source == "":
@@ -1135,6 +1138,7 @@ func _advance(ctx: GSCmdContext, item: Dictionary, values: PackedStringArray, co
 
 
 ## The page that asks for step [param index] of [param item].
+# hot-script: rules runs when a host panel, vote, party or score board is asked for. Per-tick work here: WRITE IT IN RUST.
 func step_page(
 	ctx: GSCmdContext, item: Dictionary, index: int,
 	path: PackedStringArray, said: PackedStringArray
@@ -1397,6 +1401,7 @@ func _resolve_target(ctx: GSCmdContext, text: String) -> GSResult:
 	return GSResult.success(found)
 
 
+# hot-script: rules runs when a host panel, vote, party or score board is asked for. Per-tick work here: WRITE IT IN RUST.
 func _sessions() -> Array[GSClientSession]:
 	var out: Array[GSClientSession] = []
 	if sessions_fn.is_valid():
@@ -1406,15 +1411,18 @@ func _sessions() -> Array[GSClientSession]:
 	return out
 
 
+# hot-script: rules runs when a host panel, vote, party or score board is asked for. Per-tick work here: WRITE IT IN RUST.
 func _games() -> Array:
 	return _pairs(games_fn)
 
 
+# hot-script: rules runs when a host panel, vote, party or score board is asked for. Per-tick work here: WRITE IT IN RUST.
 func _maps() -> Array:
 	return _pairs(maps_fn)
 
 
 ## `[id, label]` pairs whose id is one console token, so a path can carry it.
+# hot-script: rules runs when a host panel, vote, party or score board is asked for. Per-tick work here: WRITE IT IN RUST.
 static func _pairs(fn: Callable) -> Array:
 	var out := []
 	if not fn.is_valid():
@@ -1428,6 +1436,7 @@ static func _pairs(fn: Callable) -> Array:
 
 
 
+# hot-script: rules runs when a host panel, vote, party or score board is asked for. Per-tick work here: WRITE IT IN RUST.
 func _page(p_title: String, subtitle: String, path: String, rows: Array) -> Dictionary:
 	var page := {"title": _label(p_title), "subtitle": _label(subtitle), "path": path, "rows": rows}
 
@@ -1449,6 +1458,7 @@ func _page(p_title: String, subtitle: String, path: String, rows: Array) -> Dict
 
 
 ## What [param page] costs inside a notice, as [GSNotice] counts it.
+# hot-script: rules runs when a host panel, vote, party or score board is asked for. Per-tick work here: WRITE IT IN RUST.
 static func encoded_size(page: Dictionary) -> int:
 	return var_to_bytes({"menu": page}).size()
 
@@ -1461,6 +1471,7 @@ func _send(ctx: GSCmdContext, page: Dictionary) -> void:
 
 
 ## A label as drawn: one line, bounded.
+# hot-script: rules runs when a host panel, vote, party or score board is asked for. Per-tick work here: WRITE IT IN RUST.
 static func _label(text: String) -> String:
 	return GSChatManager.sanitise(text, MAX_LABEL)
 
