@@ -520,13 +520,16 @@ func _server_net() -> GSNetManager:
 ## A type the client in the last section REQUIRES and no server has.
 class SkewVital extends GSNetMessage:
 	@warning_ignore("native_method_override")
+	@warning_ignore("native_method_override")
 	func _type_name() -> StringName:
 		return &"skew.vital"
 
 	@warning_ignore("native_method_override")
+	@warning_ignore("native_method_override")
 	func _write(_w: GSSimNetWriter) -> void:
 		pass
 
+	@warning_ignore("native_method_override")
 	@warning_ignore("native_method_override")
 	func _read(_r: GSSimNetReader) -> void:
 		pass
