@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://content/avatars/part.gd" id="1_part"]
 
-[node name="Riderspike" type="Node2D"]
+[node name="Riderspike" type="GSSimTmcAvatarPart"]
 script = ExtResource("1_part")
 shape = "spike"
 tint_a = Color(0.95, 0.72, 0.35, 1)

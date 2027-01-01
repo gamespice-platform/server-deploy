@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://content/avatars/part.gd" id="1_part"]
 
-[node name="Hatcap" type="Node2D"]
+[node name="Hatcap" type="GSSimTmcAvatarPart"]
 script = ExtResource("1_part")
 shape = "cap"
 tint_a = Color(0.35, 0.70, 1.0, 1)
