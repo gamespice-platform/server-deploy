@@ -122,12 +122,16 @@ static func from(groups: Dictionary, users: Dictionary) -> GSResult:
 
 ## `GSAdminManager`'s duck-typed contract: `lookup(identity) -> GSResult`. [param identity] is the
 ## object GameSpice Server holds for the player — `GSAuthIdentity` on an authenticated server,
-## `GSGuestIdentity` without GameSpice Auth — and both carry `uid`, `username` and `display_name`.
+## `GSGuestIdentity` without GameSpice Auth — and both carry `uid`, `username` and `is_guest`.
+## A guest holds nothing, and a display name never keys an entry: the person types it.
 func lookup(identity: Object) -> GSResult:
 	if identity == null:
 		return GSResult.fail(GSError.CODE_STATE, "No identity.")
 
-	for property in ["uid", "username", "display_name"]:
+	if identity.get("is_guest") == true:
+		return GSResult.fail(GSError.CODE_STATE, "A guest is never listed.")
+
+	for property in ["uid", "username"]:
 		var value: Variant = identity.get(property)
 
 		if value == null:

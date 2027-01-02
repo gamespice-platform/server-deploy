@@ -11,7 +11,7 @@ const RoundsWithoutMatch := preload("res://examples/fixtures/rounds_without_matc
 
 const Host := preload("res://host/tmc_host.gd")
 
-const CHECKS := 670
+const CHECKS := 672
 
 ## Where the replay section writes. Emptied at the start of every run, so a clip left by the
 ## last one cannot satisfy a check about this one (docs/testing.md, "a suite that writes to
@@ -1027,11 +1027,7 @@ func _test_admins() -> void:
 			% (int(admin.value["immunity"]) if admin.ok else -1)
 	)
 
-	# Case-insensitive, because an operator typing a name into a config file and a player
-	# typing one into a client will not agree about capitalisation.
-	_check(admins.lookup(_identity("BOSS")).ok, "a name matches whatever its case")
-	_check(not admins.lookup(_identity("nobody")).ok, "and a stranger is not listed")
-	_check(not admins.lookup(null).ok, "nor is a null identity, which is not a crash")
+	_admin_keys(admins)
 
 	# A permission name that is not a flag is REPORTED, never refused. Refusing would be worse: a game
 	# defines its own flags -- the fixture's `spawn_npc` is one -- and this file cannot know them.
@@ -1070,11 +1066,26 @@ func _test_admins() -> void:
 
 
 ## Something with the shape gs-server hands a source: `uid`, `username`, `display_name`.
+func _admin_keys(admins: TmcAdmins) -> void:
+	# Case-insensitive, because an operator typing a name into a config file and a player
+	# typing one into a client will not agree about capitalisation.
+	_check(admins.lookup(_identity("BOSS")).ok, "a name matches whatever its case")
+	_check(not admins.lookup(_identity("nobody")).ok, "and a stranger is not listed")
+	_check(not admins.lookup(null).ok, "nor is a null identity, which is not a crash")
+	var renamed := _identity("nobody")
+	renamed.display_name = "boss"
+	_check(not admins.lookup(renamed).ok, "a display name grants nothing")
+	var guest := _identity("boss")
+	guest.is_guest = true
+	_check(not admins.lookup(guest).ok, "and a guest is never listed")
+
+
 func _identity(name: String) -> Object:
 	var identity := GSGuestIdentity.new()
 	identity.uid = "guest:%s" % name
 	identity.username = name
 	identity.display_name = name
+	identity.is_guest = false
 	return identity
 
 

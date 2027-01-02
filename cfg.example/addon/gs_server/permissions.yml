@@ -1,8 +1,8 @@
 # Who is in which group.
 #
-# A key is matched against a player's uid, their username, and their display name, in that
-# order, lower-cased -- so write whichever of the three you know. `groups.yml` says what each
-# group may do.
+# A key is matched against a signed-in player's uid, then their username, lower-cased -- so
+# write whichever of the two you know. A display name and a guest never match. `groups.yml`
+# says what each group may do.
 #
 # THIS FILE SHIPS EMPTY, and a server with no entry in it is administered from the local
 # console and from RCON. That is deliberate: a name written into a public template is a name
